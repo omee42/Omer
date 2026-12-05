@@ -1,0 +1,8 @@
+# ara dosyalar (yerleştirilmiş / yönlendirilmiş kart, DRC raporu)
+build/
+# KiCad yerel durum dosyaları
+*.kicad_prl
+fp-info-cache
+*-backups/
+# kullanılmayan deneme klasörü (silinebilir)
+tools/router/

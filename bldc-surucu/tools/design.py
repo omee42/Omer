@@ -1,0 +1,299 @@
+"""Single source of truth for the 500 W sensorless BLDC driver.
+
+Every part carries its electrical connections (pin -> net), its schematic
+position and its PCB position.  gen_sch.py and gen_pcb.py both read PARTS, so
+the schematic and the board cannot drift apart.
+"""
+
+PROJECT = "bldc_surucu_500w"
+TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
+REV = "A"
+DATE = "2026-12-05"
+
+# ---------------------------------------------------------------- footprints
+R0603 = "Resistor_SMD:R_0603_1608Metric"
+R0805 = "Resistor_SMD:R_0805_2012Metric"
+R1206 = "Resistor_SMD:R_1206_3216Metric"
+R2512 = "Resistor_SMD:R_2512_6332Metric"
+C0603 = "Capacitor_SMD:C_0603_1608Metric"
+C0805 = "Capacitor_SMD:C_0805_2012Metric"
+C1210 = "Capacitor_SMD:C_1210_3225Metric"
+CPOL = "Capacitor_THT:CP_Radial_D16.0mm_P7.50mm"
+TO220 = "Package_TO_SOT_THT:TO-220-3_Vertical"
+SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+HSOP8 = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm_ThermalVias"
+SOT223 = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+SOT23 = "Package_TO_SOT_SMD:SOT-23"
+LQFP64 = "Package_QFP:LQFP-64_10x10mm_P0.5mm"
+SMA = "Diode_SMD:D_SMA"
+SMC = "Diode_SMD:D_SMC"
+LED0603 = "LED_SMD:LED_0603_1608Metric"
+L1260 = "Inductor_SMD:L_Bourns_SRR1260"
+FB0603 = "Inductor_SMD:L_0603_1608Metric"
+XTAL = "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm"
+TB2 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal"
+MPT3 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-3-2.54_1x03_P2.54mm_Horizontal"
+MPT4 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal"
+HDR4 = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+HDR5 = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
+FUSEH = "Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin"
+NETTIE = "NetTie:NetTie-2_SMD_Pad0.5mm"
+SWPUSH = "Button_Switch_SMD:SW_SPST_TL3342"
+HOLE = "MountingHole:MountingHole_3.2mm_M3"
+
+# ---------------------------------------------------------------- board geometry (mm)
+BOARD_W, BOARD_H = 162.0, 67.5
+FET_Y = 64.2                      # TO-220 pin row, tabs face the bottom board edge
+TERM_Y = 6.0                      # screw terminal pin row along the top edge
+CAP_Y = 23.5                      # centre line of the bulk capacitor row
+X0 = {"U": 76.0, "V": 104.0, "W": 132.0}   # x of low-side source pin per phase
+
+PARTS = []
+BLOCKS = {}   # name -> (title, x, y, w, h) on the schematic sheet
+
+
+def block(name, title, x, y, w, h):
+    BLOCKS[name] = (title, x, y, w, h)
+
+
+def P(ref, value, sym, fp, pins, sch, pcb, **fields):
+    """sch = (block, x, y, rot)   pcb = (x, y, rot[, 'B'])"""
+    PARTS.append(dict(ref=ref, value=value, sym=sym, fp=fp, pins=dict(pins),
+                      sch=sch, pcb=pcb, fields=fields))
+
+
+def g(col, row):
+    """Grid slot for two-pin parts drawn horizontally inside a block."""
+    return (24 + col * 46, 14 + row * 10.16)
+
+
+def R(ref, val, a, b, sch, pcb, fp=R0603, **f):
+    P(ref, val, "Device:R", fp, {"1": a, "2": b}, sch + (90,), pcb, **f)
+
+
+def C(ref, val, a, b, sch, pcb, fp=C0603, **f):
+    P(ref, val, "Device:C", fp, {"1": a, "2": b}, sch + (90,), pcb, **f)
+
+
+# ====================================================================== 1. power input / DC bus
+block("PWR", "1. GÜÇ GİRİŞİ ve DC BARA  (40 VDC, 20 A sigorta)", 12, 14, 190, 72)
+xu = X0["U"]
+P("J1", "40VDC GİRİŞ", "Connector:Screw_Terminal_01x02", TB2, {"1": "GND", "2": "VIN"},
+  ("PWR", 16, 16, 180), (xu - 18.92, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08", note="Sol kutup = +40V, sağ kutup = GND")
+P("F1", "20A ATO", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VBUS"},
+  ("PWR",) + g(1, 0) + (90,), (xu - 22.0, 19.5, 270), mpn="Littelfuse 178.6165 tutucu + 20 A ATO bıçak sigorta")
+P("D1", "SMCJ48A", "Device:D_Zener", SMC, {"K": "VBUS", "A": "GND"},
+  ("PWR",) + g(2, 0) + (0,), (xu - 13.5, 37.4, 0), mpn="SMCJ48A", note="Tek yönlü TVS, katot VBUS")
+for i, cx in enumerate([xu - 8.0, X0["V"] - 8.0, X0["W"] - 8.0, X0["W"] + 19.5]):
+    P(f"C{i+1}", "1000uF/63V", "Device:C_Polarized", CPOL, {"1": "VBUS", "2": "GND"},
+      ("PWR",) + g(i, 2) + (90,), (cx, CAP_Y - 3.75, 270),
+      mpn="Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)")
+R("R1", "39k", "VBUS", "BUS_SENSE", ("PWR",) + g(0, 4), (xu - 8.4, 49.0, 90), fp=R1206, tol="1%")
+R("R2", "2k2", "BUS_SENSE", "GND", ("PWR",) + g(1, 4), (12.2, 28.9, 0), tol="1%")
+C("C5", "100n", "BUS_SENSE", "GND", ("PWR",) + g(2, 4), (12.2, 31.2, 0))
+P("D2", "YEŞİL", "Device:LED", LED0603, {"1": "GND", "2": "LED_PWR"},
+  ("PWR",) + g(3, 0) + (0,), (10.0, 3.0, 0), note="3V3 var")
+R("R3", "1k", "+3V3", "LED_PWR", ("PWR",) + g(3, 1), (13.6, 3.0, 0))
+
+# ====================================================================== 2. supplies
+block("SUP", "2. BESLEME  40 V -> 12 V (LM5017 buck, ~200 kHz) -> 3.3 V (LDO)", 12, 90, 190, 108)
+P("U2", "LM5017MR", "Regulator_Switching:LM5017MR", HSOP8,
+  {"VIN": "VBUS", "RON": "BK_RON", "ULVO": "BK_UVLO", "RTN": "GND", "RTNPAD": "GND",
+   "FB": "BK_FB", "VCC": "BK_VCC", "BST": "BK_BST", "SW": "BK_SW"},
+  ("SUP", 40, 30, 0), (57.5, 47.5, 180), mpn="LM5017MRX/NOPB")
+C("C6", "2u2/100V", "VBUS", "GND", ("SUP",) + g(2, 0), (58.5, 42.8, 0), fp=C1210, mpn="X7R 100V")
+C("C7", "100n/100V", "VBUS", "GND", ("SUP",) + g(3, 0), (63.4, 42.9, 0), fp=C0805)
+R("R4", "100k", "VBUS", "BK_UVLO", ("SUP",) + g(2, 1), (63.7, 47.5, 0), tol="1%")
+R("R5", "6k49", "BK_UVLO", "GND", ("SUP",) + g(3, 1), (63.7, 49.6, 0), tol="1%")
+R("R6", "590k", "VBUS", "BK_RON", ("SUP",) + g(2, 2), (63.7, 45.4, 0), tol="1%")
+C("C8", "1u/25V", "BK_VCC", "GND", ("SUP",) + g(3, 2), (51.1, 47.6, 180), fp=C0805)
+C("C9", "10n", "BK_BST", "BK_SW", ("SUP",) + g(2, 3), (51.3, 49.6, 180))
+P("L1", "220uH/1.3A", "Device:L", L1260, {"1": "BK_SW", "2": "+12V"},
+  ("SUP",) + g(3, 3) + (90,), (57.5, 58.6, 0), mpn="Bourns SRR1260-221K")
+R("R7", "150k", "BK_SW", "BK_RIP", ("SUP",) + g(2, 4), (47.7, 47.6, 0), tol="1%")
+C("C10", "3n3", "BK_RIP", "+12V", ("SUP",) + g(3, 4), (47.7, 45.6, 0))
+C("C11", "100n", "BK_RIP", "BK_FB", ("SUP",) + g(2, 5), (51.3, 45.6, 0))
+R("R8", "8k87", "+12V", "BK_FB", ("SUP",) + g(3, 5), (47.7, 43.6, 0), tol="1%")
+R("R9", "1k", "BK_FB", "GND", ("SUP",) + g(2, 6), (51.3, 43.6, 180), tol="1%")
+C("C12", "22u/25V", "+12V", "GND", ("SUP",) + g(3, 6), (67.0, 55.8, 270), fp=C1210)
+C("C13", "22u/25V", "+12V", "GND", ("SUP",) + g(2, 7), (67.0, 61.0, 270), fp=C1210)
+P("U3", "LDL1117S33R", "Regulator_Linear:LD1117S33TR_SOT223", SOT223,
+  {"VI": "+12V", "VO": "+3V3", "GND": "GND"},
+  ("SUP", 40, 74, 0), (42.5, 57.5, 0), mpn="LDL1117S33R (seramik kond. ile kararlı)")
+C("C14", "10u/25V", "+12V", "GND", ("SUP",) + g(0, 5), (35.6, 59.9, 180), fp=C0805)
+C("C15", "10u/10V", "+3V3", "GND", ("SUP",) + g(0, 8), (35.6, 55.3, 180), fp=C0805)
+C("C16", "100n", "+3V3", "GND", ("SUP",) + g(1, 8), (35.6, 53.3, 180))
+
+# ====================================================================== 3. MCU
+block("MCU", "3. MİKRODENETLEYİCİ  STM32G431RBT6 (dahili 3 op-amp + karşılaştırıcılar)", 208, 14, 180, 200)
+MX, MY = 25.0, 26.0
+mcu = {
+    "VBAT": "+3V3", "VDD": "+3V3", "VSS": "GND", "VDDA": "+3.3VA", "VREF+": "+3.3VA", "VSSA": "GND",
+    "PG10": "NRST", "PF0": "OSC_IN", "PF1": "OSC_OUT",
+    "PA0": "BUS_SENSE",
+    "PA1": "OPU_P", "PA2": "OPU_OUT", "PA3": "OPU_N",
+    "PA7": "OPV_P", "PA6": "OPV_OUT", "PA5": "OPV_N",
+    "PB0": "OPW_P", "PB1": "OPW_OUT", "PB2": "OPW_N",
+    "PA4": "BEMF_U", "PC4": "BEMF_V", "PB11": "BEMF_W", "PB5": "BEMF_DIV",
+    "PA8": "PWM_UH", "PC13": "PWM_UL", "PA9": "PWM_VH", "PA12": "PWM_VL", "PA10": "PWM_WH", "PB15": "PWM_WL",
+    "PB12": "POT_ADC", "PB14": "NTC_ADC",
+    "PC10": "START", "PC11": "DIR", "PC6": "LED_STAT", "PB10": "LED_FLT",
+    "PB3": "UART_TX", "PB4": "UART_RX", "PA13": "SWDIO", "PA14": "SWCLK", "PB8": "BOOT0",
+}
+P("U1", "STM32G431RBT6", "MCU_ST_STM32G4:STM32G431RBTx", LQFP64, mcu,
+  ("MCU", 90, 100, 0), (MX, MY, 0), mpn="STM32G431RBT6")
+# decoupling: one 100n per VDD pin, placed at the package corners
+C("C17", "100n", "+3V3", "GND", ("MCU",) + g(0, 16), (16.0, 29.5, 90))       # pin 16
+C("C18", "100n", "+3V3", "GND", ("MCU",) + g(1, 16), (29.4, 35.3, 180))         # pin 32
+C("C19", "100n", "+3V3", "GND", ("MCU",) + g(2, 16), (34.0, 22.5, 270))         # pin 48
+C("C20", "100n", "+3V3", "GND", ("MCU",) + g(3, 16), (21.5, 16.6, 0))         # pin 64
+C("C21", "4u7", "+3V3", "GND", ("MCU",) + g(0, 17), (34.1, 18.9, 270), fp=C0805)
+P("FB1", "600R@100MHz", "Device:FerriteBead", FB0603, {"1": "+3V3", "2": "+3.3VA"},
+  ("MCU",) + g(1, 17) + (90,), (29.6, 37.6, 180), mpn="BLM18AG601SN1D")
+C("C22", "1u", "+3.3VA", "GND", ("MCU",) + g(2, 17), (25.2, 37.6, 0))
+C("C23", "100n", "+3.3VA", "GND", ("MCU",) + g(3, 17), (25.2, 35.3, 180))
+P("Y1", "8MHz", "Device:Crystal_GND24", XTAL, {"1": "OSC_IN", "3": "OSC_OUT", "2": "GND", "4": "GND"},
+  ("MCU", 24, 30, 0), (13.0, 24.5, 90), mpn="8 MHz, CL=10 pF, 3225")
+C("C24", "12p", "OSC_IN", "GND", ("MCU",) + g(0, 4), (9.6, 22.9, 180))
+C("C25", "12p", "OSC_OUT", "GND", ("MCU",) + g(0, 5), (9.6, 26.1, 180))
+C("C26", "100n", "NRST", "GND", ("MCU",) + g(0, 7), (16.0, 26.2, 270))
+R("R10", "10k", "BOOT0", "GND", ("MCU",) + g(0, 8), (25.0, 16.6, 0))
+P("J6", "SWD", "Connector_Generic:Conn_01x05", HDR5,
+  {"1": "+3V3", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "NRST"},
+  ("MCU", 148, 48, 180), (4.0, 5.0, 0), note="ST-LINK: 3V3 / SWCLK / GND / SWDIO / NRST")
+P("J5", "UART", "Connector_Generic:Conn_01x04", HDR4,
+  {"1": "+3V3", "2": "UART_TX", "3": "UART_RX", "4": "GND"},
+  ("MCU", 148, 78, 180), (4.0, 20.0, 0), note="Motor Pilot / hata ayıklama, 3.3 V seviye")
+P("D3", "MAVİ", "Device:LED", LED0603, {"1": "GND", "2": "LED_STAT_A"},
+  ("MCU",) + g(2, 0) + (0,), (19.0, 3.0, 0), note="DURUM")
+R("R11", "680R", "LED_STAT", "LED_STAT_A", ("MCU",) + g(3, 0), (22.6, 3.0, 0))
+P("D4", "KIRMIZI", "Device:LED", LED0603, {"1": "GND", "2": "LED_FLT_A"},
+  ("MCU",) + g(2, 1) + (0,), (28.0, 3.0, 0), note="HATA")
+R("R12", "680R", "LED_FLT", "LED_FLT_A", ("MCU",) + g(3, 1), (31.6, 3.0, 0))
+
+# ====================================================================== 4. current sense (internal op-amps)
+block("CS", "4. AKIM ÖLÇME  3 x 2 mOhm şönt, kazanç 20.1, ofset 1.65 V  ->  +-41 A tam skala", 12, 202, 190, 106)
+cs_pcb = {  # phase: positions of (Ra, Rb, Cp, Rg, Rf, Cf)
+    "U": [(16.4, 34.6), (12.0, 34.6), (12.0, 36.9), (16.4, 36.9), (12.0, 39.2), (16.4, 39.2)],
+    "V": [(20.8, 40.0), (25.2, 40.0), (25.2, 42.3), (20.8, 42.3), (20.8, 44.6), (25.2, 44.6)],
+    "W": [(29.6, 40.0), (34.0, 40.0), (34.0, 42.3), (29.6, 42.3), (29.6, 44.6), (34.0, 44.6)],
+}
+n = 13
+for k, ph in enumerate("UVW"):
+    pp = cs_pcb[ph]
+    R(f"R{n}", "1k", f"IS{ph}_P", f"OP{ph}_P", ("CS",) + g(0, k * 3), pp[0] + (0,), tol="0.1%")
+    R(f"R{n+1}", "40k2", "+3.3VA", f"OP{ph}_P", ("CS",) + g(1, k * 3), pp[1] + (0,), tol="0.1%")
+    C(f"C{n+14}", "470p", f"OP{ph}_P", "GND", ("CS",) + g(2, k * 3), pp[2] + (0,), mpn="C0G")
+    R(f"R{n+2}", "1k", f"IS{ph}_N", f"OP{ph}_N", ("CS",) + g(0, k * 3 + 1), pp[3] + (0,), tol="0.1%")
+    R(f"R{n+3}", "19k6", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(1, k * 3 + 1), pp[4] + (0,), tol="0.1%")
+    C(f"C{n+15}", "22p", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(2, k * 3 + 1), pp[5] + (0,), mpn="C0G")
+    n += 4
+
+# ====================================================================== 5. three half bridges
+for k, ph in enumerate("UVW"):
+    bn = "PH" + ph
+    block(bn, f"{5+k}. FAZ {ph} YARIM KÖPRÜ  (LM5109B sürücü, 2 x 100 V MOSFET, 2 mOhm şönt)", 394, 14 + k * 120, 188, 118)
+    x0 = X0[ph]
+    qh, ql = f"Q{2*k+1}", f"Q{2*k+2}"
+    u = f"U{4+k}"
+    rb = 30 + 10 * k       # resistor base number per phase: R30.., R40.., R50..
+    cb = 40 + 10 * k       # capacitor base
+    PHN, SH = f"PH_{ph}", f"SH_{ph}"
+    FETM = "IPP045N10N3 G (100 V, 4.5 mOhm) / IRFB4110 / CSD19535KCS"
+    P(qh, "IPP045N10N3G", "Device:Q_NMOS_GDS", TO220, {"G": f"GH{ph}_G", "D": "VBUS", "S": PHN},
+      (bn, 158, 36, 0), (x0 + 17.78, FET_Y, 180), mpn=FETM)
+    P(ql, "IPP045N10N3G", "Device:Q_NMOS_GDS", TO220, {"G": f"GL{ph}_G", "D": PHN, "S": SH},
+      (bn, 158, 72, 0), (x0 + 5.08, FET_Y, 180), mpn=FETM)
+    P(u, "LM5109BMA", "Driver_FET:LM5109BMA", SOIC8,
+      {"VDD": "+12V", "HI": f"PWM_{ph}H", "LI": f"PWM_{ph}L", "VSS": "GND",
+       "LO": f"GL{ph}", "HS": PHN, "HO": f"GH{ph}", "HB": f"BST_{ph}"},
+      (bn, 70, 46, 0), (x0 + 16.85, 50.0, 0), mpn="LM5109BMA/NOPB")
+    # bootstrap
+    R(f"R{rb}", "4R7", "+12V", f"BSTD_{ph}", (bn,) + g(0, 0), (x0 + 12.4, 41.4, 0), fp=R0805)
+    P(f"D{5+k}", "ES1D", "Device:D", SMA, {"K": f"BST_{ph}", "A": f"BSTD_{ph}"},
+      (bn,) + g(1, 0) + (0,), (x0 + 18.6, 41.4, 180), mpn="ES1D (200 V, 1 A, ultra hızlı)")
+    C(f"C{cb}", "1u/25V", f"BST_{ph}", PHN, (bn,) + g(2, 0), (x0 + 21.6, 48.2, 270), fp=C0805)
+    C(f"C{cb+1}", "1u/25V", "+12V", "GND", (bn,) + g(0, 7), (x0 + 11.9, 45.6, 0), fp=C0805)
+    C(f"C{cb+2}", "100n", "+12V", "GND", (bn,) + g(0, 8), (x0 + 11.6, 43.6, 0))
+    # gate network
+    R(f"R{rb+1}", "10R", f"GH{ph}", f"GH{ph}_G", (bn,) + g(2, 2), (x0 + 19.6, 59.6, 270), fp=R0805)
+    R(f"R{rb+2}", "10k", f"GH{ph}_G", PHN, (bn,) + g(2, 3), (x0 + 21.7, 60.0, 90))
+    R(f"R{rb+3}", "10R", f"GL{ph}", f"GL{ph}_G", (bn,) + g(2, 6), (x0 + 12.0, 53.6, 270), fp=R0805)
+    R(f"R{rb+4}", "10k", f"GL{ph}_G", SH, (bn,) + g(2, 7), (x0 + 12.0, 57.3, 90))
+    # input pull-downs keep the bridge off while the MCU is in reset
+    R(f"R{rb+5}", "10k", f"PWM_{ph}H", "GND", (bn,) + g(0, 4), (x0 + 11.55, 49.0, 180))
+    R(f"R{rb+6}", "10k", f"PWM_{ph}L", "GND", (bn,) + g(0, 5), (x0 + 11.55, 50.7, 180))
+    # shunt with Kelvin taps (net ties)
+    P(f"R{rb+7}", "2m/3W", "Device:R", R2512, {"1": SH, "2": "GND"},
+      (bn,) + g(3, 8) + (90,), (x0 - 1.6, 57.0, 90), mpn="Bourns CSS2H-2512R-L200F (2 mOhm, 1%)", tol="1%")
+    P(f"NT{2*k+1}", "NetTie", "Device:NetTie_2", NETTIE, {"1": SH, "2": f"IS{ph}_P"},
+      (bn,) + g(2, 8) + (0,), (x0 - 3.6, 59.96, 180), note="Kelvin ucu")
+    P(f"NT{2*k+2}", "NetTie", "Device:NetTie_2", NETTIE, {"1": "GND", "2": f"IS{ph}_N"},
+      (bn,) + g(2, 9) + (0,), (x0 - 3.6, 54.04, 180), note="Kelvin ucu")
+    # local DC-bus decoupling right at the high-side drain
+    C(f"C{cb+3}", "2u2/100V", "VBUS", "GND", (bn,) + g(1, 7), (x0 + 15.9, 60.2, 90), fp=C1210, mpn="X7R 100V")
+    C(f"C{cb+4}", "100n/100V", "VBUS", "GND", (bn,) + g(1, 8), (x0 + 15.9, 55.4, 270), fp=C0805)
+    # BEMF divider upper leg
+    R(f"R{rb+8}", "39k", PHN, f"BEMF_{ph}", (bn,) + g(0, 9), (x0 + 12.0, 37.0, 90), fp=R1206, tol="1%")
+
+# BEMF lower legs, clamps, temperature
+block("SNS", "8. BEMF (sensörsüz konum), SICAKLIK", 208, 218, 180, 90)
+sns_pcb = {"U": [(12.0, 42.6), (12.0, 44.9), (16.4, 43.8)],
+           "V": [(20.8, 47.6), (25.2, 47.6), (23.0, 50.8)],
+           "W": [(37.1, 31.6), (37.1, 29.3), (41.2, 31.3)]}
+for k, ph in enumerate("UVW"):
+    pr, pc, pd = sns_pcb[ph]
+    R(f"R{60+k}", "2k2", f"BEMF_{ph}", "BEMF_DIV", ("SNS",) + g(0, k * 2), pr + (0,), tol="1%")
+    C(f"C{70+k}", "220p", f"BEMF_{ph}", "GND", ("SNS",) + g(1, k * 2), pc + (0,), mpn="C0G")
+    P(f"D{8+k}", "BAT54S", "Diode:BAT54S", SOT23, {"A": "GND", "K": "+3V3", "COM": f"BEMF_{ph}"},
+      ("SNS", 136, 16 + k * 20, 0), pd + (0,), mpn="BAT54S")
+P("TH1", "10k NTC B3380", "Device:Thermistor_NTC", R0603, {"1": "+3V3", "2": "NTC_ADC"},
+  ("SNS",) + g(0, 6) + (90,), (X0["V"] - 5.6, 53.5, 90), mpn="NCP18XH103F03RB", note="MOSFET sırasının yanında")
+R("R63", "4k7", "NTC_ADC", "GND", ("SNS",) + g(1, 6), (37.1, 24.7, 0), tol="1%")
+C("C73", "100n", "NTC_ADC", "GND", ("SNS",) + g(2, 6), (37.1, 22.4, 0))
+
+# ====================================================================== 9. user interface
+block("UI", "9. HIZ AYARI (POT) ve KUMANDA GİRİŞLERİ", 208, 312, 180, 66)
+P("J7", "POT 10k", "Connector:Screw_Terminal_01x03", MPT3, {"1": "+3V3", "2": "POT_IN", "3": "GND"},
+  ("UI", 14, 20, 180), (8.0, 63.5, 0), mpn="Phoenix MPT 0,5/3-2,54", note="1: 3V3  2: orta uç  3: GND  (10k lineer pot)")
+R("R64", "1k", "POT_IN", "POT_ADC", ("UI",) + g(1, 0), (40.4, 27.0, 180))
+C("C74", "100n", "POT_ADC", "GND", ("UI",) + g(2, 0), (37.1, 27.0, 0))
+P("J8", "KUMANDA", "Connector:Screw_Terminal_01x04", MPT4,
+  {"1": "+3V3", "2": "START_IN", "3": "DIR_IN", "4": "GND"},
+  ("UI", 14, 46, 180), (19.0, 63.5, 0), mpn="Phoenix MPT 0,5/4-2,54", note="START ve YÖN: GND'ye kuru kontak")
+R("R65", "10k", "+3V3", "START_IN", ("UI",) + g(1, 2), (18.6, 55.4, 0))
+R("R66", "1k", "START_IN", "START", ("UI",) + g(2, 2), (22.3, 55.4, 0))
+C("C75", "100n", "START", "GND", ("UI",) + g(3, 2), (26.0, 55.4, 0))
+R("R67", "10k", "+3V3", "DIR_IN", ("UI",) + g(1, 3), (18.6, 57.7, 0))
+R("R68", "1k", "DIR_IN", "DIR", ("UI",) + g(2, 3), (22.3, 57.7, 0))
+C("C76", "100n", "DIR", "GND", ("UI",) + g(3, 3), (26.0, 57.7, 0))
+P("SW1", "START/STOP", "Switch:SW_Push", SWPUSH, {"1": "START_IN", "2": "GND"},
+  ("UI",) + g(1, 4) + (0,), (11.5, 54.0, 0), mpn="E-Switch TL3342")
+
+# motor terminals: one 2-pole block per phase, both poles on the same phase
+block("MOT", "MOTOR ÇIKIŞI  (her faz için 2 kutuplu klemens, iki kutup da aynı faz)", 12, 312, 190, 74)
+for k, ph in enumerate("UVW"):
+    P(f"J{2+k}", f"MOTOR {ph}", "Connector:Screw_Terminal_01x02", TB2, {"1": f"PH_{ph}", "2": f"PH_{ph}"},
+      ("MOT", 30 + k * 55, 30, 180), (X0[ph] + 8.54, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08",
+      note="İki kutup da aynı faz")
+
+NOTES = [
+    ("PWR", 4, 64, "DC bara: 4 x 1000 uF/63 V + her yarım köprüde 2.2 uF/100 V seramik.\nTVS 53 V üstünü kırpar. Bara ölçümü: 39k / 2k2 -> 61.8 V tam skala (PA0)."),
+    ("SUP", 4, 101, "LM5017: fsw = Vout / (1e-10 x Ron) = 12 / (1e-10 x 590k) = 203 kHz.  Vout = 1.225 x (1 + 8k87/1k) = 12.1 V.\nUVLO: açılma ~20 V, histerezis 2 V.  R7/C10/C11: dalgalanma enjeksiyonu (seramik çıkış kond. için)."),
+    ("CS", 4, 96, "Vout = 1.65 V + 20.1 x I x 2 mOhm  (I = +-41 A -> 0..3.3 V).  OPx_P ayrıca dahili karşılaştırıcılara (COMP1/2/4) gider:\naşırı akımda TIM1 BRK ile PWM donanımsal olarak kesilir.  ISx_P / ISx_N şöntün uçlarından Kelvin bağlantıdır."),
+    ("SNS", 4, 81, "BEMF bölücü 39k / 2k2 (61.8 V tam skala). BEMF_DIV (PB5) = 0 -> bölücü devrede; yüksek empedans -> bölücüsüz (düşük hız).\nBAT54S girişi 0..3.3 V aralığına kenetler."),
+    ("UI", 84, 54, "START ve YÖN girişleri GND'ye çekilince aktif (kuru kontak / NPN). POT: 10k lineer."),
+    ("MCU", 4, 193, "Pin ataması ST B-G431B-ESC1 referans kartı ile aynıdır (MCSDK ile uyumlu). PWM: TIM1 CH1/2/3 + CH1N/2N/3N, 20 kHz."),
+    ("PHU", 4, 111, "Önyükleme (bootstrap): 4R7 + ES1D + 1 uF. Kapı direnci 10R. Sürücü girişlerinde 10k aşağı çekme: reset sırasında köprü kapalı."),
+]
+
+MOUNT_HOLES = [(3.6, 45.5), (BOARD_W - 4.0, 4.0), (BOARD_W - 3.6, 38.0), (40.0, 4.0)]
+
+# nets that must not be flagged as dangling single-pin nets / are intentionally unconnected MCU pins
+NC_PINS = {"U1": ["PC0", "PC1", "PC2", "PC3", "PC5", "PC7", "PC8", "PC9", "PC12", "PC14", "PC15", "PD2",
+                  "PA11", "PA15", "PB6", "PB7", "PB9", "PB13"]}
+
+NETCLASS = {   # name -> (track width, clearance, [net name prefixes])
+    "Power": (1.0, 0.3, ["VBUS", "VIN", "PH_", "SH_"]),
+    "Supply": (0.4, 0.2, ["+12V", "+3V3", "+3.3VA", "BK_SW", "BST", "GH", "GL"]),
+}

@@ -1,0 +1,299 @@
+#!/usr/bin/python3
+"""Build the PCB from design.py with the pcbnew API.
+
+  gen_pcb.py place    -> footprints, nets, power copper, board outline (stage 1, unrouted board)
+  router.py in out    -> stage 2, tracks and vias
+  gen_pcb.py finish   -> stage 3: ground pours and silkscreen, zone fill, DRC (see finish_pcb.py)
+"""
+import json, os, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pcbnew
+from pcbnew import FromMM, ToMM, VECTOR2I
+import design as D
+import gen_sch
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+KDIR = os.path.join(HERE, "..", "kicad")
+PCB = os.path.join(KDIR, D.PROJECT + ".kicad_pcb")
+PRO = os.path.join(KDIR, D.PROJECT + ".kicad_pro")
+WORK = os.environ.get("BLDC_WORK", os.path.join(HERE, "..", "build"))
+FPDIR = "/usr/share/kicad/footprints"
+W, H = D.BOARD_W, D.BOARD_H
+
+
+def P(x, y):
+    return VECTOR2I(FromMM(x), FromMM(y))
+
+
+# ------------------------------------------------------------------ project file (net classes live here)
+def write_project():
+    def nc(name, track, clr, via, drill):
+        return {"name": name, "clearance": clr, "track_width": track, "via_diameter": via, "via_drill": drill,
+                "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2, "diff_pair_gap": 0.25,
+                "diff_pair_via_gap": 0.25, "bus_width": 12, "wire_width": 6, "line_style": 0,
+                "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"}
+    classes = [nc("Default", 0.25, 0.2, 0.6, 0.3)]
+    patterns = []
+    for name, (track, clr, prefixes) in D.NETCLASS.items():
+        classes.append(nc(name, track, clr, 0.8, 0.4))
+        for p in prefixes:
+            patterns.append({"netclass": name, "pattern": p + "*" if p.endswith("_") or p in ("GH", "GL", "BST") else p})
+    os.makedirs(KDIR, exist_ok=True)
+    pro = {}
+    if os.path.exists(PRO):                     # pcbnew rewrites the project with defaults when it saves a new board
+        with open(PRO) as f:
+            pro = json.load(f)
+    ds = pro.setdefault("board", {}).setdefault("design_settings", {})
+    ds.setdefault("rules", {}).update({
+        "min_clearance": 0.15, "min_track_width": 0.2, "min_via_diameter": 0.5, "min_through_hole_diameter": 0.3,
+        "min_via_annular_width": 0.1, "min_copper_edge_clearance": 0.3, "min_hole_clearance": 0.25,
+        "min_hole_to_hole": 0.25, "solder_mask_to_copper_clearance": 0.0, "min_text_height": 0.6,
+        "min_text_thickness": 0.08, "min_resolved_spokes": 1})
+    ds["track_widths"] = [0.0, 0.25, 0.5, 1.0, 2.0]
+    ds["via_dimensions"] = [{"diameter": 0.0, "drill": 0.0}, {"diameter": 0.6, "drill": 0.3},
+                            {"diameter": 0.8, "drill": 0.4}]
+    ds.setdefault("rule_severities", {}).update({
+        "lib_footprint_issues": "ignore", "lib_footprint_mismatch": "ignore", "silk_overlap": "ignore",
+        "silk_over_copper": "ignore", "silk_edge_clearance": "ignore", "courtyards_overlap": "error"})
+    pro.setdefault("meta", {"filename": D.PROJECT + ".kicad_pro", "version": 1})
+    pro["net_settings"] = {"classes": classes, "meta": {"version": 3}, "net_colors": None,
+                           "netclass_assignments": None, "netclass_patterns": patterns}
+    pro.setdefault("schematic", {"legacy_lib_dir": "", "legacy_lib_list": []})
+    pro["sheets"] = [[gen_sch.ROOT_UUID, ""]]
+    pro.setdefault("text_variables", {})
+    with open(PRO, "w") as f:
+        json.dump(pro, f, indent=2)
+
+
+# ------------------------------------------------------------------ helpers
+class Builder:
+    def __init__(self, board):
+        self.b = board
+        self.nets = {}
+
+    def net(self, name):
+        if name not in self.nets:
+            n = pcbnew.NETINFO_ITEM(self.b, name)
+            self.b.Add(n)
+            self.nets[name] = n
+        return self.nets[name]
+
+    def zone(self, net, layer, pts, prio=0, clearance=0.3, name=None, thermal=False, min_w=0.25):
+        z = pcbnew.ZONE(self.b)
+        z.SetLayer(layer)
+        if net:
+            z.SetNet(self.net(net))
+        ol = z.Outline()
+        ol.NewOutline()
+        for x, y in pts:
+            ol.Append(FromMM(x), FromMM(y))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL if thermal else pcbnew.ZONE_CONNECTION_FULL)
+        z.SetThermalReliefGap(FromMM(0.3))
+        z.SetThermalReliefSpokeWidth(FromMM(0.5))
+        z.SetLocalClearance(FromMM(clearance))
+        z.SetMinThickness(FromMM(min_w))
+        z.SetAssignedPriority(prio)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        if name:
+            z.SetZoneName(name)
+        self.b.Add(z)
+        return z
+
+    def via(self, net, x, y, dia=0.8, drill=0.4):
+        v = pcbnew.PCB_VIA(self.b)
+        v.SetPosition(P(x, y))
+        v.SetWidth(FromMM(dia))
+        v.SetDrill(FromMM(drill))
+        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+        v.SetNet(self.net(net))
+        self.b.Add(v)
+        return v
+
+    def track(self, net, layer, pts, width):
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(self.b)
+            t.SetStart(P(x1, y1)); t.SetEnd(P(x2, y2))
+            t.SetWidth(FromMM(width)); t.SetLayer(layer); t.SetNet(self.net(net))
+            self.b.Add(t)
+
+    def text(self, s, x, y, size=1.0, layer=pcbnew.F_SilkS, rot=0, thick=None, just=None):
+        t = pcbnew.PCB_TEXT(self.b)
+        t.SetText(s)
+        t.SetPosition(P(x, y))
+        t.SetLayer(layer)
+        t.SetTextSize(VECTOR2I(FromMM(size), FromMM(size)))
+        t.SetTextThickness(FromMM(thick or size * 0.15))
+        t.SetTextAngleDegrees(rot)
+        if just == "left":
+            t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+        if layer in (pcbnew.B_SilkS, pcbnew.B_Cu):
+            t.SetMirrored(True)
+        self.b.Add(t)
+
+    def rect(self, x1, y1, x2, y2, layer, width=0.1):
+        for a, c in (((x1, y1), (x2, y1)), ((x2, y1), (x2, y2)), ((x2, y2), (x1, y2)), ((x1, y2), (x1, y1))):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            s.SetStart(P(*a)); s.SetEnd(P(*c)); s.SetLayer(layer); s.SetWidth(FromMM(width))
+            self.b.Add(s)
+
+
+def rectpts(x1, y1, x2, y2):
+    return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+
+
+# ------------------------------------------------------------------ stage 1: placement + power copper
+def tune_footprint(fp, name):
+    """library footprints that need adapting to this board"""
+    if name.startswith("NetTie"):
+        # Kelvin tap: pad 1 lies on the shunt pad (same net), pad 2 is the sense net and overlaps pad 1.
+        # The library's connecting polygon is dropped (it clashes with the copper pours); pads stay under mask.
+        for item in list(fp.GraphicalItems()):
+            if item.GetLayer() == pcbnew.F_Cu:
+                fp.Remove(item)
+        only_cu = pcbnew.LSET()
+        only_cu.AddLayer(pcbnew.F_Cu)
+        for pad in fp.Pads():
+            x, w = (-0.45, 1.3) if pad.GetNumber() == "1" else (0.25, 0.5)
+            pad.SetShape(pcbnew.PAD_SHAPE_RECT)
+            pad.SetSize(VECTOR2I(FromMM(w), FromMM(0.5)))
+            pad.SetPosition(P(x, 0)); pad.SetPos0(P(x, 0))
+            pad.SetLayerSet(only_cu)
+    if "ThermalVias" in name:
+        for pad in fp.Pads():
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ToMM(pad.GetDrillSize().x) < 0.3:
+                pad.SetDrillSize(VECTOR2I(FromMM(0.3), FromMM(0.3)))
+                pad.SetSize(VECTOR2I(FromMM(0.6), FromMM(0.6)))
+            if pad.GetNumber() == "9":
+                pad.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+                if pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and abs(ToMM(pad.GetSize().x) - 2.95) < 0.01:
+                    # 0.3 mm from the 40 V pin instead of 0.2 mm (the exposed pad itself is 2.71 mm wide)
+                    pad.SetSize(VECTOR2I(FromMM(2.75), pad.GetSize().y))
+
+
+def place():
+    board = pcbnew.BOARD()
+    board.SetCopperLayerCount(4)
+    bds = board.GetDesignSettings()
+    bds.SetCopperLayerCount(4)
+    board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
+    board.SetLayerName(pcbnew.In1_Cu, "In1.Cu")
+    B = Builder(board)
+    B.rect(0, 0, W, H, pcbnew.Edge_Cuts, 0.1)
+
+    import sexpr
+    for part in D.PARTS:
+        lib, name = part["fp"].split(":")
+        fp = pcbnew.FootprintLoad(os.path.join(FPDIR, lib + ".pretty"), name)
+        if fp is None:
+            raise SystemExit(f"footprint not found: {part['fp']}")
+        tune_footprint(fp, name)
+        fp.SetReference(part["ref"])
+        fp.SetValue(part["value"])
+        fp.SetFPID(pcbnew.LIB_ID(lib, name))
+        fp.SetPath(pcbnew.KIID_PATH("/" + gen_sch.uid("sym", part["ref"])))
+        pins = sexpr.symbol_pins(sexpr.load_symbol(part["sym"]))
+        nets = gen_sch.resolve_pins(part, pins)
+        for pad in fp.Pads():
+            num = pad.GetNumber()
+            if num in nets:
+                pad.SetNet(B.net(nets[num]))
+        x, y, rot = part["pcb"][:3]
+        board.Add(fp)
+        fp.SetPosition(P(x, y))
+        fp.SetOrientationDegrees(rot)
+        if len(part["pcb"]) > 3 and part["pcb"][3] == "B":
+            fp.Flip(P(x, y), False)
+        for k, v in part["fields"].items():
+            fp.SetProperty({"mpn": "MPN", "note": "Not", "tol": "Tolerans"}.get(k, k), v)
+    for i, (x, y) in enumerate(D.MOUNT_HOLES):
+        fp = pcbnew.FootprintLoad(os.path.join(FPDIR, "MountingHole.pretty"), "MountingHole_3.2mm_M3")
+        fp.SetReference(f"H{i+1}")
+        fp.SetValue("M3")
+        fp.Reference().SetVisible(False)
+        board.Add(fp)
+        fp.SetPosition(P(x, y))
+
+    power_copper(B)
+    board.BuildListOfNets()
+    pcbnew.SaveBoard(PCB, board)
+    write_project()
+    os.makedirs(WORK, exist_ok=True)
+    # pcbnew caches the project settings per process, so the fill runs in a fresh interpreter
+    # where the net classes written above are really in effect
+    subprocess.run([sys.executable, os.path.abspath(__file__), "fill"], check=True)
+
+
+def fill():
+    board = pcbnew.LoadBoard(PCB)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    pcbnew.SaveBoard(PCB, board)
+    print("placed", len(board.GetFootprints()), "footprints")
+    overlaps(board)
+
+
+def power_copper(B):
+    F, Bk, I1 = pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In1_Cu
+    fy = D.FET_Y
+    # solid ground plane on inner layer 1
+    B.zone("GND", I1, rectpts(0.4, 0.4, W - 0.4, H - 0.4), prio=0, clearance=0.25, name="GND_PLANE")
+    xu = D.X0["U"]
+    # fused supply input: terminal pin 1 -> fuse, on both outer layers
+    for layer in (F, Bk):
+        B.zone("VIN", layer, rectpts(xu - 26.6, 3.6, xu - 19.4, 22.0), prio=5, name="VIN")
+    # DC bus (+) on the bottom layer under the whole power stage
+    B.zone("VBUS", Bk, [(xu - 26.4, 24.0), (xu - 17.2, 24.0), (xu - 17.2, 15.0), (W - 2.5, 15.0),
+                        (W - 2.5, H - 1.0), (xu - 26.4, H - 1.0)], prio=3, name="VBUS_BOTTOM")
+    for ph, x0 in D.X0.items():
+        # phase node: FET pins -> straight strip -> motor terminal
+        B.zone(f"PH_{ph}", F, [(x0 + 2.0, 3.6), (x0 + 10.0, 3.6), (x0 + 10.0, fy - 4.6), (x0 + 11.0, fy - 3.6),
+                               (x0 + 13.9, fy - 3.6), (x0 + 13.9, fy + 2.0), (x0 + 1.5, fy + 2.0),
+                               (x0 + 1.5, fy - 3.6), (x0 + 2.0, fy - 4.1)], prio=4, name=f"PH_{ph}")
+        # low-side source -> shunt
+        B.zone(f"SH_{ph}", F, [(x0 - 3.2, fy - 5.0), (x0 + 0.4, fy - 5.0), (x0 + 1.05, fy - 4.2),
+                               (x0 + 1.05, fy + 2.0), (x0 - 1.1, fy + 2.0), (x0 - 1.1, fy - 2.4),
+                               (x0 - 3.2, fy - 3.0)], prio=4, name=f"SH_{ph}")
+        # shunt ground side: local pour stitched into the ground plane
+        B.zone("GND", F, rectpts(x0 - 3.2, 44.6, x0 + 1.0, 54.8), prio=4, name=f"GND_SHUNT_{ph}")
+        for vx in (x0 - 2.4, x0 - 1.1, x0 + 0.2):
+            for vy in (45.6, 47.2, 48.8, 50.4, 52.0):
+                B.via("GND", vx, vy)
+        # high-side drain + its ceramic decoupling capacitor share a top-layer island
+        B.zone("VBUS", F, [(x0 + 14.45, fy - 3.25), (x0 + 17.35, fy - 3.25), (x0 + 17.35, fy - 1.85),
+                           (x0 + 16.3, fy - 1.3), (x0 + 16.3, fy + 2.0), (x0 + 14.3, fy + 2.0),
+                           (x0 + 14.3, fy - 1.3)], prio=4, name=f"VBUS_TOP_{ph}")
+
+
+def overlaps(board):
+    """report courtyard bounding-box overlaps so placement can be tuned"""
+    boxes = []
+    for fp in board.GetFootprints():
+        side = "B" if fp.IsFlipped() else "F"
+        cy = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd)
+        if cy.OutlineCount() == 0:
+            continue
+        bb = cy.BBox()
+        boxes.append((fp.GetReference(), side, ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())))
+    n = 0
+    for i, a in enumerate(boxes):
+        if a[2] < 0 or a[3] < 0 or a[4] > W or a[5] > H + 3.2:
+            print("  off-board:", a[0], [round(v, 2) for v in a[2:]])
+        for b in boxes[i + 1:]:
+            if a[1] == b[1] and a[2] < b[4] and b[2] < a[4] and a[3] < b[5] and b[3] < a[5]:
+                ox = min(a[4], b[4]) - max(a[2], b[2]); oy = min(a[5], b[5]) - max(a[3], b[3])
+                if min(ox, oy) > 0.02:
+                    n += 1
+                    print(f"  overlap: {a[0]} / {b[0]}  ({ox:.2f} x {oy:.2f} mm)")
+    print("courtyard overlaps:", n)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "place"
+    if cmd == "place":
+        place()
+    elif cmd == "fill":
+        fill()
+    elif cmd == "finish":
+        from finish_pcb import finish
+        finish()
