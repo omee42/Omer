@@ -22,7 +22,7 @@ POWER = {"GND": "power:GND", "+3V3": "power:+3V3", "+12V": "power:+12V", "+3.3VA
          "VBUS": "power:VBUS"}
 U = 1.27
 BYREF = {p["ref"]: p for p in D.PARTS}
-FIELDNAMES = {"mpn": "MPN", "note": "Not", "tol": "Tolerans"}
+FIELDNAMES = {"mpn": "MPN", "note": "Not", "tol": "Tolerans", "vr": "Anma gerilimi (V)", "diel": "Tip"}
 
 
 def uid(*a):
@@ -93,7 +93,7 @@ def fld(name, text, x, y, just="c", rot=0, mirror=None, hide=False, size=1.27):
 #   name -> (pins are vertical at rot 0, text offset beside the body, text offset above / below the body)
 TWO = {"R": (True, 2.0, 2.0), "C": (True, 2.6, 2.7), "C_Polarized": (True, 2.6, 2.7), "L": (True, 2.0, 2.0),
        "Fuse": (True, 2.0, 2.0), "FerriteBead": (True, 2.4, 3.0), "Thermistor_NTC": (True, 2.8, 2.4),
-       "D": (False, 2.4, 2.4), "D_Zener": (False, 2.4, 2.4), "LED": (False, 2.6, 2.4),
+       "D": (False, 2.4, 2.4), "D_Zener": (False, 2.4, 2.4), "D_Schottky": (False, 2.4, 2.4), "LED": (False, 2.6, 2.4),
        "NetTie_2": (False, 2.0, 1.6), "SW_Push": (False, 3.4, 2.2)}
 
 PAGES = []
@@ -439,10 +439,10 @@ def page_power():
     g.flag((192, yg))
     g.gnd((202, yg))
     note(g, 15, 37.5, "+40 V DC\n(üst uç +)")
-    note(g, 38, 25, "Sigorta")
+    note(g, 38, 25, "Sigorta: 20 A, en az 58 V DC")
     note(g, 50, 57, "TVS diyot: gerilim\nsıçramalarını kırpar")
     note(g, 74, 57, "Bara kondansatörleri 4 x 1000 µF:\nmotorun çektiği darbeli akımı karşılar")
-    note(g, 146, 57, "Bara gerilimi ölçümü (39k / 2k2):\n40 V -> 2,1 V   (3,3 V = 61,8 V)")
+    note(g, 146, 57, "Bara gerilimi ölçümü (39k / 2k0):\n40 V -> 1,95 V   (3,3 V = 67,6 V)")
 
     # ---- B: 12 V buck
     head(g, 10, 67, "B · 12 V besleme (LM5017 anahtarlamalı düşürücü, kapı sürücüleri için)")
@@ -478,7 +478,7 @@ def page_power():
     c13 = P("C13", 166, 97); W((166, ys), c13.a); g.gnd(c13.b)
     g.pwr("+12V", (179, ys))
     g.flag((186, ys))
-    note(g, 10, 106, "R4/R5: giriş ~20 V'un altındayken\nregülatör çalışmaz (UVLO).\nR6: anahtarlama frekansı ~200 kHz.")
+    note(g, 10, 106, "R4/R5: giriş ~20 V'un altındayken\nregülatör çalışmaz (UVLO).\nR6: anahtarlama frekansı ~230 kHz.")
     note(g, 108, 109.5, "R7/C10/C11: kararlılık için\ndalgalanma enjeksiyonu")
     note(g, 147, 107, "R8/R9 çıkış gerilimini belirler:\n1,225 V x (1 + 8k87/1k) = 12,1 V")
 
@@ -721,47 +721,58 @@ def page_control():
     # ---- speed pot
     head(g, 20, 22, "A · Hız ayarı (10k potansiyometre)")
     j7 = P("J7", 36, 40, mirror="y", refat=(0, -5, "c"), valat=(0, 5.2, "c"))
-    W(j7["1"], (46, 38)); g.pwr("+3V3", (46, 38), 4)
+    r69 = P("R69", 54, 32, 90)
+    d13 = P("D13", 66, 32)
+    W(j7["1"], (44, 38), (44, 32), r69.a); W(r69.b, d13["K"])
+    W(d13["A"], (74, 32)); g.pwr("+3V3", (74, 32), 3)
     W(j7["3"], (46, 42)); g.gnd((46, 42), 4)
     r64 = P("R64", 64, 40, 90)
     W(j7["2"], r64.a)
     c74 = P("C74", 76, 45)
-    W(r64.b, (90, 40)); W((76, 40), c74.a); g.gnd(c74.b)
-    g.glabel("POT_ADC", (90, 40), 0, "output")
-    note(g, 20, 48.5, "1: +3,3 V  (pot üst ucu)\n2: orta uç  (0 ... 3,3 V)\n3: GND     (pot alt ucu)")
-    note(g, 70, 33, "R64 + C74: gürültü süzgeci")
+    d14 = P("D14", 92, 34, refat=(0, -5.4, "c"), valat=(0, -3.6, "c"))
+    W(r64.b, (108, 40)); W((76, 40), c74.a); g.gnd(c74.b)
+    W(d14["COM"], (92, 40)); W(d14["A"], (84, 34)); g.gnd((84, 34))
+    W(d14["K"], (100, 34)); g.pwr("+3V3", (100, 34))
+    g.glabel("POT_ADC", (108, 40), 0, "output")
+    note(g, 20, 48.5, "1: pot üst ucu  (yaklaşık 3,0 V)\n2: orta uç     (0 ... 3,0 V)\n3: GND          (pot alt ucu)")
+    note(g, 112, 24, "D13 + R69: pot beslemesi. Klemens GND'ye kısa\ndevre edilse de, yanlışlıkla +24 V verilse de\nkart zarar görmez.\nR64 + C74: gürültü süzgeci.\nD14: ADC girişini 0 ... 3,3 V aralığında tutar.")
 
     # ---- start / direction
     head(g, 20, 64, "B · Çalıştır / durdur ve yön girişleri")
     j8 = P("J8", 36, 80, mirror="y", refat=(0, -5, "c"), valat=(0, 7.6, "c"))
-    W(j8["1"], (48, 78)); g.pwr("+3V3", (48, 78), 4)
-    W(j8["4"], (46, 84)); g.gnd((46, 84), 4)
-    r65 = P("R65", 68, 73, lab="l"); g.pwr("+3V3", r65.a, 1)
-    r66 = P("R66", 80, 80, 90)
-    W(j8["2"], r66.a); W(r65.b, (68, 80))
-    sw = P("SW1", 58, 88, 270, refat=(3.4, -1, "l"), valat=(3.4, 1, "l"))
-    W((58, 80), sw["1"]); g.gnd(sw["2"], 1)
-    c75 = P("C75", 92, 85)
-    W(r66.b, (104, 80)); W((92, 80), c75.a); g.gnd(c75.b)
-    g.glabel("START", (104, 80), 0, "output")
-    r67 = P("R67", 68, 99, lab="l"); g.pwr("+3V3", r67.a, 1)
-    r68 = P("R68", 80, 106, 90)
-    W(j8["3"], (52, 82), (52, 106), r68.a); W(r67.b, (68, 106))
-    c76 = P("C76", 92, 111)
-    W(r68.b, (104, 106)); W((92, 106), c76.a); g.gnd(c76.b)
-    g.glabel("DIR", (104, 106), 0, "output")
-    note(g, 14, 90, "1: +3,3 V\n2: START (GND'ye\n    bağlanınca aktif)\n3: YÖN\n4: GND")
-    note(g, 100, 86, "Girişler 10k ile +3,3 V'a çekilidir;\nanahtar / kuru kontak GND'ye\nbağlayınca aktif olur.\nSW1: kart üstündeki START butonu.")
+    W(j8["1"], (44, 78), (44, 72), (50, 72)); g.gnd((50, 72), 1)
+    W(j8["4"], (44, 84)); g.gnd((44, 84), 4)
+    for k, (sig, y, pin) in enumerate((("START", 80, "2"), ("DIR", 110, "3"))):
+        cin = P(f"C{77+k}", 56, y + 5)
+        dd = P(f"D{11+k}", 66, y)
+        rp = P(f"R{65+2*k}", 76, y - 7, lab="l"); g.pwr("+3V3", rp.a, 1)
+        rs = P(f"R{66+2*k}", 96, y, 90)
+        cf = P(f"C{75+k}", 108, y + 5)
+        if k == 0:
+            W(j8[pin], dd["K"])
+            sw = P("SW1", 86, 88, 270, refat=(3.4, -1, "l"), valat=(3.4, 1, "l"))
+            W((86, 80), sw["1"]); g.gnd(sw["2"], 1)
+        else:
+            W(j8[pin], (48, 82), (48, y), dd["K"])
+        W((56, y), cin.a); g.gnd(cin.b)
+        W(dd["A"], rs.a); W(rp.b, (76, y))
+        W(rs.b, (120, y)); W((108, y), cf.a); g.gnd(cf.b)
+        g.glabel(sig, (120, y), 0, "output")
+    note(g, 14, 90, "1: GND\n2: START (GND'ye\n    bağlanınca aktif)\n3: YÖN\n4: GND")
+    note(g, 56, 124, "Anahtar / kuru kontak girişi GND'ye bağlayınca giriş aktif olur (R65, R67: +3,3 V'a çekme).\n"
+                     "D11, D12: klemense yanlışlıkla +24 V verilirse akımı keser; girişler +30 V'a kadar zarar görmez.\n"
+                     "C77, C78: klemens ucunda statik elektrik (ESD) ve parazit süzme.   R66+C75, R68+C76: 1 ms süzgeç.\n"
+                     "SW1: kart üstündeki START butonu.")
 
     # ---- heatsink temperature
-    head(g, 140, 22, "C · Sıcaklık ölçümü (NTC)")
-    th = P("TH1", 156, 39); g.pwr("+3V3", th.a, 1)
-    r63 = P("R63", 156, 53)
+    head(g, 158, 64, "C · Sıcaklık ölçümü (NTC)")
+    th = P("TH1", 174, 81); g.pwr("+3V3", th.a, 1)
+    r63 = P("R63", 174, 95)
     W(th.b, r63.a); g.gnd(r63.b)
-    c73 = P("C73", 168, 53)
-    W((156, 46), (168, 46), c73.a); g.gnd(c73.b)
-    W((168, 46), (182, 46)); g.glabel("NTC_ADC", (182, 46), 0, "output")
-    note(g, 140, 62, "NTC, kart üzerinde MOSFET'lerin yanındadır. Isındıkça direnci düşer,\nNTC_ADC gerilimi yükselir:\n25 °C -> 1,06 V      80 °C -> ~2,4 V\nYazılım aşırı sıcaklıkta motoru durdurur.")
+    c73 = P("C73", 186, 95)
+    W((174, 88), (186, 88), c73.a); g.gnd(c73.b)
+    W((186, 88), (198, 88)); g.glabel("NTC_ADC", (198, 88), 0, "output")
+    note(g, 158, 104, "NTC, kart üzerinde MOSFET'lerin yanındadır.\nIsındıkça direnci düşer, NTC_ADC gerilimi yükselir:\n25 °C -> 1,06 V      80 °C -> ~2,4 V\nYazılım aşırı sıcaklıkta motoru durdurur.")
     return g
 
 

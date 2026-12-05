@@ -25,10 +25,14 @@ kicad-cli pcb export drill -o "$OUT/gerber/" --format excellon --excellon-units 
 kicad-cli pcb export pos -o "$OUT/dizgi_konumlari.csv" --format csv --units mm --side both "$K/$N.kicad_pcb" >/dev/null
 /usr/bin/python3 "$HERE/gen_bom.py" "$OUT/malzeme_listesi.csv"
 
+# --- electrical design review (fails the export if a check fails)
+/usr/bin/python3 "$HERE/check_design.py" "$OUT/denetim_raporu.txt" >/dev/null
+/usr/bin/python3 "$HERE/check_pcb.py" "$OUT/denetim_raporu.txt" >/dev/null
+
 # --- layer drawings: one PDF with a page per view + PNG previews
-page() {  # name, layers, extra options
+page() {  # name, layers, extra options, [x offset of the crop in px: a mirrored plot sits at the right page edge]
   kicad-cli pcb export pdf -o "$TMP/$1.pdf" -l "$2" $3 "$K/$N.kicad_pcb" >/dev/null
-  pdftoppm -r 250 -x 0 -y 0 -W 1640 -H 700 -png -singlefile "$TMP/$1.pdf" "$OUT/resimler/$1"
+  pdftoppm -r 250 -x ${4:-0} -y 0 -W 1640 -H 700 -png -singlefile "$TMP/$1.pdf" "$OUT/resimler/$1"
 }
 page 1_ust_bakir_serigrafi "F.Cu,F.SilkS,Edge.Cuts" ""
 page 2_ic1_gnd_duzlemi "In1.Cu,Edge.Cuts" ""
@@ -36,7 +40,7 @@ page 3_ic2_sinyal "In2.Cu,Edge.Cuts" ""
 page 4_alt_bakir "B.Cu,Edge.Cuts" ""
 page 5_montaj_ust "F.Fab,Edge.Cuts" "--black-and-white"
 page 6_serigrafi_ust "F.SilkS,F.Mask,Edge.Cuts" "--black-and-white"
-page 7_serigrafi_alt "B.SilkS,Edge.Cuts" "--black-and-white --mirror"
+page 7_serigrafi_alt "B.SilkS,Edge.Cuts" "--black-and-white --mirror" 1283
 pdfunite "$TMP"/1_*.pdf "$TMP"/2_*.pdf "$TMP"/3_*.pdf "$TMP"/4_*.pdf "$TMP"/5_*.pdf "$TMP"/6_*.pdf "$TMP"/7_*.pdf "$OUT/pcb_katmanlar.pdf"
 rm -rf "$TMP"
 ls -la "$OUT" "$OUT/gerber" "$OUT/resimler"

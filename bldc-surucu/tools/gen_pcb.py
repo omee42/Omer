@@ -216,7 +216,7 @@ def place():
         if len(part["pcb"]) > 3 and part["pcb"][3] == "B":
             fp.Flip(P(x, y), False)
         for k, v in part["fields"].items():
-            fp.SetProperty({"mpn": "MPN", "note": "Not", "tol": "Tolerans"}.get(k, k), v)
+            fp.SetProperty(gen_sch.FIELDNAMES.get(k, k), v)
     for i, (x, y) in enumerate(D.MOUNT_HOLES):
         fp = pcbnew.FootprintLoad(os.path.join(FPDIR, "MountingHole.pretty"), "MountingHole_3.2mm_M3")
         fp.SetReference(f"H{i+1}")

@@ -1,27 +1,30 @@
-# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev A)
+# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev B)
 
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
 
 ![Kartın üst yüzü](uretim/resimler/1_ust_bakir_serigrafi.png)
 
-> **Durum:** Rev A prototip tasarımı. Şema–PCB bağlantı listesi ve tasarım kuralları (DRC) yazılımla
-> doğrulandı; kart henüz **üretilip denenmedi** ve **yazılımı (firmware) bu teslimatta yok** — bkz.
-> [Bilinen sınırlamalar](#bilinen-sınırlamalar-ve-üretmeden-önce-kontrol-edilecekler).
+> **Durum:** Rev B — satılacak ürün gözüyle denetlenip düzeltilmiş tasarım (bkz.
+> [Rev B denetimi](#rev-b-ürünleştirme-denetimi)). Şema–PCB bağlantı listesi, tasarım kuralları (DRC) ve
+> parça zorlanmaları yazılımla doğrulandı (`uretim/denetim_raporu.txt`); kart henüz **üretilip denenmedi**
+> ve **yazılımı (firmware) bu teslimatta yok** — satıştan önce yapılacaklar için bkz.
+> [Satıştan önce](#satıştan-önce-yapılması-gerekenler).
 
 ## Teknik özellikler
 
 | | |
 |---|---|
-| Besleme | 40 VDC nominal (çalışma 20–55 V), karta doğrultulmuş/filtrelenmiş DC girer |
+| Besleme | 40 VDC nominal; çalışma 20–48 V (**boşta trafo gerilimi 48 V'u geçmemeli**), karta doğrultulmuş/filtrelenmiş DC girer |
 | Motor | 3 faz BLDC/PMSM, sensörsüz (yalnızca 3 faz ucu) |
 | Güç | 500 W sürekli; faz akımı 15 A sürekli, 30 A tepe (soğutuculu) |
 | Güç katı | 6 × IPP045N10N3 G (100 V, 4,5 mΩ, TO-220), 3 × LM5109B yarım köprü sürücü |
 | Kontrolcü | STM32G431RBT6 (dahili 3 op-amp + karşılaştırıcı), pin dizilimi ST **B-G431B-ESC1** ile aynı |
-| Akım ölçümü | Her fazın alt kolunda 2 mΩ / 3 W şönt, Kelvin bağlantı, kazanç 20,1, ±41 A tam skala |
+| Akım ölçümü | Her fazın alt kolunda 2 mΩ / 5 W şönt, Kelvin bağlantı, kazanç 20,1, ±39 A tam skala |
 | Konum algılama | BEMF bölücüleri (39k / 2k2) + 3 şönt → sensörsüz FOC veya 6 adım |
+| Kumanda girişleri | Kuru kontak / NPN (GND'ye çekince aktif); klemensler **GND'ye kısa devreye ve yanlışlıkla verilen +30 V'a dayanır** |
 | Hız ayarı | 10 kΩ pot (J7) → ADC; ayrıca START ve YÖN girişleri (J8), kart üstü START/STOP butonu |
-| Korumalar | 20 A ATO sigorta, SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
+| Korumalar | 20 A bıçak sigorta (**en az 58 V DC tip**), SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
 | İç beslemeler | 40 V → 12 V (LM5017 senkron buck, ~200 kHz) → 3,3 V (LDL1117) |
 | DC bara | 4 × 1000 µF / 63 V + her yarım köprüde 2,2 µF + 100 nF / 100 V seramik |
 | PCB | 162 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
@@ -54,7 +57,8 @@ uretim/    Üretim ve dokümantasyon çıktıları
   pcb_katmanlar.pdf            7 sayfa: üst bakır, iç kat 1 (GND), iç kat 2, alt bakır, montaj, serigrafiler
   bldc_surucu_500w_gerber.zip  Gerber + Excellon delik dosyaları (PCB üreticisine bu gönderilir)
   gerber/                      aynı dosyaların açık hali
-  malzeme_listesi.csv          BOM (60 kalem, 156 parça)
+  malzeme_listesi.csv          BOM (63 kalem, 163 parça; her kondansatörün anma gerilimi ve tipi yazılı)
+  denetim_raporu.txt           elektriksel tasarım denetiminin sonuçları (her üretimde yeniden hesaplanır)
   dizgi_konumlari.csv          dizgi (pick-and-place) koordinatları
   resimler/                    PNG önizlemeler
 tools/     Tasarımı üreten betikler (aşağıda)
@@ -72,7 +76,10 @@ tools/     Tasarımı üreten betikler (aşağıda)
    20,1 kat yükseltilir ve 1,65 V ofsetlenir. Aynı sinyal dahili karşılaştırıcılara gider; aşırı akımda
    PWM donanımsal olarak kesilir.
 4. **Sensörsüz konum:** Faz gerilimleri 39k/2k2 bölücülerle ADC'ye gelir (BAT54S ile 0–3,3 V'a kenetli).
-5. **Hız ayarı:** Pot gerilimi PB12'den okunur, yazılım bunu hız referansına çevirir.
+5. **Hız ayarı:** Pot gerilimi PB12'den okunur, yazılım bunu hız referansına çevirir. Pot beslemesi bir diyot
+   ve dirençten geçtiği için pot üst ucu ≈ 3,0 V'tur (yazılım tam hızı 2,7 V'ta kabul etmelidir).
+6. **Kumanda girişleri:** START ve YÖN klemensleri seri Schottky diyotla işlemciden ayrılmıştır; kontak GND'ye
+   çekince giriş 0 olur, klemense yanlışlıkla +24 V verilirse diyot keser ve karta akım girmez.
 
 ## Bağlantılar
 
@@ -80,8 +87,8 @@ tools/     Tasarımı üreten betikler (aşağıda)
 |---|---|
 | **J1** güç girişi | sol kutup **+40 V**, sağ kutup **GND** (kartta yazılı) |
 | **J2 / J3 / J4** motor | U / V / W — her klemensin iki kutbu da aynı fazdır (kalın kablo veya çift kablo için) |
-| **J7** pot (10 kΩ lineer) | 1: 3V3 · 2: orta uç · 3: GND |
-| **J8** kumanda | 1: 3V3 · 2: START · 3: YÖN · 4: GND — START ve YÖN, GND'ye kısa devre edilince aktif (kuru kontak / NPN) |
+| **J7** pot (10 kΩ lineer) | 1: pot üst ucu (≈ 3 V) · 2: orta uç · 3: GND |
+| **J8** kumanda | 1: GND · 2: START · 3: YÖN · 4: GND — START ve YÖN, GND'ye kısa devre edilince aktif (kuru kontak / NPN). PLC'nin 24 V **PNP** çıkışı doğrudan sürmez (kart zarar görmez ama giriş çalışmaz); araya röle koyun |
 | **J6** SWD (ST-LINK) | 1: 3V3 · 2: SWCLK · 3: GND · 4: SWDIO · 5: NRST |
 | **J5** UART (3,3 V) | 1: 3V3 · 2: TX · 3: RX · 4: GND |
 
@@ -111,7 +118,8 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 ## Montaj notları
 
 - **Soğutucu şart.** MOSFET'ler kartın alt kenarında dik durur, metal sırtları kenara bakar; hepsi tek bir
-  alüminyum çubuğa/soğutucuya vidalanır. Tam yükte MOSFET başına 2–3 W, toplam ≈ 15 W ısı çıkar.
+  alüminyum çubuğa/soğutucuya vidalanır. Tam yükte MOSFET başına ≈ 1,5 W, toplam ≈ 9 W ısı çıkar;
+  60 °C ortam için soğutucu ısıl direnci **5 °C/W veya daha iyi** olmalıdır (hesap: `uretim/denetim_raporu.txt`).
 - **MOSFET sırtları elektriksel olarak canlıdır** (üst MOSFET'lerde +40 V, alt MOSFET'lerde faz gerilimi).
   Her MOSFET ile soğutucu arasına **izolasyon pedi + izoleli vida pulu** koyun; yoksa kısa devre olur.
 - MOSFET'leri önce soğutucuya vidalayıp sonra lehimleyin; böylece bacaklar gerilmez.
@@ -130,48 +138,129 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 ## Yazılım (sonraki adım)
 
 Kartın pin dizilimi ST'nin B-G431B-ESC1 referans kartıyla aynı seçildi; bu sayede ST Motor Control
-Workbench (MCSDK) sensörsüz FOC projesi küçük parametre değişiklikleriyle (şönt 2 mΩ, kazanç 20,1,
-bara bölücü 39k/2k2, ölü zaman ≈ 300 ns, PWM 20 kHz) kullanılabilir. Pot → hız referansı, START/YÖN
-girişleri ve hata LED'i için uygulama kodu ayrıca yazılacak. **Firmware bu teslimata dahil değildir.**
+Workbench (MCSDK) sensörsüz FOC projesi küçük parametre değişiklikleriyle kullanılabilir. Pot → hız referansı,
+START/YÖN girişleri ve hata LED'i için uygulama kodu ayrıca yazılacak. **Firmware bu teslimata dahil değildir.**
 
-## Bilinen sınırlamalar ve üretmeden önce kontrol edilecekler
+Donanımın yazılımdan beklediği ayarlar (kartın sağlamlığı bunlara bağlıdır):
 
-- **Bu bir Rev A prototiptir; üretilip test edilmedi.** Sipariş vermeden önce güç elektroniği bilen bir
-  mühendisin şemayı ve yerleşimi gözden geçirmesini öneririm. İlk seferde 5 adet prototip yaptırın.
-- Sinyal yolları bu depodaki özel otomatik yönlendirici ile çizildi; elektriksel olarak doğrudur ama elle
-  çizilmiş bir kart kadar derli toplu değildir. Kapı sürüş ve 12 V yolları 0,25 mm genişliktedir (ortalama
-  akımları için yeterli; istenirse KiCad'de kalınlaştırılabilir).
-- LM5017 çevresindeki değerler (Ron, geri besleme, dalgalanma enjeksiyonu) veri sayfası formülleriyle
-  hesaplandı, benzetim/ölçümle doğrulanmadı — TI WEBENCH ile karşılaştırın.
-- **Ters kutup koruması yok** (ters bağlanırsa TVS/gövde diyotları iletir ve sigorta atar). **Ani akım
-  (inrush) sınırlaması yok:** 4000 µF boş kondansatöre gerilim verilirken kıvılcım olur; besleme tarafında
-  NTC veya yumuşak kalkış önerilir.
-- **Fren direnci (chopper) yok.** Motor hızlı yavaşlatılırsa bara gerilimi yükselir; yazılım bara
-  gerilimini izleyip frenlemeyi sınırlamalıdır (kondansatörler 63 V).
+| Ayar | Değer | Neden |
+|---|---|---|
+| Ölü zaman (TIM1) | ≥ 500 ns | LM5109B'de çapraz iletim kilidi yok; 10 Ω kapı direnciyle kapanma ≈ 300 ns |
+| En büyük PWM doluluk oranı | ≤ %96, tamamlayıcı (complementary) PWM | üst kol bootstrap kondansatörü her periyotta tazelenmeli |
+| Aşırı akım (karşılaştırıcı → TIM1 break) | ≤ 35 A | ölçüm tam skalası ±39 A |
+| Aşırı gerilim: PWM'i kes | 52 V | TVS 53,3 V'ta iletime geçer; sürekli iletimde yanar |
+| Düşük gerilim: çalışma | < 22 V | 12 V regülatörü 18–20 V'ta kapanır |
+| Bara gerilimi ölçeği | 39k / 2k0 → 3,3 V = 67,6 V | (BEMF bölücüleri 39k / 2k2) |
+| Akım ölçeği | 2 mΩ × 20,1 = 40,2 mV/A, sıfır = 1,65 V | sıfır noktası her çalıştırmada ölçülüp düşülmeli (dirençler %1) |
+| Pot tam skala | 2,7 V | pot üst ucu ≈ 3,0 V |
+| Duruş | serbest duruş + akım sınırlı kısa devre freni | fren direnci yok; kondansatörler yalnız ≈ 2 J enerji alabilir |
+| Aşırı sıcaklık | NTC_ADC > 2,4 V (≈ 80 °C) uyarı, > 2,7 V (≈ 100 °C) dur | NTC MOSFET sırasının yanında |
+
+## Rev B: ürünleştirme denetimi
+
+Kart satılacağı için tasarım, parça veri sayfaları açılıp okunarak ve her değer yeniden hesaplanarak denetlendi.
+Denetim `tools/check_design.py` betiğine yazıldı; tasarım her değiştiğinde yeniden çalışır ve bir denetim
+başarısız olursa üretim dosyaları çıkmaz. Betik, bilerek bozulan 7 örnek hatayı (kopuk giriş, boşta uç, kısa
+devre edilmiş çıkışlar, beslemesiz entegre, düşük gerilimli kondansatör, küçük kılıflı direnç, yanlış geri
+besleme direnci) yakaladığı görülerek sınandı.
+
+### Bulunan ve düzeltilen sorunlar
+
+| # | Sorun (Rev A) | Sonucu ne olurdu | Rev B'de |
+|---|---|---|---|
+| 1 | Şönt parça numarası `CSS2H-2512R-L200F` Bourns kodlamasında **0,2 mΩ** demek (ve böyle bir parça yok) | Yanlış parça gelir; akım 10 kat düşük ölçülür, aşırı akım koruması çalışmaz | Doğru parça `CSS2H-2512K-2L00F` (2 mΩ, %1, 5 W); eşdeğer Vishay `WSLP25122L000FEA` |
+| 2 | Bara kondansatörü `EEU-FR1J102` Panasonic kataloğunda **yok** (FR serisi 63 V'ta 820 µF'ta bitiyor) | Sipariş verilemez ya da muadil diye uygunsuz parça takılır | `EEUFS1J102` (FS serisi, 1000 µF / 63 V, 16×25 mm, 2,99 A rms, 105 °C'de 10 000 saat) |
+| 3 | Sigorta "20 A ATO" yazıyordu; standart oto sigortaları **32 V DC** anmalıdır, bara 40–59 V | Kısa devrede sigorta arkı söndüremeyebilir (yangın riski) | En az **58 V DC** anmalı bıçak sigorta şart; kartta ve BOM'da yazılı. Bkz. aşağıdaki not |
+| 4 | Kumanda klemenslerinde +3,3 V dışarı veriliyordu; START/YÖN/pot girişleri yalnız 1 kΩ ile işlemciye gidiyordu | Sahada 24 V'luk bir kablo yanlış uca değerse işlemci yanar; 3,3 V GND'ye değerse kart kapanır | Giriş başına seri Schottky (D11, D12) + ESD kondansatörü; pot beslemesi diyot + dirençten (D13, R69); pot girişine kıskaç (D14); J8-1 artık GND. Klemensler GND'ye kısa devreye ve +30 V'a dayanır |
+| 5 | Bara ölçümü 39k/2k2: TVS darbesinde (77 V) işlemcinin PA0 bacağında 4,13 V (mutlak sınır 4,0 V) | Nadir bir darbede işlemci girişi zarar görebilir | R2 = 2k0 → en kötü durumda 3,78 V |
+| 6 | Kondansatörlerin çoğunda gerilim / dielektrik yazmıyordu | Dizgici en ucuzunu (ör. 6,3 V, Y5V) takabilir | BOM'da her kondansatörün anma gerilimi ve tipi var; 56 kondansatörün hepsi ≤ %80 gerilimde |
+| 7 | Besleme ve kapı sürüş yolları 0,25 mm | Çalışır ama pay düşük (1 A darbeli kapı akımı, endüktans) | 469 yol parçası 0,5 / 0,4 mm'ye çıkarıldı; güç ağlarında en dar yol 0,5 mm |
+| 8 | 3,3 V regülatörü (12 V → 3,3 V, ≈ 0,4 W) yalnız kendi pediyle soğuyordu | 60 °C ortamda jonksiyon ≈ 107 °C (sınır 125 °C) | Soğutma pedine 52 mm² bakır eklendi; hesap yine en kötü değerle (120 °C/W) geçiyor |
+
+LM5017 için düzeltme: anahtarlama frekansı veri sayfasındaki sabitle (9·10⁻¹¹) ≈ 228 kHz'dir (önce 200 kHz
+yazılmıştı); bütün sınırlar bu değerle sağlanıyor.
+
+**Sigorta notu (satın almada dikkat):** 58 V DC ve üstü anmalı, standart boy (ATO) bıçak sigorta olarak
+Littelfuse *TAC ATO 58 V* (`142.6185.5202`) ve *FKS 80 V* (`166.7000.5202`) serileri var; FKS serisi için üretici
+2026'da üretimden kaldırma bildirimi yayımladı. Bu iki parça numarasını ve yuvanın (`178.6165.0001`) güncel
+gerilim anmasını üretici sitesinden doğrulayamadım (site otomatik erişimi reddediyor) — **siparişten önce
+dağıtıcıdan "58 V DC anmalı ATO boy sigorta" olarak teyit edin.** Lehimli SMD sigortalar incelendi ve
+seçilmedi: kesme kapasiteleri 300 A (bıçak sigortada 1000 A) ve kondansatör dolma darbesine dayanımları sınırda.
+
+### Riske girmeden yapılan maliyet düşürmeleri
+
+| Değişiklik | Kazanç | Neden risksiz |
+|---|---|---|
+| Akım ölçüm dirençleri (12 adet) %0,1 → %1 | kart başına ≈ 1 USD | Sıfır noktası kayması (en çok ±1,6 A) yazılımın her açılışta yaptığı sıfırlamayla gider; kazanç hatası ±%2 (şöntün kendisi %1) |
+| MOSFET için onaylı ikinci kaynak: TI `CSD19535KCS` (100 V, 3,6 mΩ, Qg 78 nC) | fiyat / tedarik esnekliği | Asıl parçadan (4,5 mΩ, 88 nC) daha iyi değerler, aynı kılıf ve bacak sırası |
+| Şönt için ikinci kaynak: Vishay `WSLP25122L000FEA` | tedarik esnekliği | Aynı değer, tolerans ve kılıf; 3 W (30 A tepe akımda 1,8 W) |
+
+Bilerek **yapılmayanlar:** 1 oz bakır (faz yolları ısınır), daha az / daha ucuz bara kondansatörü (dalgalanma
+akımı 4 × 2,99 A'in %75'i kadar; pay yok), daha düşük akımlı klemens, SMD sigorta, `IRFB4110` (kapı yükü 2 kat;
+ölü zaman ve sürücü ısınması yeniden doğrulanmadan onaylanmaz), `IPP083N10N5` gibi daha ucuz 8 mΩ MOSFET
+(ısı ≈ 2 katına çıkar; ancak prototipte sıcaklık ölçüldükten sonra değerlendirilebilir). MOSFET'leri **yalnız
+yetkili dağıtıcıdan** alın: aynı adla satılan klon parçalar (ör. farklı marka `IPP045N10N3G`) gerçek değerleri
+tutmaz. Asıl maliyet düşüşü adetten gelir (5 adet yerine 100 adet: kart başına yaklaşık yarı fiyat).
+
+## Satıştan önce yapılması gerekenler
+
+Aşağıdakiler masa başında doğrulanamaz; **en az 5 prototip** üzerinde ölçülmeden ürün satılmamalıdır:
+
+1. **Elektriksel doğrulama:** 12 V / 3,3 V hatları, kapı dalga şekilleri ve ölü zaman (osiloskop), faz düğümünde
+   gerilim sıçraması (100 V'luk MOSFET'te ≤ 80 V olmalı), akım ölçüm ölçeği, aşırı akım kesmesinin çalışması.
+2. **Isıl deneme:** tam yükte 1 saat; MOSFET kılıfı, şöntler, sigorta, bara kondansatörleri ve U3 sıcaklıkları
+   (soğutucu ve kutu son haliyle). Bara kondansatörü ömrü kılıf sıcaklığına bağlıdır.
+3. **Hata denemeleri:** faz–faz kısa devre, motor kilitli, besleme kesilip geri gelmesi, kumanda uçlarına 24 V,
+   potun kopması, en hızlı duruşta bara geriliminin 52 V'u geçmediği.
+4. **EMC ve işaretleme:** Kart tek başına CE işareti taşıyamaz; son ürün (kutu, kablolar, trafo ile birlikte)
+   EMC deneyinden geçmelidir. Kartta giriş EMI süzgeci yoktur; deney sonucuna göre besleme girişine ortak mod
+   bobini / ferrit ve motor kablosuna ferrit gerekebilir. 40 V, alçak gerilim yönetmeliği sınırının altındadır.
+5. **KiCad ERC:** KiCad 7 komut satırında şema ERC'si yok; projeyi açıp *İncele → Elektrik Kuralları Denetimi*'ni
+   bir kez çalıştırın (aynı kurallar `check_design.py` içinde ayrıca denetleniyor).
+6. **Yazılım:** yukarıdaki "donanımın yazılımdan beklediği ayarlar" tablosu uygulanmış ve denenmiş olmalı.
+
+## Bilinen sınırlamalar
+
+Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle giderilebilir (karar sizde):
+
+- **Ters kutup koruması yok.** Besleme ters bağlanırsa TVS ve MOSFET gövde diyotları iletir, sigorta atar ve
+  büyük olasılıkla TVS (D1) de bozulur. Besleme kablosunu fabrikada siz bağlıyorsanız risk düşüktür; müşteri
+  bağlayacaksa girişe "ideal diyot" (MOSFET + denetleyici, ≈ 2,5–3 USD, güç yolunda yerleşim değişikliği) eklenmelidir.
+- **Fren direnci (chopper) yok.** Motor hızlı yavaşlatılırsa enerji baraya döner; trafolu besleme bu enerjiyi
+  geri alamaz, kondansatörler ≈ 2 J alabilir. Yazılım serbest duruş + akım sınırlı fren kullanmalıdır. Büyük
+  ataletli yük hızlı durdurulacaksa fren direnci çıkışı (1 MOSFET + güç direnci, ≈ 3–4 USD) gerekir.
+- **Ani akım (inrush) sınırlaması yok:** kart, gerilim altındaki bir kaynağa takılırsa kıvılcım olur. Besleme,
+  trafonun primerinden açılıp kapatılıyorsa sorun yoktur.
+- **Fazdan şaseye/toprağa kısa devre** alt kol şöntlerinden görünmez; bu durumda MOSFET'i sigorta korumaz.
+- **Kumanda girişleri yalıtımlı değildir** (GND ortaktır) ve 24 V PNP PLC çıkışıyla doğrudan sürülemez.
+- **Güvenli duruş (STO) yoktur**; acil durdurma beslemeyi keserek yapılmalıdır.
+- 3,3 V hattından (J5/J6) harici devre beslemeyin: regülatörün ısıl payı ≈ 2 mA'dir.
+- Sinyal yolları bu depodaki özel otomatik yönlendirici ile çizildi; elektriksel olarak doğrudur (DRC ve
+  bağlantı karşılaştırması temiz) ama elle çizilmiş bir kart kadar derli toplu değildir.
 - Sensörsüz sürüş yapısı gereği sıfır hızda konum bilgisi yoktur; ağır yük altında kalkış gereken
   uygulamalarda Hall sensörlü çözüm daha uygundur.
-- 40 V "güvenli çok düşük gerilim" sınırındadır ama 500 W'lık bir kaynak kısa devrede tehlikeli akım verir;
-  sigortasız çalıştırmayın.
 
 ## Doğrulama özeti
 
 | Kontrol | Sonuç |
 |---|---|
-| Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 83 ağ, 0 uyumsuzluk |
-| KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 401 pin, 0 uyumsuzluk |
-| PCB ped ağları ↔ KiCad'in şemadan çıkardığı bağlantı listesi (ağ adları dahil) | 419 pin / 431 ped, 0 uyumsuzluk |
+| Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 87 ağ, 0 uyumsuzluk |
+| KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 416 pin, 0 uyumsuzluk |
+| PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 163 parça, 434 pin / 446 ped, 0 uyumsuzluk |
+| Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
+| Parça zorlanması: 56 kondansatör (gerilim), 58 direnç (güç, gerilim), şöntler | 0 hata |
+| Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta | 0 hata, 1 uyarı (36 V'ta sigorta yükü %82) |
 | KiCad DRC (proje kurallarıyla) | 0 ihlal, 0 bağlanmamış ped |
 | Kılıf (courtyard) çakışması | 0 |
 
-KiCad 7'nin komut satırında şema ERC'si olmadığı için ERC çalıştırılmadı; projeyi KiCad'de açınca
-*İncele → Elektrik Kuralları Denetimi* ile bir kez çalıştırmanız iyi olur.
+Sonuçların tamamı: `uretim/denetim_raporu.txt`.
 
 ## Tasarımı yeniden üretmek
 
 Kart elle çizilmedi; `tools/design.py` içindeki tek bir tanımdan (parçalar, bağlantılar, konumlar) üretilir:
 
 ```
-tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + DRC → uretim/
+tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + DRC → denetimler → uretim/
 ```
 
 `build.sh` kartı baştan yönlendirir; yönlendirici sıraya duyarlı olduğu için yollar her çalıştırmada biraz farklı
@@ -184,8 +273,10 @@ tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + 
 | `gen_sch.py` | KiCad şemasını çizer (sayfa düzeni buradadır) ve bağlantıları `design.py` ile, ardından KiCad'in kendi bağlantı listesiyle karşılaştırır |
 | `gen_pcb.py` | Parçaları yerleştirir, güç bakırlarını (VBUS, faz, şönt, GND düzlemi) çizer |
 | `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz) |
-| `finish_pcb.py` | GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
-| `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları |
+| `finish_pcb.py` | Besleme / kapı yollarını kalınlaştırma, GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
+| `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları → `uretim/denetim_raporu.txt` |
+| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), en dar yolları raporlar |
+| `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları; denetimlerden biri başarısızsa durur |
 
 Gereksinim: KiCad 7 (`kicad-cli` ve `pcbnew` Python modülü), numpy, poppler-utils, zip.
 Bir değer ya da konum değiştirmek için `design.py` düzenlenip `build.sh` yeniden çalıştırılır; küçük

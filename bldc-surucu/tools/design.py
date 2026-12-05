@@ -9,7 +9,7 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "A"
+REV = "B"
 DATE = "2026-12-05"
 
 # ---------------------------------------------------------------- footprints
@@ -26,6 +26,7 @@ SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 HSOP8 = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm_ThermalVias"
 SOT223 = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
+SOD123 = "Diode_SMD:D_SOD-123"
 LQFP64 = "Package_QFP:LQFP-64_10x10mm_P0.5mm"
 SMA = "Diode_SMD:D_SMA"
 SMC = "Diode_SMD:D_SMC"
@@ -70,10 +71,24 @@ def g(col, row):
 
 
 def R(ref, val, a, b, sch, pcb, fp=R0603, **f):
+    f.setdefault("tol", "1%")
     P(ref, val, "Device:R", fp, {"1": a, "2": b}, sch + (90,), pcb, **f)
 
 
+# ceramic capacitors written without a voltage: value -> (rated voltage, dielectric)
+CAP_DEFAULT = {"100n": (50, "X7R"), "10n": (50, "X7R"), "3n3": (50, "X7R"), "1u": (16, "X7R"), "4u7": (16, "X7R"),
+               "12p": (50, "C0G"), "22p": (50, "C0G"), "220p": (50, "C0G"), "470p": (50, "C0G")}
+
+
 def C(ref, val, a, b, sch, pcb, fp=C0603, **f):
+    """every ceramic capacitor carries its rated voltage (vr) and dielectric (diel) for the BOM and the checks"""
+    if "/" in val:
+        vr = int(val.split("/")[1].rstrip("V"))
+        diel = "X7R veya X5R" if val.startswith(("10u", "22u")) else "X7R"
+    else:
+        vr, diel = CAP_DEFAULT[val]
+    f.setdefault("vr", str(vr))
+    f.setdefault("diel", diel)
     P(ref, val, "Device:C", fp, {"1": a, "2": b}, sch + (90,), pcb, **f)
 
 
@@ -82,16 +97,19 @@ block("PWR", "1. GÜÇ GİRİŞİ ve DC BARA  (40 VDC, 20 A sigorta)", 12, 14, 1
 xu = X0["U"]
 P("J1", "40VDC GİRİŞ", "Connector:Screw_Terminal_01x02", TB2, {"1": "GND", "2": "VIN"},
   ("PWR", 16, 16, 180), (xu - 18.92, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08", note="Sol kutup = +40V, sağ kutup = GND")
-P("F1", "20A ATO", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VBUS"},
-  ("PWR",) + g(1, 0) + (90,), (xu - 22.0, 19.5, 270), mpn="Littelfuse 178.6165 tutucu + 20 A ATO bıçak sigorta")
+P("F1", "20A 58V DC", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VBUS"},
+  ("PWR",) + g(1, 0) + (90,), (xu - 22.0, 19.5, 270), mpn="Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - "
+      "Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202",
+  note="32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)")
 P("D1", "SMCJ48A", "Device:D_Zener", SMC, {"K": "VBUS", "A": "GND"},
   ("PWR",) + g(2, 0) + (0,), (xu - 13.5, 37.4, 0), mpn="SMCJ48A", note="Tek yönlü TVS, katot VBUS")
 for i, cx in enumerate([xu - 8.0, X0["V"] - 8.0, X0["W"] - 8.0, X0["W"] + 19.5]):
     P(f"C{i+1}", "1000uF/63V", "Device:C_Polarized", CPOL, {"1": "VBUS", "2": "GND"},
       ("PWR",) + g(i, 2) + (90,), (cx, CAP_Y - 3.75, 270),
-      mpn="Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)")
+      vr="63", diel="Al. elektrolitik 105 °C",
+      mpn="Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)")
 R("R1", "39k", "VBUS", "BUS_SENSE", ("PWR",) + g(0, 4), (xu - 8.4, 49.0, 90), fp=R1206, tol="1%")
-R("R2", "2k2", "BUS_SENSE", "GND", ("PWR",) + g(1, 4), (12.2, 28.9, 0), tol="1%")
+R("R2", "2k0", "BUS_SENSE", "GND", ("PWR",) + g(1, 4), (12.2, 28.9, 0), tol="1%")
 C("C5", "100n", "BUS_SENSE", "GND", ("PWR",) + g(2, 4), (12.2, 31.2, 0))
 P("D2", "YEŞİL", "Device:LED", LED0603, {"1": "GND", "2": "LED_PWR"},
   ("PWR",) + g(3, 0) + (0,), (10.0, 3.0, 0), note="3V3 var")
@@ -103,7 +121,7 @@ P("U2", "LM5017MR", "Regulator_Switching:LM5017MR", HSOP8,
   {"VIN": "VBUS", "RON": "BK_RON", "ULVO": "BK_UVLO", "RTN": "GND", "RTNPAD": "GND",
    "FB": "BK_FB", "VCC": "BK_VCC", "BST": "BK_BST", "SW": "BK_SW"},
   ("SUP", 40, 30, 0), (57.5, 47.5, 180), mpn="LM5017MRX/NOPB")
-C("C6", "2u2/100V", "VBUS", "GND", ("SUP",) + g(2, 0), (58.5, 42.8, 0), fp=C1210, mpn="X7R 100V")
+C("C6", "2u2/100V", "VBUS", "GND", ("SUP",) + g(2, 0), (58.5, 42.8, 0), fp=C1210)
 C("C7", "100n/100V", "VBUS", "GND", ("SUP",) + g(3, 0), (63.4, 42.9, 0), fp=C0805)
 R("R4", "100k", "VBUS", "BK_UVLO", ("SUP",) + g(2, 1), (63.7, 47.5, 0), tol="1%")
 R("R5", "6k49", "BK_UVLO", "GND", ("SUP",) + g(3, 1), (63.7, 49.6, 0), tol="1%")
@@ -183,12 +201,12 @@ cs_pcb = {  # phase: positions of (Ra, Rb, Cp, Rg, Rf, Cf)
 n = 13
 for k, ph in enumerate("UVW"):
     pp = cs_pcb[ph]
-    R(f"R{n}", "1k", f"IS{ph}_P", f"OP{ph}_P", ("CS",) + g(0, k * 3), pp[0] + (0,), tol="0.1%")
-    R(f"R{n+1}", "40k2", "+3.3VA", f"OP{ph}_P", ("CS",) + g(1, k * 3), pp[1] + (0,), tol="0.1%")
-    C(f"C{n+14}", "470p", f"OP{ph}_P", "GND", ("CS",) + g(2, k * 3), pp[2] + (0,), mpn="C0G")
-    R(f"R{n+2}", "1k", f"IS{ph}_N", f"OP{ph}_N", ("CS",) + g(0, k * 3 + 1), pp[3] + (0,), tol="0.1%")
-    R(f"R{n+3}", "19k6", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(1, k * 3 + 1), pp[4] + (0,), tol="0.1%")
-    C(f"C{n+15}", "22p", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(2, k * 3 + 1), pp[5] + (0,), mpn="C0G")
+    R(f"R{n}", "1k", f"IS{ph}_P", f"OP{ph}_P", ("CS",) + g(0, k * 3), pp[0] + (0,), tol="1%")
+    R(f"R{n+1}", "40k2", "+3.3VA", f"OP{ph}_P", ("CS",) + g(1, k * 3), pp[1] + (0,), tol="1%")
+    C(f"C{n+14}", "470p", f"OP{ph}_P", "GND", ("CS",) + g(2, k * 3), pp[2] + (0,))
+    R(f"R{n+2}", "1k", f"IS{ph}_N", f"OP{ph}_N", ("CS",) + g(0, k * 3 + 1), pp[3] + (0,), tol="1%")
+    R(f"R{n+3}", "19k6", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(1, k * 3 + 1), pp[4] + (0,), tol="1%")
+    C(f"C{n+15}", "22p", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(2, k * 3 + 1), pp[5] + (0,))
     n += 4
 
 # ====================================================================== 5. three half bridges
@@ -201,7 +219,7 @@ for k, ph in enumerate("UVW"):
     rb = 30 + 10 * k       # resistor base number per phase: R30.., R40.., R50..
     cb = 40 + 10 * k       # capacitor base
     PHN, SH = f"PH_{ph}", f"SH_{ph}"
-    FETM = "IPP045N10N3 G (100 V, 4.5 mOhm) / IRFB4110 / CSD19535KCS"
+    FETM = "Infineon IPP045N10N3 G  /  TI CSD19535KCS (onaylı eşdeğer)"
     P(qh, "IPP045N10N3G", "Device:Q_NMOS_GDS", TO220, {"G": f"GH{ph}_G", "D": "VBUS", "S": PHN},
       (bn, 158, 36, 0), (x0 + 17.78, FET_Y, 180), mpn=FETM)
     P(ql, "IPP045N10N3G", "Device:Q_NMOS_GDS", TO220, {"G": f"GL{ph}_G", "D": PHN, "S": SH},
@@ -226,14 +244,14 @@ for k, ph in enumerate("UVW"):
     R(f"R{rb+5}", "10k", f"PWM_{ph}H", "GND", (bn,) + g(0, 4), (x0 + 11.55, 49.0, 180))
     R(f"R{rb+6}", "10k", f"PWM_{ph}L", "GND", (bn,) + g(0, 5), (x0 + 11.55, 50.7, 180))
     # shunt with Kelvin taps (net ties)
-    P(f"R{rb+7}", "2m/3W", "Device:R", R2512, {"1": SH, "2": "GND"},
-      (bn,) + g(3, 8) + (90,), (x0 - 1.6, 57.0, 90), mpn="Bourns CSS2H-2512R-L200F (2 mOhm, 1%)", tol="1%")
+    P(f"R{rb+7}", "2m", "Device:R", R2512, {"1": SH, "2": "GND"},
+      (bn,) + g(3, 8) + (90,), (x0 - 1.6, 57.0, 90), mpn="Bourns CSS2H-2512K-2L00F (2 mOhm, 5 W)  /  Vishay WSLP25122L000FEA (3 W)", tol="1%")
     P(f"NT{2*k+1}", "NetTie", "Device:NetTie_2", NETTIE, {"1": SH, "2": f"IS{ph}_P"},
       (bn,) + g(2, 8) + (0,), (x0 - 3.6, 59.96, 180), note="Kelvin ucu")
     P(f"NT{2*k+2}", "NetTie", "Device:NetTie_2", NETTIE, {"1": "GND", "2": f"IS{ph}_N"},
       (bn,) + g(2, 9) + (0,), (x0 - 3.6, 54.04, 180), note="Kelvin ucu")
     # local DC-bus decoupling right at the high-side drain
-    C(f"C{cb+3}", "2u2/100V", "VBUS", "GND", (bn,) + g(1, 7), (x0 + 15.9, 60.2, 90), fp=C1210, mpn="X7R 100V")
+    C(f"C{cb+3}", "2u2/100V", "VBUS", "GND", (bn,) + g(1, 7), (x0 + 15.9, 60.2, 90), fp=C1210)
     C(f"C{cb+4}", "100n/100V", "VBUS", "GND", (bn,) + g(1, 8), (x0 + 15.9, 55.4, 270), fp=C0805)
     # BEMF divider upper leg
     R(f"R{rb+8}", "39k", PHN, f"BEMF_{ph}", (bn,) + g(0, 9), (x0 + 12.0, 37.0, 90), fp=R1206, tol="1%")
@@ -246,7 +264,7 @@ sns_pcb = {"U": [(12.0, 42.6), (12.0, 44.9), (16.4, 43.8)],
 for k, ph in enumerate("UVW"):
     pr, pc, pd = sns_pcb[ph]
     R(f"R{60+k}", "2k2", f"BEMF_{ph}", "BEMF_DIV", ("SNS",) + g(0, k * 2), pr + (0,), tol="1%")
-    C(f"C{70+k}", "220p", f"BEMF_{ph}", "GND", ("SNS",) + g(1, k * 2), pc + (0,), mpn="C0G")
+    C(f"C{70+k}", "220p", f"BEMF_{ph}", "GND", ("SNS",) + g(1, k * 2), pc + (0,))
     P(f"D{8+k}", "BAT54S", "Diode:BAT54S", SOT23, {"A": "GND", "K": "+3V3", "COM": f"BEMF_{ph}"},
       ("SNS", 136, 16 + k * 20, 0), pd + (0,), mpn="BAT54S")
 P("TH1", "10k NTC B3380", "Device:Thermistor_NTC", R0603, {"1": "+3V3", "2": "NTC_ADC"},
@@ -256,19 +274,32 @@ C("C73", "100n", "NTC_ADC", "GND", ("SNS",) + g(2, 6), (37.1, 22.4, 0))
 
 # ====================================================================== 9. user interface
 block("UI", "9. HIZ AYARI (POT) ve KUMANDA GİRİŞLERİ", 208, 312, 180, 66)
-P("J7", "POT 10k", "Connector:Screw_Terminal_01x03", MPT3, {"1": "+3V3", "2": "POT_IN", "3": "GND"},
-  ("UI", 14, 20, 180), (8.0, 63.5, 0), mpn="Phoenix MPT 0,5/3-2,54", note="1: 3V3  2: orta uç  3: GND  (10k lineer pot)")
-R("R64", "1k", "POT_IN", "POT_ADC", ("UI",) + g(1, 0), (40.4, 27.0, 180))
+# Field wiring terminals.  Every terminal pin survives a short to GND and a wrongly applied +24 V (up to 30 V):
+#   pot supply   +3V3 -> D13 (blocks back-feed) -> R69 (short-circuit limit) -> J7.1
+#   pot wiper    J7.2 -> R64 22k -> clamp D14 -> ADC
+#   START / DIR  terminal -> series Schottky (cathode at the terminal) -> pulled-up node -> 10k -> MCU pin;
+#                a contact to GND pulls the node to ~0.3 V, +24 V on the terminal just reverse-biases the diode
+SCH = "BAT46W (100 V Schottky, SOD-123)"
+P("J7", "POT 10k", "Connector:Screw_Terminal_01x03", MPT3, {"1": "POT_REF", "2": "POT_IN", "3": "GND"},
+  ("UI", 14, 20, 180), (8.0, 63.5, 0), mpn="Phoenix MPT 0,5/3-2,54", note="1: pot üst ucu (~3 V)  2: orta uç  3: GND  (10k lineer pot)")
+P("D13", "BAT46W", "Device:D_Schottky", SOD123, {"K": "POT_VS", "A": "+3V3"},
+  ("UI",) + g(0, 1) + (0,), (3.6, 53.4, 90), mpn=SCH)
+R("R69", "220R", "POT_REF", "POT_VS", ("UI",) + g(0, 2), (3.6, 58.2, 90))
+R("R64", "22k", "POT_IN", "POT_ADC", ("UI",) + g(1, 0), (40.4, 27.0, 180))
 C("C74", "100n", "POT_ADC", "GND", ("UI",) + g(2, 0), (37.1, 27.0, 0))
+P("D14", "BAT54S", "Diode:BAT54S", SOT23, {"A": "GND", "K": "+3V3", "COM": "POT_ADC"},
+  ("UI", 136, 16, 0), (43.2, 23.6, 0), mpn="BAT54S")
 P("J8", "KUMANDA", "Connector:Screw_Terminal_01x04", MPT4,
-  {"1": "+3V3", "2": "START_IN", "3": "DIR_IN", "4": "GND"},
-  ("UI", 14, 46, 180), (19.0, 63.5, 0), mpn="Phoenix MPT 0,5/4-2,54", note="START ve YÖN: GND'ye kuru kontak")
-R("R65", "10k", "+3V3", "START_IN", ("UI",) + g(1, 2), (18.6, 55.4, 0))
-R("R66", "1k", "START_IN", "START", ("UI",) + g(2, 2), (22.3, 55.4, 0))
-C("C75", "100n", "START", "GND", ("UI",) + g(3, 2), (26.0, 55.4, 0))
-R("R67", "10k", "+3V3", "DIR_IN", ("UI",) + g(1, 3), (18.6, 57.7, 0))
-R("R68", "1k", "DIR_IN", "DIR", ("UI",) + g(2, 3), (22.3, 57.7, 0))
-C("C76", "100n", "DIR", "GND", ("UI",) + g(3, 3), (26.0, 57.7, 0))
+  {"1": "GND", "2": "START_T", "3": "DIR_T", "4": "GND"},
+  ("UI", 14, 46, 180), (19.0, 63.5, 0), mpn="Phoenix MPT 0,5/4-2,54",
+  note="START ve YÖN: GND'ye kuru kontak; +30 V'a kadar yanlış bağlantıya dayanır")
+for k, (sig, ry) in enumerate((("START", 55.4), ("DIR", 57.7))):
+    P(f"D{11+k}", "BAT46W", "Device:D_Schottky", SOD123, {"K": f"{sig}_T", "A": f"{sig}_IN"},
+      ("UI",) + g(0, 3 + k) + (0,), (31.0, 54.0 + 2.7 * k, 0), mpn=SCH)
+    C(f"C{77+k}", "10n/100V", f"{sig}_T", "GND", ("UI",) + g(0, 5 + k), (30.6, 59.4 + 1.8 * k, 0))
+    R(f"R{65+2*k}", "4k7", "+3V3", f"{sig}_IN", ("UI",) + g(1, 2 + k), (18.6, ry, 0))
+    R(f"R{66+2*k}", "10k", f"{sig}_IN", sig, ("UI",) + g(2, 2 + k), (22.3, ry, 0))
+    C(f"C{75+k}", "100n", sig, "GND", ("UI",) + g(3, 2 + k), (26.0, ry, 0))
 P("SW1", "START/STOP", "Switch:SW_Push", SWPUSH, {"1": "START_IN", "2": "GND"},
   ("UI",) + g(1, 4) + (0,), (11.5, 54.0, 0), mpn="E-Switch TL3342")
 

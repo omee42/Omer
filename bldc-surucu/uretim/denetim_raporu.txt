@@ -1,0 +1,111 @@
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev B, 2026-12-05)
+Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
+
+1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
+  [TAMAM ] bütün bacaklar bağlı; yalnız işlemcinin kullanılmayan 18 bacağı bilinçli olarak boş
+  [TAMAM ] tek bacaklı (bir yere gitmeyen) bağlantı yok
+  [TAMAM ] hiçbir bağlantıda iki çıkış birbirine karşı sürmüyor
+  [TAMAM ] her girişi süren bir kaynak var
+  [TAMAM ] her besleme bacağının kaynağı belli
+  [TAMAM ] besleme hattı VIN: kaynağı J1 klemensi, 2 bacak
+  [TAMAM ] besleme hattı VBUS: kaynağı F1 sigortası, 21 bacak
+  [TAMAM ] besleme hattı +12V: kaynağı L1 (U2 düşürücü çıkışı), 19 bacak
+  [TAMAM ] besleme hattı +3.3VA: kaynağı FB1 ferrit, 8 bacak
+  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 92 bacak
+  [TAMAM ] U2 VBUS: yakınında 2 seramik kondansatör (C6, C7)
+  [TAMAM ] U3 +12V: yakınında 2 seramik kondansatör (C10, C14)
+  [TAMAM ] U1 +3.3VA: yakınında 2 seramik kondansatör (C22, C23)
+  [TAMAM ] U1 +3V3: yakınında 5 seramik kondansatör (C17, C18, C19, C20, C21)
+  [TAMAM ] U4 +12V: yakınında 2 seramik kondansatör (C41, C42)
+  [TAMAM ] U5 +12V: yakınında 2 seramik kondansatör (C51, C52)
+  [TAMAM ] U6 +12V: yakınında 2 seramik kondansatör (C61, C62)
+  163 parça, 87 bağlantı incelendi
+
+2. PARÇA ZORLANMALARI
+  Koşullar: besleme sürekli en çok 48 V, arıza anında bara en çok 58.9 V (TVS), darbe 77.4 V; kumanda klemensine yanlış gerilim 30 V
+  [TAMAM ] 56 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
+      en çok zorlananlar: C4 (1000uF/63V) %76; C3 (1000uF/63V) %76; C2 (1000uF/63V) %76; C1 (1000uF/63V) %76; C61 (1u/25V) %50
+  [TAMAM ] baradaki seramiklerin anma gerilimi darbe geriliminin (77.4 V) üstünde
+  [TAMAM ] 63 V elektrolitiklerin darbe dayanımı 1,25 x 63 = 78.8 V >= 77.4 V (kısa süreli)
+  [TAMAM ] 58 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
+  [TAMAM ] dirençlerin tamamında gerilim <= kılıf çalışma geriliminin %80'i
+      en çok ısınanlar: R69 (220R, 0603) 41 mW = %41; R58 (39k, 1206) 89 mW = %36; R48 (39k, 1206) 89 mW = %36; R38 (39k, 1206) 89 mW = %36; R1 (39k, 1206) 89 mW = %36
+  [TAMAM ] şönt 2 mOhm: 15 A sürekli 0.30 W, 30 A tepe 1.80 W   (sınır: 3 W'lık eşdeğer parçanın %60'ı = 1,8 W; asıl parça 5 W)
+
+3. DEVRE HESAPLARI (parça değerlerinden)
+  3.1 12 V düşürücü - LM5017  [veri sayfası TI SNVS783K]
+  [TAMAM ] çıkış gerilimi 1,225 x (1 + R8/R9) = 12.09 V   (sınır: sürücü LM5109B için 8-14 V)
+  [TAMAM ] anahtarlama frekansı Vout / (9e-11 x R6) = 228 kHz
+  [TAMAM ] en kısa iletim süresi (58.9 V'ta) 1002 ns   (sınır: >= 100 ns x 2)
+  [TAMAM ] çalışmaya başlama eşiği 20.1 V, durma eşiği 18.1 V (histerezis 20 uA x R4)
+  [TAMAM ] UVLO bacağı gerilimi arızada 3.59 V, darbede 4.72 V   (sınır: 7 V)
+  [TAMAM ] dalgalanma enjeksiyonu R7 x C10 = 495 us   (sınır: 784 us'nin %80'i (en düşük giriş 18.1 V'ta))
+  [TAMAM ] 12 V yükü 66 mA + bobin dalgalanması/2 107 mA = 172 mA tepe   (sınır: en düşük akım sınırı 0,7 A'in %70'i)
+  [TAMAM ] bobin SRR1260-221K: Irms 1,38 A, Isat 1,30 A; yük 66 mA  [Bourns SRR1260]
+  [TAMAM ] giriş darbe gerilimi 77.4 V   (sınır: LM5017 mutlak en çok 100 V)
+  3.2 3,3 V regülatör - LDL1117S33  [ST DS12022]
+  [TAMAM ] giriş 12.1 V   (sınır: çalışma en çok 18 V)
+  [TAMAM ] 3,3 V yükü 45 mA -> ısı 0.40 W -> jonksiyon 107 °C (60 °C ortamda, 120 °C/W)   (sınır: 125 °C - 15 °C pay)
+      3,3 V hattından dışarıya en çok 2 mA ek yük alınabilir (J5/J6 üzerinden)
+  3.3 Kapı sürücü LM5109B + MOSFET IPP045N10N3 G  [TI SNVS477C, Infineon Rev 2.9]
+  [TAMAM ] sürücü beslemesi 12.1 V   (sınır: önerilen 8-14 V)
+  [TAMAM ] faz düğümü: bara arıza 58.9 V + 20 V anahtarlama sıçraması = 79 V   (sınır: HS bacağı en çok 90 V)
+  [TAMAM ] MOSFET Vds: 79 V   (sınır: 100 V'un %90'ı)
+  [TAMAM ] bootstrap kondansatörü: kapı yükü 117 nC / etkin 0.5 uF = 0.23 V çökme   (sınır: 0,5 V)
+  [TAMAM ] üst kol sürüş gerilimi ~10.9 V   (sınır: HB düşük gerilim kilidi en çok 7,1 V + 1 V pay)
+      kapı direnci 10 ohm: kapanma ~304 ns -> yazılımda ölü zaman >= 500 ns olmalı (sürücüde kilitleme yok)
+  [TAMAM ] MOSFET başına ısı: iletim 0.91 W + anahtarlama 0.59 W = 1.50 W; 6 adet 9.0 W   (sınır: soğutucu gereksinimi)
+      gereken soğutucu: <= 5.2 °C/W (jonksiyon 110 °C, ortam 60 °C, izolasyon pedi 1,5 °C/W)
+      soğutucusuz (62 °C/W): jonksiyon 153 °C -> 15 A sürekli için SOĞUTUCU ŞART
+  3.4 Akım ölçümü (STM32G431 dahili op-amp, harici kazanç dirençleri %1)
+  [TAMAM ] kazanç 20.10, sıfır akım çıkışı 1.650 V, ölçek 40.2 mV/A, tam skala +-39 A
+  [TAMAM ] %1 dirençlerle kazanç hatası en çok +-2.0 % (şönt %1 ayrıca)
+  [TAMAM ] %1 dirençlerle sıfır noktası kayması en çok +-65 mV = +-1.6 A - yazılım her çalıştırmada sıfırlar   (sınır: ölçüm aralığının %10'u)
+  [TAMAM ] tam skala 39 A >= tepe akım 30 A x 1,2
+  3.5 Gerilim bölücüler ve ADC girişleri  [ST DS12589 Rev 6: TT_a bacakları en çok 4,0 V]
+  [TAMAM ] bara ölçümü: 40 V -> 1.95 V, 58.9 V -> 2.87 V, ADC tam skala 67.6 V   (sınır: 3,3 V)
+  [TAMAM ] bara ölçümü TVS darbesinde (77.4 V): PA0 bacağında 3.78 V   (sınır: 4,0 V mutlak (PA0 = TT_a, kıskaç yok))
+  [TAMAM ] BEMF bölücü: 40 V -> 2.14 V; BAT54S kıskaçlı (3,3 V + 0,4 V)
+  [TAMAM ] NTC: 25 °C 1.06 V, 80 °C 2.42 V, 100 °C 2.71 V, 120 °C 2.90 V
+  3.6 Kumanda klemensleri (yanlış bağlantıya dayanım)
+  [TAMAM ] START/YÖN kontak kapalı: giriş 0.65 V (diyot + kablo)   (sınır: lojik 0 eşiği 0,99 V - 0,2 V pay)
+      kontak akımı 0.61 mA; süzgeç 1.0 ms
+  [TAMAM ] klemense +30 V: BAT46W ters yönde keser (100 V), işlemciye ve 3,3 V'a akım akmaz   (sınır: 100 V'un %80'i)
+  [TAMAM ] pot orta ucuna +30 V: R64 üzerinden 1.20 mA, D14 ile 3,3 V hattına   (sınır: 3,3 V hattının en küçük yükü ~1,5 mA)
+  [TAMAM ] pot beslemesi (J7-1) GND'ye kısa devre: 14 mA   (sınır: 20 mA)
+      pot üst ucu gerilimi ~2.95 V (D13 düşümü) -> yazılım tam hızı 2,7 V'ta kabul etmeli
+  3.7 Bara, TVS ve sigorta
+  [TAMAM ] besleme sürekli en çok 48 V   (sınır: TVS SMCJ48A durma gerilimi 48 V)
+  [TAMAM ] yazılım aşırı gerilim eşiği 52 V   (sınır: TVS iletime en erken 53,3 V'ta geçer)
+  [TAMAM ] TVS kıskaç gerilimi 77.4 V   (sınır: 100 V parçaların %80'i)
+  [TAMAM ] bara kondansatörü dalgalanma akımı ~9.0 A rms (en kötü %50 doluluk)   (sınır: 4 x 2,988 A'in %80'i  [Panasonic EEUFS1J102])
+      kondansatörler 40 V -> 52 V arasında yalnız 2.2 J frenleme enerjisi alabilir; fren direnci YOK
+      giriş akımı 500 W milde: 14.7 A (40 V), 16.3 A (36 V)
+  [TAMAM ] sigorta anma gerilimi 58 V DC >= besleme en çok 48 V (standart 32 V oto sigortası UYGUN DEĞİL)
+  [TAMAM ] sigorta 20 A: sürekli giriş akımı 14.7 A = %74   (sınır: %80)
+  [UYARI ] besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün   (sınır: %80)
+  [TAMAM ] giriş klemensi MKDS 3 (24 A) ve sigorta yuvası (22,5 A sürekli) >= 14.7 A
+      canlı kaynağa takılınca kondansatör dolma darbesi ~154 A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,
+      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]
+
+SONUÇ: 0 hata, 1 uyarı
+  uyarı: besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün
+
+4. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
+  [TAMAM ] 163 parça, 434 bacak / 446 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+      ağ sınıfı Default: 1088 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 87 yol parçası, en dar 0.50 mm (VBUS)
+      ağ sınıfı Supply: 421 yol parçası, en dar 0.25 mm (+3V3)
+      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
+      bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 519 mm2
+      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 52 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
+      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
+      bakır dolgu VIN (/Güç/VIN, F.Cu): 129 mm2
+      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 519 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5253 mm2
+      bakır dolgu VIN (/Güç/VIN, B.Cu): 129 mm2

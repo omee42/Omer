@@ -15,16 +15,20 @@ def main(out):
     groups = {}
     for p in D.PARTS:
         f = p["fields"]
-        key = (p["value"], p["fp"].split(":")[1], f.get("mpn", ""), f.get("tol", ""), f.get("note", ""))
+        rating = ""
+        if "vr" in f:
+            rating = f"{f['vr']} V, {f['diel']}"
+        key = (p["value"], p["fp"].split(":")[1], f.get("mpn", ""), f.get("tol", ""), rating, f.get("note", ""))
         groups.setdefault(key, []).append(p["ref"])
     rows = []
-    for (value, fp, mpn, tol, note), refs in groups.items():
+    for (value, fp, mpn, tol, rating, note), refs in groups.items():
         refs.sort(key=refkey)
-        rows.append((refkey(refs[0]), [", ".join(refs), len(refs), value, tol, fp, mpn, note]))
+        rows.append((refkey(refs[0]), [", ".join(refs), len(refs), value, tol, rating, fp, mpn, note]))
     rows.sort()
     with open(out, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh, delimiter=";")
-        w.writerow(["Referans", "Adet", "Değer", "Tolerans", "Kılıf (footprint)", "Üretici parça no", "Not"])
+        w.writerow(["Referans", "Adet", "Değer", "Tolerans", "Anma gerilimi / tip", "Kılıf (footprint)",
+                    "Üretici parça no", "Not"])
         for _, r in rows:
             w.writerow(r)
     print("BOM:", len(rows), "kalem,", sum(r[1][1] for r in rows), "parça ->", out)

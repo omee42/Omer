@@ -6,7 +6,7 @@
   (title_block
     (title "İşlemci (STM32G431RBT6)")
     (date "2026-12-05")
-    (rev "A")
+    (rev "B")
     (company "omee42")
     (comment 1 "PWM üretir, akım / gerilim / BEMF ölçer, kumanda girişlerini okur")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -4448,6 +4448,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 55.88 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 55.88 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "ce28c7bc-2d3c-526d-9b57-71b33ae2a89b")
     )
@@ -4555,6 +4573,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 71.12 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 71.12 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 71.12 36.83 0)
       (effects
         (font
@@ -4678,6 +4714,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 86.36 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 86.36 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "1d655236-798e-5a27-9f93-927d9c8a3fcb")
     )
@@ -4785,6 +4839,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 101.6 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 101.6 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 101.6 36.83 0)
       (effects
         (font
@@ -4908,6 +4980,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "16"
+      (at 116.84 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 116.84 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "f7a74d82-1633-5324-8372-0c72685d8160")
     )
@@ -5023,6 +5113,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "16"
+      (at 180.34 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 180.34 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "bb86446b-852e-5d8c-aa8e-234cd26ee8be")
     )
@@ -5130,6 +5238,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 194.31 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 194.31 36.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 194.31 36.83 0)
       (effects
         (font
@@ -5541,6 +5667,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 25.4 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 25.4 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "65519f3b-4efe-516e-a610-9088d17861f4")
     )
@@ -5741,6 +5885,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 40.64 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
+      (at 40.64 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "d94b55ba-6da6-58b1-a22b-97e52acee5b8")
     )
@@ -5792,6 +5954,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 60.96 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 60.96 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
       (at 60.96 82.55 0)
       (effects
         (font
@@ -5918,6 +6098,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 99.06 93.98 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 99.06 93.98 0)
       (effects
         (font
@@ -6576,6 +6765,15 @@
         hide
       )
     )
+    (property "Tolerans" "1%"
+      (at 257.81 119.38 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "64c03871-bb1d-5fbf-9e0d-e8a8807d0f87")
     )
@@ -6692,6 +6890,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 201.93 124.46 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 201.93 124.46 0)
       (effects
         (font

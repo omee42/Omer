@@ -74,11 +74,11 @@ def silkscreen(B, board):
     for i, s in enumerate(("3V3", "TX", "RX", "GND")):
         t(s, 5.6, 20.0 + 2.54 * i, 0.7, just="left")
     t("J7 POT", 3.6, 62.0, 0.8, rot=90)
-    for i, s in enumerate(("3V3", "POT", "GND")):
+    for i, s in enumerate(("V+", "POT", "GND")):
         t(s, 8.0 + 2.54 * i, 59.5, 0.65)
     t("J8", 32.4, 62.8, 0.8)
     t("KUMANDA", 32.4, 64.3, 0.8)
-    for i, s in enumerate(("3V3", "STR", "DIR", "GND")):
+    for i, s in enumerate(("GND", "STR", "DIR", "GND")):
         t(s, 19.0 + 2.54 * i, 59.5, 0.65)
 
     # ---- bottom side (no components there): large legends
@@ -88,10 +88,11 @@ def silkscreen(B, board):
       thick=0.2)
     t("+40V", 52.0, 13.0, 1.4, layer=BS, thick=0.22)
     t("GND", 57.3, 15.2, 1.4, layer=BS, thick=0.22)
-    t("SIGORTA 20A", 54.0, 33.0, 1.2, layer=BS)
+    t("SIGORTA 20A", 52.0, 35.4, 1.1, layer=BS)
+    t("EN AZ 58V DC", 52.0, 37.4, 1.1, layer=BS)
     for ph, x0 in D.X0.items():
         t(f"MOTOR {ph}", x0 + 6.0, 13.2, 1.8, layer=BS, thick=0.28)
-    for (x, names, title) in ((8.0, ("+3V3", "POT", "GND"), "POT 10k"), (19.0, ("+3V3", "START", "YON", "GND"), "KUMANDA")):
+    for (x, names, title) in ((8.0, ("V+", "POT", "GND"), "POT 10k"), (19.0, ("GND", "START", "YON", "GND"), "KUMANDA")):
         for i, s in enumerate(names):
             t(s, x + 2.54 * i, 57.4, 1.0, layer=BS, rot=90)
         t(title, x + 1.27 * (len(names) - 1), 52.2, 1.0, layer=BS)
@@ -105,6 +106,60 @@ def ground_pours(B):
     for layer, name in ((pcbnew.F_Cu, "GND_TOP"), (pcbnew.B_Cu, "GND_BOTTOM"), (pcbnew.In2_Cu, "GND_IN2")):
         B.zone("GND", layer, G.rectpts(0.4, 0.4, W - 0.4, H - 0.4), prio=0, clearance=0.3, name=name,
                thermal=True, min_w=0.25)
+    # copper on the 3.3 V regulator's tab (its heat path): junction-to-air drops well below the 120 K/W
+    # of the bare footprint that check_design.py assumes
+    B.zone("+3V3", pcbnew.F_Cu, G.rectpts(44.3, 52.4, 50.6, 62.6), prio=2, clearance=0.25, name="LDO_TAB")
+
+
+WIDE = ("+12V", "+3V3", "+3.3VA", "BK_SW", "BK_BST", "BK_VCC", "BST", "GH", "GL", "VBUS", "VIN", "PH_", "SH_")
+
+
+def widen(board):
+    """The router draws every track 0.25 mm wide.  Supply, gate-drive and power-net tracks are widened here to
+    0.5 mm (or 0.4 mm) wherever the neighbouring copper leaves room; each segment is tested on its own against
+    every pad, via and track of other nets on its layer, so a segment that leaves a fine-pitch pad stays narrow.
+    The DRC that follows checks the result like any other copper."""
+    power = tuple(D.NETCLASS["Power"][2])
+    tracks = [t for t in board.GetTracks()]
+    pads = [p for fp in board.GetFootprints() for p in fp.Pads()]
+    layers = [l for l in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)]
+    obst = {l: [] for l in layers}                 # layer -> [(net name, bounding box, shape)]
+    for t in tracks:
+        ls = layers if t.GetClass() == "PCB_VIA" else [t.GetLayer()]
+        for l in ls:
+            if l in obst:
+                obst[l].append((t.GetNetname(), t.GetBoundingBox(), t.GetEffectiveShape(l), t))
+    for p in pads:
+        for l in layers:
+            if p.IsOnLayer(l) or p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH):
+                obst[l].append((p.GetNetname(), p.GetBoundingBox(), p.GetEffectiveShape(l), p))
+    done = collections.Counter()
+    for t in tracks:
+        name = t.GetNetname()
+        if t.GetClass() != "PCB_TRACK" or not name.startswith(WIDE) or t.GetLayer() not in obst:
+            continue
+        bb = t.GetBoundingBox()
+        if min(ToMM(bb.GetLeft()), ToMM(bb.GetTop()), W - ToMM(bb.GetRight()), H - ToMM(bb.GetBottom())) < 1.0:
+            continue
+        old = t.GetWidth()
+        for w in (0.5, 0.4):
+            t.SetWidth(FromMM(w))
+            shape = t.GetEffectiveShape(t.GetLayer())
+            box = t.GetBoundingBox()
+            box.Inflate(FromMM(0.45))
+            ok = True
+            for (n2, b2, s2, item) in obst[t.GetLayer()]:
+                if n2 == name or item is t or not box.Intersects(b2):
+                    continue
+                clr = 0.32 if (name.startswith(power) or n2.startswith(power)) else 0.22
+                if shape.Collide(s2, FromMM(clr)):
+                    ok = False
+                    break
+            if ok:
+                done[w] += 1
+                break
+            t.SetWidth(old)
+    print("widened supply / gate / power tracks:", ", ".join(f"{n} to {w} mm" for w, n in sorted(done.items(), reverse=True)))
 
 
 def run_drc(board, report):
@@ -150,6 +205,7 @@ def finish(src=None):
     B = G.Builder(board)
     for n in board.GetNetsByName().items():
         B.nets[str(n[0])] = n[1]
+    widen(board)
     ground_pours(B)
     silkscreen(B, board)
     names = link_schematic(board)

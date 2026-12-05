@@ -1,61 +1,64 @@
-﻿Referans;Adet;Değer;Tolerans;Kılıf (footprint);Üretici parça no;Not
-C1, C2, C3, C4;4;1000uF/63V;;CP_Radial_D16.0mm_P7.50mm;Panasonic EEU-FR1J102 (düşük ESR, 16x31.5);
-C5, C11, C16, C17, C18, C19, C20, C23, C26, C42, C52, C62, C73, C74, C75, C76;16;100n;;C_0603_1608Metric;;
-C6, C43, C53, C63;4;2u2/100V;;C_1210_3225Metric;X7R 100V;
-C7, C44, C54, C64;4;100n/100V;;C_0805_2012Metric;;
-C8, C40, C41, C50, C51, C60, C61;7;1u/25V;;C_0805_2012Metric;;
-C9;1;10n;;C_0603_1608Metric;;
-C10;1;3n3;;C_0603_1608Metric;;
-C12, C13;2;22u/25V;;C_1210_3225Metric;;
-C14;1;10u/25V;;C_0805_2012Metric;;
-C15;1;10u/10V;;C_0805_2012Metric;;
-C21;1;4u7;;C_0805_2012Metric;;
-C22;1;1u;;C_0603_1608Metric;;
-C24, C25;2;12p;;C_0603_1608Metric;;
-C27, C31, C35;3;470p;;C_0603_1608Metric;C0G;
-C28, C32, C36;3;22p;;C_0603_1608Metric;C0G;
-C70, C71, C72;3;220p;;C_0603_1608Metric;C0G;
-D1;1;SMCJ48A;;D_SMC;SMCJ48A;Tek yönlü TVS, katot VBUS
-D2;1;YEŞİL;;LED_0603_1608Metric;;3V3 var
-D3;1;MAVİ;;LED_0603_1608Metric;;DURUM
-D4;1;KIRMIZI;;LED_0603_1608Metric;;HATA
-D5, D6, D7;3;ES1D;;D_SMA;ES1D (200 V, 1 A, ultra hızlı);
-D8, D9, D10;3;BAT54S;;SOT-23;BAT54S;
-F1;1;20A ATO;;Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin;Littelfuse 178.6165 tutucu + 20 A ATO bıçak sigorta;
-FB1;1;600R@100MHz;;L_0603_1608Metric;BLM18AG601SN1D;
-J1;1;40VDC GİRİŞ;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;Sol kutup = +40V, sağ kutup = GND
-J2;1;MOTOR U;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
-J3;1;MOTOR V;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
-J4;1;MOTOR W;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
-J5;1;UART;;PinHeader_1x04_P2.54mm_Vertical;;Motor Pilot / hata ayıklama, 3.3 V seviye
-J6;1;SWD;;PinHeader_1x05_P2.54mm_Vertical;;ST-LINK: 3V3 / SWCLK / GND / SWDIO / NRST
-J7;1;POT 10k;;TerminalBlock_Phoenix_MPT-0,5-3-2.54_1x03_P2.54mm_Horizontal;Phoenix MPT 0,5/3-2,54;1: 3V3  2: orta uç  3: GND  (10k lineer pot)
-J8;1;KUMANDA;;TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal;Phoenix MPT 0,5/4-2,54;START ve YÖN: GND'ye kuru kontak
-L1;1;220uH/1.3A;;L_Bourns_SRR1260;Bourns SRR1260-221K;
-NT1, NT2, NT3, NT4, NT5, NT6;6;NetTie;;NetTie-2_SMD_Pad0.5mm;;Kelvin ucu
-Q1, Q2, Q3, Q4, Q5, Q6;6;IPP045N10N3G;;TO-220-3_Vertical;IPP045N10N3 G (100 V, 4.5 mOhm) / IRFB4110 / CSD19535KCS;
-R1, R38, R48, R58;4;39k;1%;R_1206_3216Metric;;
-R2, R60, R61, R62;4;2k2;1%;R_0603_1608Metric;;
-R3, R64, R66, R68;4;1k;;R_0603_1608Metric;;
-R4;1;100k;1%;R_0603_1608Metric;;
-R5;1;6k49;1%;R_0603_1608Metric;;
-R6;1;590k;1%;R_0603_1608Metric;;
-R7;1;150k;1%;R_0603_1608Metric;;
-R8;1;8k87;1%;R_0603_1608Metric;;
-R9;1;1k;1%;R_0603_1608Metric;;
-R10, R32, R34, R35, R36, R42, R44, R45, R46, R52, R54, R55, R56, R65, R67;15;10k;;R_0603_1608Metric;;
-R11, R12;2;680R;;R_0603_1608Metric;;
-R13, R15, R17, R19, R21, R23;6;1k;0.1%;R_0603_1608Metric;;
-R14, R18, R22;3;40k2;0.1%;R_0603_1608Metric;;
-R16, R20, R24;3;19k6;0.1%;R_0603_1608Metric;;
-R30, R40, R50;3;4R7;;R_0805_2012Metric;;
-R31, R33, R41, R43, R51, R53;6;10R;;R_0805_2012Metric;;
-R37, R47, R57;3;2m/3W;1%;R_2512_6332Metric;Bourns CSS2H-2512R-L200F (2 mOhm, 1%);
-R63;1;4k7;1%;R_0603_1608Metric;;
-SW1;1;START/STOP;;SW_SPST_TL3342;E-Switch TL3342;
-TH1;1;10k NTC B3380;;R_0603_1608Metric;NCP18XH103F03RB;MOSFET sırasının yanında
-U1;1;STM32G431RBT6;;LQFP-64_10x10mm_P0.5mm;STM32G431RBT6;
-U2;1;LM5017MR;;SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm_ThermalVias;LM5017MRX/NOPB;
-U3;1;LDL1117S33R;;SOT-223-3_TabPin2;LDL1117S33R (seramik kond. ile kararlı);
-U4, U5, U6;3;LM5109BMA;;SOIC-8_3.9x4.9mm_P1.27mm;LM5109BMA/NOPB;
-Y1;1;8MHz;;Crystal_SMD_3225-4Pin_3.2x2.5mm;8 MHz, CL=10 pF, 3225;
+﻿Referans;Adet;Değer;Tolerans;Anma gerilimi / tip;Kılıf (footprint);Üretici parça no;Not
+C1, C2, C3, C4;4;1000uF/63V;;63 V, Al. elektrolitik 105 °C;CP_Radial_D16.0mm_P7.50mm;Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h);
+C5, C11, C16, C17, C18, C19, C20, C23, C26, C42, C52, C62, C73, C74, C75, C76;16;100n;;50 V, X7R;C_0603_1608Metric;;
+C6, C43, C53, C63;4;2u2/100V;;100 V, X7R;C_1210_3225Metric;;
+C7, C44, C54, C64;4;100n/100V;;100 V, X7R;C_0805_2012Metric;;
+C8, C40, C41, C50, C51, C60, C61;7;1u/25V;;25 V, X7R;C_0805_2012Metric;;
+C9;1;10n;;50 V, X7R;C_0603_1608Metric;;
+C10;1;3n3;;50 V, X7R;C_0603_1608Metric;;
+C12, C13;2;22u/25V;;25 V, X7R veya X5R;C_1210_3225Metric;;
+C14;1;10u/25V;;25 V, X7R veya X5R;C_0805_2012Metric;;
+C15;1;10u/10V;;10 V, X7R veya X5R;C_0805_2012Metric;;
+C21;1;4u7;;16 V, X7R;C_0805_2012Metric;;
+C22;1;1u;;16 V, X7R;C_0603_1608Metric;;
+C24, C25;2;12p;;50 V, C0G;C_0603_1608Metric;;
+C27, C31, C35;3;470p;;50 V, C0G;C_0603_1608Metric;;
+C28, C32, C36;3;22p;;50 V, C0G;C_0603_1608Metric;;
+C70, C71, C72;3;220p;;50 V, C0G;C_0603_1608Metric;;
+C77, C78;2;10n/100V;;100 V, X7R;C_0603_1608Metric;;
+D1;1;SMCJ48A;;;D_SMC;SMCJ48A;Tek yönlü TVS, katot VBUS
+D2;1;YEŞİL;;;LED_0603_1608Metric;;3V3 var
+D3;1;MAVİ;;;LED_0603_1608Metric;;DURUM
+D4;1;KIRMIZI;;;LED_0603_1608Metric;;HATA
+D5, D6, D7;3;ES1D;;;D_SMA;ES1D (200 V, 1 A, ultra hızlı);
+D8, D9, D10, D14;4;BAT54S;;;SOT-23;BAT54S;
+D11, D12, D13;3;BAT46W;;;D_SOD-123;BAT46W (100 V Schottky, SOD-123);
+F1;1;20A 58V DC;;;Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin;Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202;32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)
+FB1;1;600R@100MHz;;;L_0603_1608Metric;BLM18AG601SN1D;
+J1;1;40VDC GİRİŞ;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;Sol kutup = +40V, sağ kutup = GND
+J2;1;MOTOR U;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
+J3;1;MOTOR V;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
+J4;1;MOTOR W;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
+J5;1;UART;;;PinHeader_1x04_P2.54mm_Vertical;;Motor Pilot / hata ayıklama, 3.3 V seviye
+J6;1;SWD;;;PinHeader_1x05_P2.54mm_Vertical;;ST-LINK: 3V3 / SWCLK / GND / SWDIO / NRST
+J7;1;POT 10k;;;TerminalBlock_Phoenix_MPT-0,5-3-2.54_1x03_P2.54mm_Horizontal;Phoenix MPT 0,5/3-2,54;1: pot üst ucu (~3 V)  2: orta uç  3: GND  (10k lineer pot)
+J8;1;KUMANDA;;;TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal;Phoenix MPT 0,5/4-2,54;"START ve YÖN: GND'ye kuru kontak; +30 V'a kadar yanlış bağlantıya dayanır"
+L1;1;220uH/1.3A;;;L_Bourns_SRR1260;Bourns SRR1260-221K;
+NT1, NT2, NT3, NT4, NT5, NT6;6;NetTie;;;NetTie-2_SMD_Pad0.5mm;;Kelvin ucu
+Q1, Q2, Q3, Q4, Q5, Q6;6;IPP045N10N3G;;;TO-220-3_Vertical;Infineon IPP045N10N3 G  /  TI CSD19535KCS (onaylı eşdeğer);
+R1, R38, R48, R58;4;39k;1%;;R_1206_3216Metric;;
+R2;1;2k0;1%;;R_0603_1608Metric;;
+R3, R9, R13, R15, R17, R19, R21, R23;8;1k;1%;;R_0603_1608Metric;;
+R4;1;100k;1%;;R_0603_1608Metric;;
+R5;1;6k49;1%;;R_0603_1608Metric;;
+R6;1;590k;1%;;R_0603_1608Metric;;
+R7;1;150k;1%;;R_0603_1608Metric;;
+R8;1;8k87;1%;;R_0603_1608Metric;;
+R10, R32, R34, R35, R36, R42, R44, R45, R46, R52, R54, R55, R56, R66, R68;15;10k;1%;;R_0603_1608Metric;;
+R11, R12;2;680R;1%;;R_0603_1608Metric;;
+R14, R18, R22;3;40k2;1%;;R_0603_1608Metric;;
+R16, R20, R24;3;19k6;1%;;R_0603_1608Metric;;
+R30, R40, R50;3;4R7;1%;;R_0805_2012Metric;;
+R31, R33, R41, R43, R51, R53;6;10R;1%;;R_0805_2012Metric;;
+R37, R47, R57;3;2m;1%;;R_2512_6332Metric;Bourns CSS2H-2512K-2L00F (2 mOhm, 5 W)  /  Vishay WSLP25122L000FEA (3 W);
+R60, R61, R62;3;2k2;1%;;R_0603_1608Metric;;
+R63, R65, R67;3;4k7;1%;;R_0603_1608Metric;;
+R64;1;22k;1%;;R_0603_1608Metric;;
+R69;1;220R;1%;;R_0603_1608Metric;;
+SW1;1;START/STOP;;;SW_SPST_TL3342;E-Switch TL3342;
+TH1;1;10k NTC B3380;;;R_0603_1608Metric;NCP18XH103F03RB;MOSFET sırasının yanında
+U1;1;STM32G431RBT6;;;LQFP-64_10x10mm_P0.5mm;STM32G431RBT6;
+U2;1;LM5017MR;;;SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm_ThermalVias;LM5017MRX/NOPB;
+U3;1;LDL1117S33R;;;SOT-223-3_TabPin2;LDL1117S33R (seramik kond. ile kararlı);
+U4, U5, U6;3;LM5109BMA;;;SOIC-8_3.9x4.9mm_P1.27mm;LM5109BMA/NOPB;
+Y1;1;8MHz;;;Crystal_SMD_3225-4Pin_3.2x2.5mm;8 MHz, CL=10 pF, 3225;

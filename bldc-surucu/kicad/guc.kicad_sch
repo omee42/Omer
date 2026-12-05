@@ -6,7 +6,7 @@
   (title_block
     (title "Güç girişi, DC bara ve beslemeler")
     (date "2026-12-05")
-    (rev "A")
+    (rev "B")
     (company "omee42")
     (comment 1 "40 V giriş -> sigorta -> DC bara (VBUS) -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -2315,7 +2315,7 @@
         )
       )
     )
-    (property "Value" "20A ATO"
+    (property "Value" "20A 58V DC"
       (at 53.34 40.894 90)
       (effects
         (font
@@ -2341,7 +2341,16 @@
         hide
       )
     )
-    (property "MPN" "Littelfuse 178.6165 tutucu + 20 A ATO bıçak sigorta"
+    (property "MPN" "Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202"
+      (at 53.34 38.1 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Not" "32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)"
       (at 53.34 38.1 0)
       (effects
         (font
@@ -2553,7 +2562,25 @@
         hide
       )
     )
-    (property "MPN" "Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)"
+    (property "Anma gerilimi (V)" "63"
+      (at 93.98 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "Al. elektrolitik 105 °C"
+      (at 93.98 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "MPN" "Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)"
       (at 93.98 53.34 0)
       (effects
         (font
@@ -2621,7 +2648,25 @@
         hide
       )
     )
-    (property "MPN" "Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)"
+    (property "Anma gerilimi (V)" "63"
+      (at 116.84 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "Al. elektrolitik 105 °C"
+      (at 116.84 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "MPN" "Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)"
       (at 116.84 53.34 0)
       (effects
         (font
@@ -2689,7 +2734,25 @@
         hide
       )
     )
-    (property "MPN" "Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)"
+    (property "Anma gerilimi (V)" "63"
+      (at 139.7 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "Al. elektrolitik 105 °C"
+      (at 139.7 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "MPN" "Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)"
       (at 139.7 53.34 0)
       (effects
         (font
@@ -2757,7 +2820,25 @@
         hide
       )
     )
-    (property "MPN" "Panasonic EEU-FR1J102 (düşük ESR, 16x31.5)"
+    (property "Anma gerilimi (V)" "63"
+      (at 162.56 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "Al. elektrolitik 105 °C"
+      (at 162.56 53.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "MPN" "Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)"
       (at 162.56 53.34 0)
       (effects
         (font
@@ -2866,7 +2947,7 @@
         (justify left)
       )
     )
-    (property "Value" "2k2"
+    (property "Value" "2k0"
       (at 195.58 60.96 0)
       (effects
         (font
@@ -2953,6 +3034,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 205.74 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 205.74 59.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 205.74 59.69 0)
       (effects
         (font
@@ -3231,7 +3330,7 @@
     )
     (uuid "e8777c4e-8ff0-52e0-a893-e985ad446ff0")
   )
-  (text "Sigorta"
+  (text "Sigorta: 20 A, en az 58 V DC"
     (at 48.26 31.75 0)
     (effects
       (font
@@ -3240,7 +3339,7 @@
       )
       (justify left top)
     )
-    (uuid "044f773e-febf-527a-9237-7a89afb04340")
+    (uuid "ea58a21f-4a60-5a9a-8d79-54f6744ca7b6")
   )
   (text "TVS diyot: gerilim\nsıçramalarını kırpar"
     (at 63.5 72.39 0)
@@ -3264,7 +3363,7 @@
     )
     (uuid "ef842e12-2eda-5a3d-ac7a-81b4c33a49f9")
   )
-  (text "Bara gerilimi ölçümü (39k / 2k2):\n40 V -> 2,1 V   (3,3 V = 61,8 V)"
+  (text "Bara gerilimi ölçümü (39k / 2k0):\n40 V -> 1,95 V   (3,3 V = 67,6 V)"
     (at 185.42 72.39 0)
     (effects
       (font
@@ -3475,7 +3574,16 @@
         hide
       )
     )
-    (property "MPN" "X7R 100V"
+    (property "Anma gerilimi (V)" "100"
+      (at 39.37 110.49 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 39.37 110.49 0)
       (effects
         (font
@@ -3591,6 +3699,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 57.15 110.49 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "100"
+      (at 57.15 110.49 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 57.15 110.49 0)
       (effects
         (font
@@ -3972,6 +4098,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 125.73 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 125.73 104.14 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "3e9a69bf-d2cd-5885-83fa-22e1e55f054c")
     )
@@ -4178,6 +4322,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 161.29 124.46 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 161.29 124.46 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "1605e1e0-b87e-5dd2-a3a5-3463538773c4")
     )
@@ -4229,6 +4391,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 153.67 130.81 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 153.67 130.81 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 153.67 130.81 0)
       (effects
         (font
@@ -4488,6 +4668,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "25"
+      (at 121.92 130.81 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 121.92 130.81 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "31ee3e1b-e0e3-5302-bf8f-9a5cd3b8a69f")
     )
@@ -4659,6 +4857,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "25"
+      (at 195.58 123.19 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R veya X5R"
+      (at 195.58 123.19 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "182ed26e-a4cd-59b6-9742-ace900d77ab6")
     )
@@ -4766,6 +4982,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 210.82 123.19 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "25"
+      (at 210.82 123.19 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R veya X5R"
       (at 210.82 123.19 0)
       (effects
         (font
@@ -4956,7 +5190,7 @@
       )
     )
   )
-  (text "R4/R5: giriş ~20 V'un altındayken\nregülatör çalışmaz (UVLO).\nR6: anahtarlama frekansı ~200 kHz."
+  (text "R4/R5: giriş ~20 V'un altındayken\nregülatör çalışmaz (UVLO).\nR6: anahtarlama frekansı ~230 kHz."
     (at 12.7 134.62 0)
     (effects
       (font
@@ -5227,6 +5461,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "25"
+      (at 40.64 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R veya X5R"
+      (at 40.64 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "ab403678-906d-5c25-9efd-44b1cf36b636")
     )
@@ -5342,6 +5594,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "10"
+      (at 81.28 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R veya X5R"
+      (at 81.28 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "61ad7654-3114-50db-9033-95d9d78974ac")
     )
@@ -5449,6 +5719,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 96.52 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "50"
+      (at 96.52 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 96.52 179.07 0)
       (effects
         (font
@@ -5619,6 +5907,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 129.54 176.53 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 129.54 176.53 0)
       (effects
         (font

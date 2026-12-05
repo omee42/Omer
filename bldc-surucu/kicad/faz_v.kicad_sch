@@ -6,7 +6,7 @@
   (title_block
     (title "Faz V: kapı sürücü, yarım köprü, ölçümler")
     (date "2026-12-05")
-    (rev "A")
+    (rev "B")
     (company "omee42")
     (comment 1 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -2412,6 +2412,15 @@
         hide
       )
     )
+    (property "Tolerans" "1%"
+      (at 45.72 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "892af388-ac91-56c7-affc-90578bab9118")
     )
@@ -2519,6 +2528,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 58.42 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 58.42 82.55 0)
       (effects
         (font
@@ -2698,6 +2716,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "25"
+      (at 45.72 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 45.72 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "0205df70-f79c-537e-ab36-4a57aa013f13")
     )
@@ -2813,6 +2849,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "50"
+      (at 55.88 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 55.88 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "a5b9d0a7-2e5e-52f8-9672-b705420d09f2")
     )
@@ -2918,6 +2972,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 83.82 38.1 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 83.82 38.1 0)
       (effects
         (font
@@ -3106,6 +3169,24 @@
         hide
       )
     )
+    (property "Anma gerilimi (V)" "25"
+      (at 111.76 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
+      (at 111.76 54.61 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "af6f2a23-611b-59e8-997c-a2243a19cabd")
     )
@@ -3199,7 +3280,7 @@
         hide
       )
     )
-    (property "MPN" "IPP045N10N3 G (100 V, 4.5 mOhm) / IRFB4110 / CSD19535KCS"
+    (property "MPN" "Infineon IPP045N10N3 G  /  TI CSD19535KCS (onaylı eşdeğer)"
       (at 147.32 60.96 0)
       (effects
         (font
@@ -3270,7 +3351,7 @@
         hide
       )
     )
-    (property "MPN" "IPP045N10N3 G (100 V, 4.5 mOhm) / IRFB4110 / CSD19535KCS"
+    (property "MPN" "Infineon IPP045N10N3 G  /  TI CSD19535KCS (onaylı eşdeğer)"
       (at 147.32 91.44 0)
       (effects
         (font
@@ -3341,6 +3422,15 @@
         hide
       )
     )
+    (property "Tolerans" "1%"
+      (at 125.73 60.96 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "bea48791-f88b-561c-a65e-49c4777df688")
     )
@@ -3392,6 +3482,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 125.73 91.44 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 125.73 91.44 0)
       (effects
         (font
@@ -3481,6 +3580,15 @@
         hide
       )
     )
+    (property "Tolerans" "1%"
+      (at 137.16 67.31 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
     (pin "1"
       (uuid "08af42e5-5553-5cbe-b48c-f37b5093a066")
     )
@@ -3532,6 +3640,15 @@
       )
     )
     (property "Datasheet" "~"
+      (at 137.16 97.79 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
       (at 137.16 97.79 0)
       (effects
         (font
@@ -3654,7 +3771,16 @@
         hide
       )
     )
-    (property "MPN" "X7R 100V"
+    (property "Anma gerilimi (V)" "100"
+      (at 166.37 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 166.37 44.45 0)
       (effects
         (font
@@ -3770,6 +3896,24 @@
       )
     )
     (property "Datasheet" "~"
+      (at 182.88 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "100"
+      (at 182.88 44.45 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "X7R"
       (at 182.88 44.45 0)
       (effects
         (font
@@ -3986,7 +4130,7 @@
         (justify right)
       )
     )
-    (property "Value" "2m/3W"
+    (property "Value" "2m"
       (at 147.32 129.54 0)
       (effects
         (font
@@ -4013,7 +4157,7 @@
         hide
       )
     )
-    (property "MPN" "Bourns CSS2H-2512R-L200F (2 mOhm, 1%)"
+    (property "MPN" "Bourns CSS2H-2512K-2L00F (2 mOhm, 5 W)  /  Vishay WSLP25122L000FEA (3 W)"
       (at 149.86 128.27 0)
       (effects
         (font
@@ -4293,7 +4437,7 @@
         hide
       )
     )
-    (property "Tolerans" "0.1%"
+    (property "Tolerans" "1%"
       (at 181.61 121.92 0)
       (effects
         (font
@@ -4361,7 +4505,7 @@
         hide
       )
     )
-    (property "Tolerans" "0.1%"
+    (property "Tolerans" "1%"
       (at 181.61 142.24 0)
       (effects
         (font
@@ -4471,7 +4615,7 @@
         hide
       )
     )
-    (property "Tolerans" "0.1%"
+    (property "Tolerans" "1%"
       (at 193.04 113.03 0)
       (effects
         (font
@@ -4594,7 +4738,16 @@
         hide
       )
     )
-    (property "MPN" "C0G"
+    (property "Anma gerilimi (V)" "50"
+      (at 203.2 128.27 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
       (at 203.2 128.27 0)
       (effects
         (font
@@ -4718,7 +4871,7 @@
         hide
       )
     )
-    (property "Tolerans" "0.1%"
+    (property "Tolerans" "1%"
       (at 203.2 152.4 0)
       (effects
         (font
@@ -4786,7 +4939,16 @@
         hide
       )
     )
-    (property "MPN" "C0G"
+    (property "Anma gerilimi (V)" "50"
+      (at 203.2 160.02 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
       (at 203.2 160.02 0)
       (effects
         (font
@@ -5068,7 +5230,16 @@
         hide
       )
     )
-    (property "MPN" "C0G"
+    (property "Anma gerilimi (V)" "50"
+      (at 229.87 100.33 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
       (at 229.87 100.33 0)
       (effects
         (font
