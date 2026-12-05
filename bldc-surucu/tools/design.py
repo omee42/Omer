@@ -1,8 +1,10 @@
 """Single source of truth for the 500 W sensorless BLDC driver.
 
-Every part carries its electrical connections (pin -> net), its schematic
-position and its PCB position.  gen_sch.py and gen_pcb.py both read PARTS, so
-the schematic and the board cannot drift apart.
+Every part carries its electrical connections (pin -> net) and its PCB position.
+gen_sch.py and gen_pcb.py both read PARTS, so the schematic and the board cannot
+drift apart.  Where a part is drawn on the schematic pages is decided in gen_sch.py;
+the "sch" slot kept with each part here dates from the first single-sheet drawing
+and is no longer read.
 """
 
 PROJECT = "bldc_surucu_500w"
@@ -49,7 +51,7 @@ CAP_Y = 23.5                      # centre line of the bulk capacitor row
 X0 = {"U": 76.0, "V": 104.0, "W": 132.0}   # x of low-side source pin per phase
 
 PARTS = []
-BLOCKS = {}   # name -> (title, x, y, w, h) on the schematic sheet
+BLOCKS = {}   # name -> (title, x, y, w, h): functional groups of the design (titles only, see module docstring)
 
 
 def block(name, title, x, y, w, h):
@@ -57,7 +59,7 @@ def block(name, title, x, y, w, h):
 
 
 def P(ref, value, sym, fp, pins, sch, pcb, **fields):
-    """sch = (block, x, y, rot)   pcb = (x, y, rot[, 'B'])"""
+    """sch = (block, x, y, rot), unused   pcb = (x, y, rot[, 'B'])"""
     PARTS.append(dict(ref=ref, value=value, sym=sym, fp=fp, pins=dict(pins),
                       sch=sch, pcb=pcb, fields=fields))
 
@@ -276,16 +278,6 @@ for k, ph in enumerate("UVW"):
     P(f"J{2+k}", f"MOTOR {ph}", "Connector:Screw_Terminal_01x02", TB2, {"1": f"PH_{ph}", "2": f"PH_{ph}"},
       ("MOT", 30 + k * 55, 30, 180), (X0[ph] + 8.54, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08",
       note="İki kutup da aynı faz")
-
-NOTES = [
-    ("PWR", 4, 64, "DC bara: 4 x 1000 uF/63 V + her yarım köprüde 2.2 uF/100 V seramik.\nTVS 53 V üstünü kırpar. Bara ölçümü: 39k / 2k2 -> 61.8 V tam skala (PA0)."),
-    ("SUP", 4, 101, "LM5017: fsw = Vout / (1e-10 x Ron) = 12 / (1e-10 x 590k) = 203 kHz.  Vout = 1.225 x (1 + 8k87/1k) = 12.1 V.\nUVLO: açılma ~20 V, histerezis 2 V.  R7/C10/C11: dalgalanma enjeksiyonu (seramik çıkış kond. için)."),
-    ("CS", 4, 96, "Vout = 1.65 V + 20.1 x I x 2 mOhm  (I = +-41 A -> 0..3.3 V).  OPx_P ayrıca dahili karşılaştırıcılara (COMP1/2/4) gider:\naşırı akımda TIM1 BRK ile PWM donanımsal olarak kesilir.  ISx_P / ISx_N şöntün uçlarından Kelvin bağlantıdır."),
-    ("SNS", 4, 81, "BEMF bölücü 39k / 2k2 (61.8 V tam skala). BEMF_DIV (PB5) = 0 -> bölücü devrede; yüksek empedans -> bölücüsüz (düşük hız).\nBAT54S girişi 0..3.3 V aralığına kenetler."),
-    ("UI", 84, 54, "START ve YÖN girişleri GND'ye çekilince aktif (kuru kontak / NPN). POT: 10k lineer."),
-    ("MCU", 4, 193, "Pin ataması ST B-G431B-ESC1 referans kartı ile aynıdır (MCSDK ile uyumlu). PWM: TIM1 CH1/2/3 + CH1N/2N/3N, 20 kHz."),
-    ("PHU", 4, 111, "Önyükleme (bootstrap): 4R7 + ES1D + 1 uF. Kapı direnci 10R. Sürücü girişlerinde 10k aşağı çekme: reset sırasında köprü kapalı."),
-]
 
 MOUNT_HOLES = [(3.6, 45.5), (BOARD_W - 4.0, 4.0), (BOARD_W - 3.6, 38.0), (40.0, 4.0)]
 

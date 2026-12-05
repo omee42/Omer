@@ -27,7 +27,8 @@ def P(x, y):
 
 
 # ------------------------------------------------------------------ project file (net classes live here)
-def write_project():
+def write_project(names=None):
+    """names: design net -> net name in the schematic (gen_sch.net_names()), once the board uses those names"""
     def nc(name, track, clr, via, drill):
         return {"name": name, "clearance": clr, "track_width": track, "via_diameter": via, "via_drill": drill,
                 "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_pair_width": 0.2, "diff_pair_gap": 0.25,
@@ -35,10 +36,15 @@ def write_project():
                 "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)"}
     classes = [nc("Default", 0.25, 0.2, 0.6, 0.3)]
     patterns = []
+    # a net is called by its design.py name while the board is being built and by the name KiCad derives
+    # from the schematic in the finished board, so both spellings are assigned to the class
+    design_nets = sorted({n for p in D.PARTS for n in p["pins"].values()})
     for name, (track, clr, prefixes) in D.NETCLASS.items():
         classes.append(nc(name, track, clr, 0.8, 0.4))
-        for p in prefixes:
-            patterns.append({"netclass": name, "pattern": p + "*" if p.endswith("_") or p in ("GH", "GL", "BST") else p})
+        for net in design_nets:
+            if net.startswith(tuple(prefixes)):
+                for spelling in dict.fromkeys((net, (names or {}).get(net, net))):
+                    patterns.append({"netclass": name, "pattern": spelling})
     os.makedirs(KDIR, exist_ok=True)
     pro = {}
     if os.path.exists(PRO):                     # pcbnew rewrites the project with defaults when it saves a new board
@@ -59,8 +65,12 @@ def write_project():
     pro.setdefault("meta", {"filename": D.PROJECT + ".kicad_pro", "version": 1})
     pro["net_settings"] = {"classes": classes, "meta": {"version": 3}, "net_colors": None,
                            "netclass_assignments": None, "netclass_patterns": patterns}
-    pro.setdefault("schematic", {"legacy_lib_dir": "", "legacy_lib_list": []})
-    pro["sheets"] = [[gen_sch.ROOT_UUID, ""]]
+    sch = pro.setdefault("schematic", {"legacy_lib_dir": "", "legacy_lib_list": []})
+    # show next to every global label the pages on which the signal continues
+    sch.setdefault("drawing", {}).update({"intersheets_ref_show": True, "intersheets_ref_own_page": False,
+                                          "intersheets_ref_short": False, "intersheets_ref_prefix": "(s. ",
+                                          "intersheets_ref_suffix": ")"})
+    pro["sheets"] = gen_sch.sheets()
     pro.setdefault("text_variables", {})
     with open(PRO, "w") as f:
         json.dump(pro, f, indent=2)
@@ -192,7 +202,7 @@ def place():
         fp.SetReference(part["ref"])
         fp.SetValue(part["value"])
         fp.SetFPID(pcbnew.LIB_ID(lib, name))
-        fp.SetPath(pcbnew.KIID_PATH("/" + gen_sch.uid("sym", part["ref"])))
+        fp.SetPath(pcbnew.KIID_PATH(gen_sch.symbol_path(part["ref"])))
         pins = sexpr.symbol_pins(sexpr.load_symbol(part["sym"]))
         nets = gen_sch.resolve_pins(part, pins)
         for pad in fp.Pads():

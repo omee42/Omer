@@ -263,6 +263,54 @@
     "netclass_patterns": [
       {
         "netclass": "Power",
+        "pattern": "PH_U"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz U/PH_U"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "PH_V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz V/PH_V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "PH_W"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz W/PH_W"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "SH_U"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz U/SH_U"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "SH_V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz V/SH_V"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "SH_W"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Faz W/SH_W"
+      },
+      {
+        "netclass": "Power",
         "pattern": "VBUS"
       },
       {
@@ -271,11 +319,7 @@
       },
       {
         "netclass": "Power",
-        "pattern": "PH_*"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "SH_*"
+        "pattern": "/Güç/VIN"
       },
       {
         "netclass": "Supply",
@@ -283,11 +327,11 @@
       },
       {
         "netclass": "Supply",
-        "pattern": "+3V3"
+        "pattern": "+3.3VA"
       },
       {
         "netclass": "Supply",
-        "pattern": "+3.3VA"
+        "pattern": "+3V3"
       },
       {
         "netclass": "Supply",
@@ -295,15 +339,151 @@
       },
       {
         "netclass": "Supply",
-        "pattern": "BST*"
+        "pattern": "/Güç/BK_SW"
       },
       {
         "netclass": "Supply",
-        "pattern": "GH*"
+        "pattern": "BSTD_U"
       },
       {
         "netclass": "Supply",
-        "pattern": "GL*"
+        "pattern": "Net-(D5-A)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BSTD_V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(D6-A)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BSTD_W"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(D7-A)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BST_U"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz U/BST_U"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BST_V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz V/BST_V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BST_W"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz W/BST_W"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHU"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz U/GHU"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHU_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q1-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHV"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz V/GHV"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHV_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q3-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz W/GHW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GHW_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q5-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLU"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz U/GLU"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLU_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q2-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLV"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz V/GLV"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLV_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q4-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "/Faz W/GLW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GLW_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q6-G)"
       }
     ]
   },
@@ -319,6 +499,13 @@
     "page_layout_descr_file": ""
   },
   "schematic": {
+    "drawing": {
+      "intersheets_ref_own_page": false,
+      "intersheets_ref_prefix": "(s. ",
+      "intersheets_ref_short": false,
+      "intersheets_ref_show": true,
+      "intersheets_ref_suffix": ")"
+    },
     "legacy_lib_dir": "",
     "legacy_lib_list": []
   },
@@ -326,6 +513,30 @@
     [
       "43feecb9-03a6-581d-967c-2fbe65dea9bf",
       ""
+    ],
+    [
+      "67da1476-0afe-58dc-83bb-05cbcb6c084d",
+      "Güç"
+    ],
+    [
+      "ff7d19cb-3816-529a-b1fe-91574e9889fb",
+      "İşlemci"
+    ],
+    [
+      "ec68cc98-5ec6-51d7-8e56-9d7b96f3ab9c",
+      "Faz U"
+    ],
+    [
+      "138137aa-d453-5811-a915-8d412a54cc2e",
+      "Faz V"
+    ],
+    [
+      "f27fc478-85f9-53c6-9da9-c080726312f6",
+      "Faz W"
+    ],
+    [
+      "307484aa-86fa-5bbc-987b-1a2f08b42bf7",
+      "Kumanda"
     ]
   ],
   "text_variables": {}

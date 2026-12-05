@@ -9,8 +9,9 @@ TMP="$(mktemp -d)"
 rm -rf "$OUT"; mkdir -p "$OUT/gerber" "$OUT/resimler"
 
 # --- schematic
+# one PDF with all pages + one PNG preview per page (sema-1.png = overview ... sema-7.png)
 kicad-cli sch export pdf -o "$OUT/sema.pdf" "$K/$N.kicad_sch" >/dev/null
-pdftoppm -r 110 -png -singlefile "$OUT/sema.pdf" "$OUT/resimler/sema"
+pdftoppm -r 150 -png "$OUT/sema.pdf" "$OUT/resimler/sema"
 
 # --- gerbers + drill (4 layers)
 kicad-cli pcb export gerbers -o "$OUT/gerber/" \

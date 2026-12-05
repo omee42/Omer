@@ -1,17 +1,28 @@
 #!/usr/bin/env python3
-"""Generate the KiCad schematic from design.py (label-connected, one A2 sheet)."""
-import math, os, sys, uuid
+"""Generate the KiCad schematic from design.py.
+
+The schematic is a small hierarchy: a block-diagram root sheet plus one wired page per function
+(power, MCU, one page per motor phase, control inputs).  design.py says what is connected to what;
+this file only decides where things are drawn.  After drawing, the connectivity of the wires is
+checked against design.py, first with a built-in check and then with the netlist KiCad itself exports.
+
+All drawing coordinates are in grid units of 1.27 mm (50 mil), y pointing down.
+"""
+import collections, json, math, os, subprocess, sys, tempfile, uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from sexpr import Sym, dump, load_symbol, symbol_pins, find, first
+from sexpr import Sym, dump, load_symbol, symbol_pins, parse, find, first
 import design as D
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "kicad", D.PROJECT + ".kicad_sch")
+KDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kicad")
+OUT = os.path.join(KDIR, D.PROJECT + ".kicad_sch")
 NS = uuid.UUID("6f1d2c1e-5a55-4a57-9d0b-b1dc0500a000")
 ROOT_UUID = str(uuid.uuid5(NS, "root"))
 POWER = {"GND": "power:GND", "+3V3": "power:+3V3", "+12V": "power:+12V", "+3.3VA": "power:+3.3VA",
          "VBUS": "power:VBUS"}
-STUB = 2.54
+U = 1.27
+BYREF = {p["ref"]: p for p in D.PARTS}
+FIELDNAMES = {"mpn": "MPN", "note": "Not", "tol": "Tolerans"}
 
 
 def uid(*a):
@@ -22,8 +33,8 @@ def S(*a):
     return [Sym(a[0])] + list(a[1:])
 
 
-def snap(v):
-    return round(round(v / 1.27) * 1.27, 4)
+def mm(v):
+    return round(v * U, 4)
 
 
 def xf(px, py, rot):
@@ -34,10 +45,12 @@ def xf(px, py, rot):
     return (x * c + y * s, -x * s + y * c)
 
 
-def font(size=1.27, bold=False, justify=None, hide=False):
+def font(size=1.27, bold=False, justify=None, hide=False, color=None):
     f = S("font", S("size", size, size))
     if bold:
         f.append(Sym("bold"))
+    if color:
+        f.append(S("color", *color))
     e = S("effects", f)
     if justify:
         e.append(S("justify", *[Sym(j) for j in justify]))
@@ -46,112 +59,11 @@ def font(size=1.27, bold=False, justify=None, hide=False):
     return e
 
 
-items = []
-lib_defs = {}
-pwr_count = [0]
-pwr_seen = []
-
-
-def lib(libid):
-    if libid not in lib_defs:
-        lib_defs[libid] = load_symbol(libid)
-    return lib_defs[libid]
-
-
-def prop(name, value, x, y, ang=0, hide=False, justify=None, size=1.27):
-    return S("property", name, value, S("at", round(x, 3), round(y, 3), ang), font(size, justify=justify, hide=hide))
-
-
-def place_symbol(libid, ref, value, x, y, rot, footprint="", fields=None, key=None, is_power=False):
-    sd = lib(libid)
-    pins = symbol_pins(sd)
-    key = key or ref
-    horiz = rot in (90, 270)
-    fa = 90 if horiz else 0          # field text angle that renders horizontally
-    sym = S("symbol", S("lib_id", libid), S("at", x, y, rot), S("unit", 1),
-            S("in_bom", Sym("no" if is_power else "yes")), S("on_board", Sym("no" if is_power else "yes")),
-            S("dnp", Sym("no")), S("uuid", uid("sym", key)))
-    name = libid.split(":")[1]
-    if is_power:
-        tall = value != "GND"
-        sym.append(prop("Reference", ref, x, y, 0, hide=True))
-        near = any(v == value and abs(px - x) < 9 and abs(py - y) < 1 for (v, px, py) in pwr_seen)
-        pwr_seen.append((value, x, y))
-        sym.append(prop("Value", value, x, y - 3.6 if tall else y + 3.9, 0,
-                        hide=(value in ("GND", "PWR_FLAG") or near)))
-    elif name in ("R", "C", "C_Polarized", "L", "Fuse", "FerriteBead", "Thermistor_NTC", "D", "D_Zener", "LED",
-                  "NetTie_2", "SW_Push", "D_TVS"):
-        dy = 3.0 if name in ("C", "C_Polarized", "D", "D_Zener", "LED", "SW_Push", "D_TVS") else 2.4
-        if name in ("Thermistor_NTC", "FerriteBead"):
-            dy = 4.2
-        sym.append(prop("Reference", ref, x, y - dy, fa if name not in ("D", "D_Zener", "LED", "NetTie_2", "SW_Push", "D_TVS") else 0))
-        sym.append(prop("Value", value, x, y + dy + 0.3, fa if name not in ("D", "D_Zener", "LED", "NetTie_2", "SW_Push", "D_TVS") else 0))
-    else:
-        offs = [xf(p["x"], p["y"], rot) for p in pins] or [(0, 0)]
-        ys = [o[1] for o in offs]
-        xs = [o[0] for o in offs]
-        top = y + min(ys) - 5.0
-        bot = y + max(ys) + 5.0
-        if name.startswith("Q_"):
-            sym.append(prop("Reference", ref, x + 5.5, y - 1.3, 0, justify=["left"]))
-            sym.append(prop("Value", value, x + 5.5, y + 1.3, 0, justify=["left"]))
-        elif name.startswith(("Screw_Terminal", "Conn_")):
-            sym.append(prop("Reference", ref, x, top + 1.5, 0))
-            sym.append(prop("Value", value, x, bot - 1.5, 0))
-        elif name == "Crystal_GND24" or name == "BAT54S":
-            dyr = 5.0 if name == "BAT54S" else -6.5
-            sym.append(prop("Reference", ref, x + 6, y + dyr, 0, justify=["left"]))
-            sym.append(prop("Value", value, x + 6, y + dyr + 2.2, 0, justify=["left"]))
-        else:
-            left = x + min(xs) + 2.54
-            sym.append(prop("Reference", ref, left, top + 1.0, 0, justify=["left"], size=1.6))
-            if any(p["angle"] == 90 for p in pins):      # pins on the bottom edge: keep the value clear of them
-                sym.append(prop("Value", value, left - 1.0, bot - 1.5, 0, justify=["right"], size=1.6))
-            else:
-                sym.append(prop("Value", value, left, bot - 0.5, 0, justify=["left"], size=1.6))
-    sym.append(prop("Footprint", footprint, x, y, 0, hide=True))
-    sym.append(prop("Datasheet", "~", x, y, 0, hide=True))
-    for k, v in (fields or {}).items():
-        sym.append(prop({"mpn": "MPN", "note": "Not", "tol": "Tolerans"}.get(k, k), v, x, y, 0, hide=True))
-    for p in sorted(set(pp["number"] for pp in pins)):
-        sym.append(S("pin", p, S("uuid", uid("pin", key, p))))
-    sym.append(S("instances", S("project", D.PROJECT,
-                               S("path", "/" + ROOT_UUID, S("reference", ref), S("unit", 1)))))
-    items.append(sym)
-    return pins
-
-
-def wire(x1, y1, x2, y2):
-    items.append(S("wire", S("pts", S("xy", x1, y1), S("xy", x2, y2)),
-                   S("stroke", S("width", 0), S("type", Sym("default"))), S("uuid", uid("w", x1, y1, x2, y2))))
-
-
-def label(net, x, y, dx, dy):
-    if dx < 0:
-        ang, just = 180, ["right", "bottom"]
-    elif dx > 0:
-        ang, just = 0, ["left", "bottom"]
-    elif dy < 0:
-        ang, just = 90, ["left", "bottom"]
-    else:
-        ang, just = 270, ["right", "bottom"]
-    items.append(S("label", net, S("at", x, y, ang), font(1.27, justify=just), S("uuid", uid("l", net, x, y))))
-
-
-def power(net, x, y):
-    pwr_count[0] += 1
-    ref = f"#PWR{pwr_count[0]:03d}"
-    place_symbol(POWER[net], ref, net, x, y, 0, key=ref, is_power=True)
-
-
-def connect(net, x, y, dx, dy, stub=STUB):
-    """stub wire from a pin end + power symbol or label"""
-    ex, ey = round(x + dx * stub, 4), round(y + dy * stub, 4)
-    wire(x, y, ex, ey)
-    if net in POWER:
-        power(net, ex, ey)
-    else:
-        label(net, ex, ey, dx, dy)
+def stroke(width=0.0, kind="default", color=None):
+    s = S("stroke", S("width", width), S("type", Sym(kind)))
+    if color:
+        s.append(S("color", *color))
+    return s
 
 
 def resolve_pins(part, pins):
@@ -166,83 +78,812 @@ def resolve_pins(part, pins):
     return out
 
 
-def build():
-    netmap = {}     # (ref, pin) -> net
-    for name, (title, bx, by, bw, bh) in D.BLOCKS.items():
-        items.append(S("rectangle", S("start", bx, by), S("end", bx + bw, by + bh),
-                       S("stroke", S("width", 0.25), S("type", Sym("dash"))), S("fill", S("type", Sym("none"))),
-                       S("uuid", uid("rect", name))))
-        items.append(S("text", title, S("at", bx + 2, by + 5.2, 0), font(2.2, bold=True, justify=["left", "bottom"]),
-                       S("uuid", uid("title", name))))
-    for part in D.PARTS:
-        blk, sx, sy, rot = part["sch"]
-        _, bx, by, _, _ = D.BLOCKS[blk]
-        x, y = snap(bx + sx), snap(by + sy)
-        pins = place_symbol(part["sym"], part["ref"], part["value"], x, y, rot, part["fp"], part["fields"])
-        nets = resolve_pins(part, pins)
-        ncs = set(D.NC_PINS.get(part["ref"], []))
-        done = set()
-        for p in pins:
-            ox, oy = xf(p["x"], p["y"], rot)
-            px, py = round(x + ox, 4), round(y + oy, 4)
-            if (px, py) in done:        # stacked pins (e.g. several VSS) share one stub
-                if p["number"] in nets:
-                    netmap[(part["ref"], p["number"])] = nets[p["number"]]
-                continue
-            a = math.radians(p["angle"])
-            ddx, ddy = xf(-round(math.cos(a)), -round(math.sin(a)), rot)
-            if p["number"] in nets:
-                net = nets[p["number"]]
-                netmap[(part["ref"], p["number"])] = net
-                conn = part["sym"].split(":")[1].startswith(("Conn_", "Screw_Terminal"))
-                connect(net, px, py, int(round(ddx)), int(round(ddy)),
-                        stub=17.78 if (conn and net in POWER) else STUB)
-                done.add((px, py))
-            elif p["name"] in ncs:
-                items.append(S("no_connect", S("at", px, py), S("uuid", uid("nc", part["ref"], p["number"]))))
+def fld(name, text, x, y, just="c", rot=0, mirror=None, hide=False, size=1.27):
+    """Symbol field at an absolute position.  'just' is how the text should look on the page; KiCad stores
+    it relative to the symbol, so it is swapped for the orientations where KiCad flips it back."""
+    flip = (rot in (90, 180)) != (mirror == "y")
+    j = {"l": "left", "r": "right"}.get(just)
+    if j and flip:
+        j = "right" if j == "left" else "left"
+    return S("property", name, text, S("at", mm(x), mm(y), 90 if rot in (90, 270) else 0),
+             font(size, justify=[j] if j else None, hide=hide))
+
+
+# how far the reference / value text sits from the centre of a two-pin symbol:
+#   name -> (pins are vertical at rot 0, text offset beside the body, text offset above / below the body)
+TWO = {"R": (True, 2.0, 2.0), "C": (True, 2.6, 2.7), "C_Polarized": (True, 2.6, 2.7), "L": (True, 2.0, 2.0),
+       "Fuse": (True, 2.0, 2.0), "FerriteBead": (True, 2.4, 3.0), "Thermistor_NTC": (True, 2.8, 2.4),
+       "D": (False, 2.4, 2.4), "D_Zener": (False, 2.4, 2.4), "LED": (False, 2.6, 2.4),
+       "NetTie_2": (False, 2.0, 1.6), "SW_Push": (False, 3.4, 2.2)}
+
+PAGES = []
+WHERE = {}                 # ref -> Page
+pwr_count = [0]
+
+
+class Pl(dict):
+    """pin name / pin number -> (x, y) of a placed part; .a and .b are pins 1 and 2"""
+    a = property(lambda s: s["1"])
+    b = property(lambda s: s["2"])
+
+
+class Page:
+    def __init__(self, key, name, fname, title, comment=""):
+        self.key, self.name, self.fname, self.title, self.comment = key, name, fname, title, comment
+        self.root = key == "root"
+        self.uuid = ROOT_UUID if self.root else uid("sheet", key)       # uuid of the sheet symbol
+        self.path = "/" + ROOT_UUID + ("" if self.root else "/" + self.uuid)
+        self.number = len(PAGES) + 1
+        self.items, self.wires, self.labels, self.libs = [], [], [], {}
+        self.pins = collections.defaultdict(list)       # point -> [(ref, pin number)]
+        self.pwr_pts = set()
+        PAGES.append(self)
+
+    # ------------------------------------------------------------------ symbols
+    def lib(self, libid):
+        if libid not in self.libs:
+            self.libs[libid] = load_symbol(libid)
+        return self.libs[libid]
+
+    def part(self, ref, x, y, rot=0, mirror=None, lab=None, refat=None, valat=None):
+        """Place a part of design.py.  lab: where the reference / value text goes for two-pin parts
+        ('r' right, 'l' left, 'tb' above + below, 't' one line above, 'b' one line below);
+        refat / valat = (dx, dy, justification) override it."""
+        p = BYREF[ref]
+        if ref in WHERE:
+            raise SystemExit(f"{ref} placed twice")
+        WHERE[ref] = self
+        if mirror and rot:
+            raise SystemExit("mirror is only supported together with rot=0")
+        pins = symbol_pins(self.lib(p["sym"]))
+        nets = resolve_pins(p, pins)
+        name = p["sym"].split(":")[1]
+        sym = S("symbol", S("lib_id", p["sym"]), S("at", mm(x), mm(y), rot))
+        if mirror:
+            sym.append(S("mirror", Sym(mirror)))
+        sym += [S("unit", 1), S("in_bom", Sym("yes")), S("on_board", Sym("yes")), S("dnp", Sym("no")),
+                S("uuid", uid("sym", ref))]
+        if name in TWO and not (refat or valat):
+            vert0, side, above = TWO[name]
+            vertical = vert0 == (rot in (0, 180))
+            lab = lab or ("r" if vertical else "tb")
+            pos = {"r": ((side, -1.0, "l"), (side, 1.0, "l")), "l": ((-side, -1.0, "r"), (-side, 1.0, "r")),
+                   "tb": ((0, -above, "c"), (0, above + 0.2, "c")),
+                   "t": ((-0.5, -above, "r"), (0.5, -above, "l")), "b": ((-0.5, above + 0.2, "r"), (0.5, above + 0.2, "l"))}
+            refat, valat = pos[lab]
+        refat = refat or (0, -4, "c")
+        valat = valat or (0, 4, "c")
+        sym.append(fld("Reference", ref, x + refat[0], y + refat[1], refat[2], rot, mirror))
+        sym.append(fld("Value", p["value"], x + valat[0], y + valat[1], valat[2], rot, mirror))
+        sym.append(fld("Footprint", p["fp"], x, y, hide=True))
+        sym.append(fld("Datasheet", "~", x, y, hide=True))
+        for k, v in p["fields"].items():
+            sym.append(fld(FIELDNAMES.get(k, k), v, x, y, hide=True))
+        for n in sorted(set(q["number"] for q in pins)):
+            sym.append(S("pin", n, S("uuid", uid("pin", ref, n))))
+        sym.append(S("instances", S("project", D.PROJECT, S("path", self.path, S("reference", ref), S("unit", 1)))))
+        self.items.append(sym)
+        out = Pl()
+        ncs = set(D.NC_PINS.get(ref, []))
+        for q in pins:
+            px, py = q["x"] / U, q["y"] / U
+            if abs(px - round(px)) > 1e-6 or abs(py - round(py)) > 1e-6:
+                raise SystemExit(f"{ref}: pin {q['number']} is off the 1.27 mm grid")
+            px, py = round(px), round(py)
+            if mirror == "y":
+                px = -px
+            if mirror == "x":
+                py = -py
+            ox, oy = xf(px, py, rot)
+            pt = (x + ox, y + oy)
+            if q["number"] in nets:
+                self.pins[pt].append((ref, q["number"]))
+            elif q["name"] in ncs:
+                self.items.append(S("no_connect", S("at", mm(pt[0]), mm(pt[1])), S("uuid", uid("nc", ref, q["number"]))))
             else:
-                raise SystemExit(f"{part['ref']} pin {p['number']} ({p['name']}) has no net and is not in NC_PINS")
-    # power flags (nets fed through passives / connectors)
-    _, bx, by, _, _ = D.BLOCKS["PWR"]
-    fx = snap(bx + 150)
-    for i, net in enumerate(["VBUS", "+12V", "+3.3VA", "GND"]):
-        x, y = snap(fx + i * 10.16), snap(by + 52)
+                raise SystemExit(f"{ref} pin {q['number']} ({q['name']}) has no net and is not in NC_PINS")
+            out[q["number"]] = pt
+            if q["name"] != "~":
+                out.setdefault(q["name"], pt)
+        return out
+
+    def power(self, net, pt, flag=False):
+        """power symbol (or a PWR_FLAG) with its pin at pt"""
         pwr_count[0] += 1
-        ref = f"#FLG{i+1:02d}"
-        place_symbol("power:PWR_FLAG", ref, "PWR_FLAG", x, y, 0, key=ref, is_power=True)
-        if net == "GND":
-            wire(x, y, x, y + 2.54); power(net, x, y + 2.54)
-        else:
-            wire(x, y, x - 3.81, y); power(net, x - 3.81, y)
-    pwr_count[0] += 1
-    x, y = snap(fx - 12.7), snap(by + 52)
-    place_symbol("power:PWR_FLAG", "#FLG05", "PWR_FLAG", x, y, 0, key="#FLG05", is_power=True)
-    wire(x, y, x, y + 2.54)
-    label("VIN", x, y + 2.54, 0, 1)
-    for t in D.NOTES:
-        blk, tx, ty, txt = t
-        _, bx, by, _, _ = D.BLOCKS[blk]
-        items.append(S("text", txt, S("at", bx + tx, by + ty, 0), font(1.5, justify=["left", "top"]),
-                       S("uuid", uid("note", blk, tx, ty))))
-    return netmap
+        ref = f"#FLG{pwr_count[0]:03d}" if flag else f"#PWR{pwr_count[0]:03d}"
+        libid = "power:PWR_FLAG" if flag else POWER[net]
+        self.lib(libid)
+        x, y = pt
+        sym = S("symbol", S("lib_id", libid), S("at", mm(x), mm(y), 0), S("unit", 1), S("in_bom", Sym("no")),
+                S("on_board", Sym("no")), S("dnp", Sym("no")), S("uuid", uid("sym", ref)),
+                fld("Reference", ref, x, y, hide=True),
+                fld("Value", "PWR_FLAG" if flag else net, x, y - 3.0, hide=flag or net == "GND"),
+                fld("Footprint", "", x, y, hide=True), fld("Datasheet", "", x, y, hide=True),
+                S("pin", "1", S("uuid", uid("pin", ref, 1))),
+                S("instances", S("project", D.PROJECT, S("path", self.path, S("reference", ref), S("unit", 1)))))
+        self.items.append(sym)
+        self.pwr_pts.add(pt)
+        if not flag:
+            self.labels.append(("g", net, pt))
+
+    def gnd(self, pt, d=2):
+        """ground symbol d units below pt"""
+        end = (pt[0], pt[1] + d)
+        if d:
+            self.wire(pt, end)
+        self.power("GND", end)
+
+    def pwr(self, net, pt, d=2):
+        """supply symbol d units above pt"""
+        end = (pt[0], pt[1] - d)
+        if d:
+            self.wire(pt, end)
+        self.power(net, end)
+
+    def flag(self, pt):
+        self.power(None, pt, flag=True)
+
+    # ------------------------------------------------------------------ wires and labels
+    def wire(self, *pts):
+        for a, b in zip(pts, pts[1:]):
+            if a[0] != b[0] and a[1] != b[1]:
+                raise SystemExit(f"{self.key}: diagonal wire {a} -> {b}")
+            if a != b:
+                self.wires.append((a, b))
+
+    def glabel(self, net, pt, ang=0, shape="input"):
+        """global label (a signal that continues on another page); ang 0 = text to the right of pt"""
+        x, y = pt
+        just = "left" if ang in (0, 90) else "right"
+        self.items.append(S("global_label", net, S("shape", Sym(shape)), S("at", mm(x), mm(y), ang),
+                            S("fields_autoplaced"), font(1.27, justify=[just]), S("uuid", uid("gl", self.key, net, x, y)),
+                            S("property", "Intersheetrefs", "${INTERSHEET_REFS}",
+                              S("at", mm(x + (len(net) * 0.94 + 2.8) * (1 if ang == 0 else -1)), mm(y), 0),
+                              font(1.27, justify=[just]))))
+        self.labels.append(("g", net, pt))
+
+    def label(self, net, pt, ang=0):
+        """local net name written on a wire"""
+        x, y = pt
+        just = ["left", "bottom"] if ang in (0, 90) else ["right", "bottom"]
+        self.items.append(S("label", net, S("at", mm(x), mm(y), ang), S("fields_autoplaced"), font(1.27, justify=just),
+                            S("uuid", uid("ll", self.key, net, x, y))))
+        self.labels.append(("l", net, pt))
+
+    # ------------------------------------------------------------------ graphics
+    def text(self, x, y, s, size=1.5, bold=False, just=("left", "top"), color=None):
+        self.items.append(S("text", s, S("at", mm(x), mm(y), 0), font(size, bold=bold, justify=list(just), color=color),
+                            S("uuid", uid("txt", self.key, x, y, s[:24]))))
+
+    def box(self, x1, y1, x2, y2, kind="dash", width=0.2, color=None, fill=None):
+        self.items.append(S("rectangle", S("start", mm(x1), mm(y1)), S("end", mm(x2), mm(y2)), stroke(width, kind, color),
+                            S("fill", S("type", Sym("color")), S("color", *fill)) if fill else S("fill", S("type", Sym("none"))),
+                            S("uuid", uid("box", self.key, x1, y1, x2, y2))))
+
+    def line(self, *pts, kind="solid", width=0.25, color=None):
+        self.items.append(S("polyline", S("pts", *[S("xy", mm(x), mm(y)) for x, y in pts]), stroke(width, kind, color),
+                            S("fill", S("type", Sym("none"))), S("uuid", uid("ln", self.key, *pts))))
+
+    def arrow(self, *pts, color=None, width=0.4, both=False):
+        """polyline with an arrow head at its end (and at its start when both=True)"""
+        self.line(*pts, width=width, color=color)
+        ends = [(pts[-2], pts[-1])] + ([(pts[1], pts[0])] if both else [])
+        for (x0, y0), (x1, y1) in ends:
+            d = math.hypot(x1 - x0, y1 - y0)
+            ux, uy = (x1 - x0) / d, (y1 - y0) / d
+            a, b = 1.8, 0.8
+            self.line((x1 - a * ux - b * uy, y1 - a * uy + b * ux), (x1, y1), (x1 - a * ux + b * uy, y1 - a * uy - b * ux),
+                      width=width, color=color)
+
+    # ------------------------------------------------------------------ connectivity
+    def segments(self):
+        """Wires broken at every connection point lying on them, so that everything that touches is joined
+        the way KiCad joins it: end to end."""
+        pts = set(self.pins) | {p for _, _, p in self.labels} | {e for w in self.wires for e in w}
+        segs = set()
+        for a, b in self.wires:
+            lo, hi = min(a, b), max(a, b)
+            on = sorted(p for p in pts if lo[0] <= p[0] <= hi[0] and lo[1] <= p[1] <= hi[1])
+            segs.update(zip(on, on[1:]))
+        return segs
+
+    def finish(self):
+        segs = self.segments()
+        ends = collections.Counter(p for s in segs for p in s)
+        fixed = set(self.pins) | {p for _, _, p in self.labels}
+        # merge straight runs that were only broken by a wire crossing another wire's end point
+        merged = []
+        for axis in (0, 1):
+            lines = collections.defaultdict(list)
+            for a, b in segs:
+                if a[axis] != b[axis]:
+                    lines[a[1 - axis]].append((a, b))
+            for run in lines.values():
+                run.sort()
+                cur = list(run[0])
+                for a, b in run[1:]:
+                    if a == cur[1] and ends[a] == 2 and a not in fixed:
+                        cur[1] = b
+                    else:
+                        merged.append(tuple(cur))
+                        cur = [a, b]
+                merged.append(tuple(cur))
+        for a, b in sorted(merged):
+            self.items.append(S("wire", S("pts", S("xy", mm(a[0]), mm(a[1])), S("xy", mm(b[0]), mm(b[1]))), stroke(),
+                                S("uuid", uid("w", self.key, a, b))))
+        for p in sorted(ends):
+            if ends[p] >= 3 or (ends[p] == 2 and (p in self.pins or p in self.pwr_pts)):
+                self.items.append(S("junction", S("at", mm(p[0]), mm(p[1])), S("diameter", 0), S("color", 0, 0, 0, 0),
+                                    S("uuid", uid("j", self.key, p))))
+        return segs
+
+    def write(self):
+        root = S("kicad_sch", S("version", 20230121), S("generator", Sym("eeschema")),
+                 S("uuid", ROOT_UUID if self.root else uid("file", self.key)), S("paper", "A4"),
+                 S("title_block", S("title", self.title), S("date", D.DATE), S("rev", D.REV), S("company", "omee42"),
+                   S("comment", 1, self.comment), S("comment", 2, D.TITLE)),
+                 S("lib_symbols", *[self.libs[k] for k in sorted(self.libs)]))
+        root.extend(self.items)
+        if self.root:
+            root.append(S("sheet_instances", S("path", "/", S("page", "1"))))
+        os.makedirs(KDIR, exist_ok=True)
+        with open(os.path.join(KDIR, self.fname), "w") as f:
+            f.write(dump(root) + "\n")
 
 
-def write(netmap):
-    root = S("kicad_sch", S("version", 20230121), S("generator", Sym("eeschema")), S("uuid", ROOT_UUID),
-             S("paper", "A2"),
-             S("title_block", S("title", D.TITLE), S("date", D.DATE), S("rev", D.REV),
-               S("company", "omee42"),
-               S("comment", 1, "Giriş 40 VDC (20-55 V), sürekli 15 A faz akımı, tepe 30 A"),
-               S("comment", 2, "Sensörsüz (BEMF) - 3 şönt akım ölçümü - STM32G431RBT6")),
-             S("lib_symbols", *lib_defs.values()))
-    root.extend(items)
-    root.append(S("sheet_instances", S("path", "/", S("page", "1"))))
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w") as f:
-        f.write(dump(root) + "\n")
-    return OUT
+def check(segs_by_page):
+    """Compare the drawn connectivity with design.py; returns the list of problems."""
+    parent = {}
+
+    def find_(a):
+        while parent.setdefault(a, a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def join(a, b):
+        parent[find_(a)] = find_(b)
+
+    want = {}
+    missing = [p["ref"] for p in D.PARTS if p["ref"] not in WHERE]
+    for p in D.PARTS:
+        if p["ref"] in missing:
+            continue
+        for num, net in resolve_pins(p, symbol_pins(load_symbol(p["sym"]))).items():
+            want[(p["ref"], num)] = net
+    for pg in PAGES:
+        for a, b in segs_by_page[pg.key]:
+            join((pg.key, a), (pg.key, b))
+        for pt, pins in pg.pins.items():
+            for pin in pins:
+                join(("pin",) + pin, (pg.key, pt))
+        for kind, net, pt in pg.labels:
+            join(("net", net) if kind == "g" else ("net", pg.key, net), (pg.key, pt))
+    groups = collections.defaultdict(set)
+    for pin, net in want.items():
+        groups[find_(("pin",) + pin)].add(net)
+    errs = [f"short between {sorted(nets)}" for nets in groups.values() if len(nets) > 1]
+    if missing:
+        errs.append(f"{len(missing)} parts are not drawn on any page: " + " ".join(missing[:12]))
+    comps = collections.defaultdict(set)
+    for pin, net in want.items():
+        comps[net].add(find_(("pin",) + pin))
+    for net, c in sorted(comps.items()):
+        if len(c) > 1:
+            parts = collections.defaultdict(list)
+            for pin, n in want.items():
+                if n == net:
+                    parts[find_(("pin",) + pin)].append(f"{pin[0]}.{pin[1]}")
+            errs.append(f"net {net} is in {len(c)} pieces: " + " | ".join(",".join(sorted(v)) for v in parts.values()))
+    netof = {find_(("pin",) + pin): net for pin, net in want.items()}
+    for pg in PAGES:
+        for kind, net, pt in pg.labels:
+            got = netof.get(find_((pg.key, pt)))
+            if got != net:
+                errs.append(f"{pg.key}: label {net} at {pt} sits on net {got}")
+    return errs
+
+
+# ====================================================================== colours and common page furniture
+BLUE = (0, 70, 160, 1)
+GREY = (90, 90, 90, 1)
+RED = (170, 30, 30, 1)
+PAPER = (255, 250, 225, 1)
+
+
+def new_page(key, name, fname, title, comment, heading):
+    g = Page(key, name, fname, title, comment)
+    g.text(10, 9.5, heading, size=2.6, bold=True, color=BLUE)
+    return g
+
+
+def note(g, x, y, s, size=1.4):
+    g.text(x, y, s, size=size, color=GREY)
+
+
+def head(g, x, y, s):
+    g.text(x, y, s, size=1.8, bold=True, color=BLUE)
+
+
+# ====================================================================== page: power
+def page_power():
+    g = new_page("guc", "Güç", "guc.kicad_sch", "Güç girişi, DC bara ve beslemeler",
+                 "40 V giriş -> sigorta -> DC bara (VBUS) -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)",
+                 "GÜÇ GİRİŞİ, DC BARA VE BESLEMELER")
+    P, W = g.part, g.wire
+
+    # ---- A: 40 V input and DC bus
+    head(g, 10, 16, "A · 40 V giriş ve DC bara (VBUS)")
+    yr, yg = 30, 54
+    j1 = P("J1", 22, 32, 180, refat=(0, -5.2, "c"), valat=(0, 3.4, "c"))
+    f1 = P("F1", 42, yr, 90)
+    W(j1["2"], f1.a)
+    g.label("VIN", (28, yr))
+    g.flag((34, yr))
+    W(f1.b, (202, yr))
+    W(j1["1"], (30, 32), (30, yg), (202, yg))
+    d1 = P("D1", 56, 42, 270)
+    W((56, yr), d1["K"]); W(d1["A"], (56, yg))
+    for i, x in enumerate((74, 92, 110, 128)):
+        c = P(f"C{i+1}", x, 42)
+        W((x, yr), c.a); W(c.b, (x, yg))
+    r1 = P("R1", 152, 37)
+    r2 = P("R2", 152, 47)
+    c5 = P("C5", 162, 47)
+    W((152, yr), r1.a); W(r1.b, r2.a); W(r2.b, (152, yg))
+    W((152, 42), (162, 42), c5.a); W(c5.b, (162, yg))
+    W((162, 42), (174, 42))
+    g.glabel("BUS_SENSE", (174, 42), 0, "output")
+    g.flag((192, yr))
+    g.pwr("VBUS", (202, yr))
+    g.flag((192, yg))
+    g.gnd((202, yg))
+    note(g, 15, 37.5, "+40 V DC\n(üst uç +)")
+    note(g, 38, 25, "Sigorta")
+    note(g, 50, 57, "TVS diyot: gerilim\nsıçramalarını kırpar")
+    note(g, 74, 57, "Bara kondansatörleri 4 x 1000 µF:\nmotorun çektiği darbeli akımı karşılar")
+    note(g, 146, 57, "Bara gerilimi ölçümü (39k / 2k2):\n40 V -> 2,1 V   (3,3 V = 61,8 V)")
+
+    # ---- B: 12 V buck
+    head(g, 10, 67, "B · 12 V besleme (LM5017 anahtarlamalı düşürücü, kapı sürücüleri için)")
+    yv, ys = 80, 90
+    u2 = P("U2", 82, 92, refat=(-6, -7.2, "l"), valat=(1.6, 9.4, "l"))
+    g.pwr("VBUS", (24, yv))
+    W((24, yv), (72, yv), (72, u2["VIN"][1]), u2["VIN"])
+    c6 = P("C6", 31, 87, lab="l"); W((31, yv), c6.a); g.gnd(c6.b)
+    c7 = P("C7", 45, 87, lab="l"); W((45, yv), c7.a); g.gnd(c7.b)
+    r4 = P("R4", 57, 87, lab="l"); r5 = P("R5", 57, 99, lab="l")
+    W((57, yv), r4.a); W(r4.b, r5.a); g.gnd(r5.b)
+    W((57, 94), u2["ULVO"])
+    r6 = P("R6", 64, 85)
+    W((64, yv), r6.a); W(r6.b, (64, 90), u2["RON"])
+    c9 = P("C9", 99, 82, 90)
+    W(u2["BST"], (94, 88), (94, 82), c9.a); W(c9.b, (102, 82), (102, ys))
+    l1 = P("L1", 118, ys, 90, lab="t")
+    W(u2["SW"], l1.a)
+    g.label("BK_SW", (103, ys))
+    r7 = P("R7", 115, 98, 90, lab="t")
+    c10 = P("C10", 127, 98, 90, lab="t")
+    c11 = P("C11", 121, 103)
+    W((110, ys), (110, 98), r7.a); W(r7.b, c10.a); W(c10.b, (132, 98), (132, ys))
+    W((121, 98), c11.a)
+    W(u2["FB"], (106, 94), (106, 106), (142, 106))
+    r8 = P("R8", 142, 96); r9 = P("R9", 142, 111)
+    W((142, ys), r8.a); W(r8.b, r9.a); g.gnd(r9.b)
+    c8 = P("C8", 96, 103)
+    W(u2["VCC"], (96, 98), c8.a); g.gnd(c8.b)
+    W(u2["RTN"], u2["RTNPAD"]); g.gnd(u2["RTNPAD"])
+    W(l1.b, (186, ys))
+    c12 = P("C12", 154, 97); W((154, ys), c12.a); g.gnd(c12.b)
+    c13 = P("C13", 166, 97); W((166, ys), c13.a); g.gnd(c13.b)
+    g.pwr("+12V", (179, ys))
+    g.flag((186, ys))
+    note(g, 10, 106, "R4/R5: giriş ~20 V'un altındayken\nregülatör çalışmaz (UVLO).\nR6: anahtarlama frekansı ~200 kHz.")
+    note(g, 108, 109.5, "R7/C10/C11: kararlılık için\ndalgalanma enjeksiyonu")
+    note(g, 147, 107, "R8/R9 çıkış gerilimini belirler:\n1,225 V x (1 + 8k87/1k) = 12,1 V")
+
+    # ---- C: 3.3 V LDO
+    head(g, 10, 122, "C · 3,3 V besleme (LDO, işlemci ve ölçüm devreleri için)")
+    y3 = 134
+    g.pwr("+12V", (22, y3))
+    u3 = P("U3", 50, y3, refat=(-4, -6.4, "l"), valat=(-4, -4.6, "l"))
+    W((22, y3), u3["VI"]); g.gnd(u3["GND"])
+    c14 = P("C14", 32, 141); W((32, y3), c14.a); g.gnd(c14.b)
+    W(u3["VO"], (102, y3))
+    c15 = P("C15", 64, 141); W((64, y3), c15.a); g.gnd(c15.b)
+    c16 = P("C16", 76, 141); W((76, y3), c16.a); g.gnd(c16.b)
+    g.pwr("+3V3", (88, y3))
+    r3 = P("R3", 102, 139); d2 = P("D2", 102, 147, 90)
+    W((102, y3), r3.a); W(r3.b, d2["A"]); g.gnd(d2["K"])
+    note(g, 110, 144, "Yeşil LED: 3,3 V var")
+    return g
+
+
+# ====================================================================== page: MCU
+def page_mcu():
+    g = new_page("islemci", "İşlemci", "islemci.kicad_sch", "İşlemci (STM32G431RBT6)",
+                 "PWM üretir, akım / gerilim / BEMF ölçer, kumanda girişlerini okur",
+                 "İŞLEMCİ  ·  STM32G431RBT6")
+    P, W = g.part, g.wire
+    u = P("U1", 112, 78, refat=(-12, -37.2, "l"), valat=(4.5, 37.5, "l"))
+
+    # ---- signals that continue on other pages
+    right = [("PA0", "BUS_SENSE", "input"), ("PA1", "OPU_P", "input"), ("PA2", "OPU_OUT", "output"),
+             ("PA3", "OPU_N", "bidirectional"), ("PA4", "BEMF_U", "input"), ("PA5", "OPV_N", "bidirectional"),
+             ("PA6", "OPV_OUT", "output"), ("PA7", "OPV_P", "input"), ("PA8", "PWM_UH", "output"),
+             ("PA9", "PWM_VH", "output"), ("PA10", "PWM_WH", "output"), ("PA12", "PWM_VL", "output"),
+             ("PB0", "OPW_P", "input"), ("PB1", "OPW_OUT", "output"), ("PB2", "OPW_N", "bidirectional"),
+             ("PB5", "BEMF_DIV", "output"), ("PB11", "BEMF_W", "input"), ("PB12", "POT_ADC", "input"),
+             ("PB14", "NTC_ADC", "input"), ("PB15", "PWM_WL", "output")]
+    for pin, net, shape in right:
+        x, y = u[pin]
+        W((x, y), (x + 4, y)); g.glabel(net, (x + 4, y), 0, shape)
+    for pin, net, shape in [("PC4", "BEMF_V", "input"), ("PC10", "START", "input"), ("PC11", "DIR", "input"),
+                            ("PC13", "PWM_UL", "output")]:
+        x, y = u[pin]
+        W((x, y), (x - 4, y)); g.glabel(net, (x - 4, y), 180, shape)
+
+    # ---- supply and decoupling
+    head(g, 30, 16.5, "Besleme süzme kondansatörleri (her VDD bacağının yanında)")
+    yt = 24
+    g.pwr("+3V3", (36, yt))
+    fb = P("FB1", 130, yt, 90)
+    W((36, yt), fb.a)
+    for i, x in enumerate((44, 56, 68, 80, 92)):
+        c = P(f"C{17+i}", x, 29); W((x, yt), c.a); g.gnd(c.b)
+    W((112, yt), (112, 36)); W((108, 36), (116, 36))
+    for x in (108, 110, 112, 114, 116):
+        W((x, 36), (x, 40))
+    W(fb.b, (164, yt))
+    for ref, x in (("C22", 142), ("C23", 153)):
+        c = P(ref, x, 29); W((x, yt), c.a); g.gnd(c.b)
+    g.flag((159, yt))
+    g.pwr("+3.3VA", (164, yt))
+    note(g, 124, 18.2, "Analog besleme süzgeci")
+    W(u["VDDA"], (118, 35)); g.power("+3.3VA", (118, 35))
+    W(u["VREF+"], (94, 44)); g.pwr("+3.3VA", (94, 44))
+    W(u["VSS"], (112, 116)); g.gnd((112, 116))
+    W(u["VSSA"], (114, 116), (112, 116))
+
+    # ---- reset, crystal, status LED
+    c26 = P("C26", 20, 53, lab="l")
+    W(u["PG10"], (20, 48), c26.a); g.gnd(c26.b)
+    g.label("NRST", (84, 48))
+    y1 = P("Y1", 40, 60, refat=(10, -3.0, "l"), valat=(10, -1.2, "l"))
+    c24 = P("C24", 32, 65); c25 = P("C25", 48, 65)
+    W(u["PF0"], (32, 52), (32, 60), y1["1"]); W((32, 60), c24.a)
+    W(u["PF1"], (48, 54), (48, 60), y1["3"]); W((48, 60), c25.a)
+    W(c24.b, (32, 70)); W(c25.b, (48, 70)); W(y1["4"], (40, 70))
+    W(y1["2"], (26, 56), (26, 70), (48, 70)); g.gnd((40, 70))
+    note(g, 12, 60.5, "8 MHz\nkristal")
+    r11 = P("R11", 78, 74, 270, lab="b"); d3 = P("D3", 68, 74)
+    W(u["PC6"], r11.a); W(r11.b, d3["A"]); W(d3["K"], (62, 74)); g.gnd((62, 74))
+    note(g, 46, 76.5, "DURUM LED'i")
+
+    # ---- SWD, UART, BOOT0, fault LED
+    W(u["PA13"], (152, 70)); g.label("SWDIO", (145.5, 70))
+    W(u["PA14"], (152, 72)); g.label("SWCLK", (145.5, 72))
+    j6 = P("J6", 192, 50, refat=(0, -7.6, "c"), valat=(0, 7.8, "c"))
+    W(j6["1"], (176, 46)); g.pwr("+3V3", (176, 46))
+    W(j6["3"], (176, 50)); g.gnd((176, 50), 6)
+    for pin, net in (("2", "SWCLK"), ("4", "SWDIO"), ("5", "NRST")):
+        x, y = j6[pin]
+        W((x, y), (x - 8, y)); g.label(net, (x - 7.5, y))
+    g.box(168, 37, 200, 60)
+    note(g, 169, 34.6, "Programlama / hata ayıklama (ST-Link)")
+    j5 = P("J5", 192, 84, refat=(0, -5, "c"), valat=(0, 7.2, "c"))
+    W(u["PB3"], j5["2"]); W(u["PB4"], j5["3"])
+    W(j5["1"], (184, 82)); g.pwr("+3V3", (184, 82))
+    W(j5["4"], (184, 88)); g.gnd((184, 88))
+    note(g, 198, 83, "Seri port\n(3,3 V)")
+    r10 = P("R10", 203, 94, 90, lab="t")
+    W(u["PB8"], r10.a); W(r10.b, (208, 94)); g.gnd((208, 94))
+    note(g, 188, 99.5, "BOOT0 = 0: normal açılış")
+    r12 = P("R12", 159, 98, 90); d4 = P("D4", 168, 98, 180)
+    W(u["PB10"], r12.a); W(r12.b, d4["A"]); W(d4["K"], (175, 98)); g.gnd((175, 98))
+    note(g, 178, 100.5, "HATA LED'i")
+
+    # ---- explanation
+    head(g, 10, 104, "Bacakların görevleri")
+    rows = [("PWM_UH / VH / WH", "üst MOSFET'lerin sürme sinyali (TIM1)"),
+            ("PWM_UL / VL / WL", "alt MOSFET'lerin sürme sinyali"),
+            ("OPx_P / N / OUT", "faz akımı ölçümü: işlemcinin içindeki 3 op-amp"),
+            ("BEMF_U / V / W", "faz gerilimleri: sensörsüz konum algılama"),
+            ("BEMF_DIV", "BEMF bölücüsünü açar / kapatır"),
+            ("BUS_SENSE", "bara (40 V) gerilimi ölçümü"),
+            ("POT_ADC", "hız potansiyometresi"),
+            ("START, DIR", "çalıştır / durdur ve yön girişleri"),
+            ("NTC_ADC", "MOSFET bölgesinin sıcaklığı"),
+            ("SWDIO, SWCLK, NRST", "programlama bağlantısı (J6)")]
+    note(g, 10, 108, "\n".join(a for a, _ in rows))
+    note(g, 34, 108, "\n".join(b for _, b in rows))
+    note(g, 10, 130, "Bacak ataması ST B-G431B-ESC1 kartı ile aynıdır (ST Motor Control SDK ile uyumlu).\n"
+                     "Çarpı işaretli bacaklar kullanılmıyor.")
+    return g
+
+
+# ====================================================================== pages: one motor phase each
+def page_phase(k):
+    ph = "UVW"[k]
+    g = new_page("faz_" + ph.lower(), "Faz " + ph, f"faz_{ph.lower()}.kicad_sch", f"Faz {ph}: kapı sürücü, yarım köprü, ölçümler",
+                 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü",
+                 f"FAZ {ph}  ·  KAPI SÜRÜCÜ, YARIM KÖPRÜ VE ÖLÇÜMLER")
+    P, W = g.part, g.wire
+    r = lambda n: f"R{30 + 10 * k + n}"          # R30.. / R40.. / R50..
+    c = lambda n: f"C{40 + 10 * k + n}"
+    s = lambda n: f"R{13 + 4 * k + n}"           # current-sense network
+    hi, lo = f"PWM_{ph}H", f"PWM_{ph}L"
+
+    # ---- gate driver
+    head(g, 24, 20.5, "A · Kapı sürücü")
+    u4 = P(f"U{4+k}", 70, 46, refat=(-4, -11.2, "l"), valat=(-4, 11.2, "l"))
+    W((30, 48), u4["HI"]); g.glabel(hi, (30, 48), 180, "input")
+    W(u4["LI"], (54, 50), (54, 60), (30, 60)); g.glabel(lo, (30, 60), 180, "input")
+    r35 = P(r(5), 36, 53); W((36, 48), r35.a); g.gnd(r35.b, 0)
+    r36 = P(r(6), 46, 65); W((46, 60), r36.a); g.gnd(r36.b)
+    W(u4["VSS"], (58, 52)); g.gnd((58, 52))
+    yt = 30
+    c41 = P(c(1), 36, 35, lab="l"); W((36, yt), c41.a); g.gnd(c41.b, 0)
+    c42 = P(c(2), 44, 35); W((44, yt), c42.a); g.gnd(c42.b, 0)
+    r30 = P(r(0), 66, yt, 90)
+    W((36, yt), r30.a); g.pwr("+12V", (52, yt))
+    W(u4["VDD"], (58, 40), (58, yt))
+    d5 = P(f"D{5+k}", 77, yt, 180)
+    W(r30.b, d5["A"])
+    c40 = P(c(0), 88, 43)
+    W(d5["K"], (88, yt), c40.a); W(u4["HB"], (88, 40))
+    g.label(f"BST_{ph}", (81, yt))
+    W(c40.b, (88, 50))
+    note(g, 60, 21.6, "Bootstrap: üst MOSFET'in kapısı için\nfaz geriliminin 12 V üstünü üretir")
+
+    # ---- half bridge
+    head(g, 104, 20.5, "B · Yarım köprü")
+    q1 = P(f"Q{2*k+1}", 116, 48, refat=(4, -1, "l"), valat=(4, 1, "l"))
+    q2 = P(f"Q{2*k+2}", 116, 72, refat=(4, -1, "l"), valat=(4, 1, "l"))
+    r31 = P(r(1), 99, 48, 90, lab="t"); r33 = P(r(3), 99, 72, 90, lab="t")
+    W(u4["HO"], r31.a); W(r31.b, q1["G"]); g.label(f"GH{ph}", (90, 48))
+    W(u4["LO"], (80, 52), (80, 72), r33.a); W(r33.b, q2["G"]); g.label(f"GL{ph}", (82, 72))
+    r32 = P(r(2), 108, 53, lab="l"); r34 = P(r(4), 108, 77, lab="l")
+    yp = 60
+    W((108, 48), r32.a); W(r32.b, (108, yp))
+    W((108, 72), r34.a); W(r34.b, (108, 84), (118, 84))
+    W(u4["HS"], (92, 50), (92, yp), (210, yp))
+    W(q1["S"], (118, yp), q2["D"])
+    W(q1["D"], (118, yt), (144, yt)); g.pwr("VBUS", (118, yt))
+    c43 = P(c(3), 131, 35); W((131, yt), c43.a); g.gnd(c43.b, 0)
+    c44 = P(c(4), 144, 35); W((144, yt), c44.a); g.gnd(c44.b, 0)
+    g.label(f"PH_{ph}", (122, yp))
+    j2 = P(f"J{2+k}", 214, yp, refat=(0, -3.4, "c"), valat=(0, 6.0, "c"))
+    W(j2["1"], j2["2"])
+    note(g, 128, 44, "Üst MOSFET: faz ucunu\n+40 V'a bağlar")
+    note(g, 128, 68, "Alt MOSFET: faz ucunu\nşönt üzerinden GND'ye bağlar")
+
+    # ---- shunt and current-sense network
+    head(g, 122, 87.5, "C · Faz akımı ölçümü")
+    r37 = P(r(7), 118, 101, lab="l")
+    W(q2["S"], r37.a)
+    ypp, yn = 96, 112
+    nt1 = P(f"NT{2*k+1}", 132, ypp, lab="b"); nt2 = P(f"NT{2*k+2}", 132, yn, lab="b")
+    W((118, ypp), nt1.a); g.label(f"SH_{ph}", (120, ypp))
+    W(r37.b, (118, yn), nt2.a)
+    W((118, 106), (112, 106)); g.gnd((112, 106))
+    r13 = P(s(0), 143, ypp, 90, lab="b"); r15 = P(s(2), 143, yn, 90, lab="b")
+    W(nt1.b, r13.a); W(nt2.b, r15.a)
+    W(r13.b, (174, ypp)); g.glabel(f"OP{ph}_P", (174, ypp), 0, "output")
+    W(r15.b, (174, yn)); g.glabel(f"OP{ph}_N", (174, yn), 0, "bidirectional")
+    r14 = P(s(1), 152, 89); W(r14.b, (152, ypp)); g.pwr("+3.3VA", r14.a, 1)
+    c27 = P(f"C{27+4*k}", 160, 101); W((160, ypp), c27.a); g.gnd(c27.b, 0)
+    r16 = P(s(3), 160, 120, 270, lab="t"); c28 = P(f"C{28+4*k}", 160, 126, 270, lab="b")
+    W((152, yn), (152, 120), r16.b); W((154, 120), (154, 126), c28.b)
+    W(c28.a, (166, 126), (166, 120)); W(r16.a, (174, 120)); g.glabel(f"OP{ph}_OUT", (174, 120), 0, "input")
+    g.box(172, 91.5, 212, 123.5)
+    note(g, 191, 97, f"İşlemcinin içindeki\nop-amp (OPAMP{k+1})\n\nKazanç ~20\nÇıkış: 1,65 V\n+ 40 mV / A")
+    note(g, 122, 117, "Kelvin bağlantı:\nölçüm uçları şöntün\ntam ayaklarından alınır")
+
+    # ---- back-EMF divider
+    head(g, 152, 43, "D · Faz gerilimi (BEMF) ölçümü")
+    note(g, 152, 47, "39k / 2k2 bölücü: 40 V -> 2,1 V\nBAT54S diyotlar girişi 0 ... 3,3 V aralığında tutar")
+    r38 = P(r(8), 170, 67); r60 = P(f"R{60+k}", 170, 79)
+    W((170, yp), r38.a); W(r38.b, r60.a)
+    yb = 74
+    c70 = P(f"C{70+k}", 181, 79); W((181, yb), c70.a); g.gnd(c70.b, 0)
+    d8 = P(f"D{8+k}", 196, 68, refat=(0, -5.4, "c"), valat=(0, -3.6, "c"))
+    W(d8["COM"], (196, yb)); W(d8["A"], (188, 68)); g.gnd((188, 68))
+    W(d8["K"], (204, 68)); g.pwr("+3V3", (204, 68))
+    W((170, yb), (206, yb)); g.glabel(f"BEMF_{ph}", (206, yb), 0, "output")
+    W(r60.b, (170, 86), (186, 86)); g.glabel("BEMF_DIV", (186, 86), 0, "input")
+
+    # ---- explanation
+    head(g, 10, 92, "Nasıl çalışır?")
+    note(g, 10, 96,
+         f"1. İşlemci {hi} ve {lo} sinyallerini üretir (3,3 V).\n"
+         f"   Sürücü entegresi bunları MOSFET kapıları için 12 V'a çevirir.\n"
+         "   Girişlerdeki 10k dirençler, işlemci resetteyken\n"
+         "   köprünün kapalı kalmasını sağlar.\n\n"
+         "2. Üst MOSFET iletimdeyken faz ucu +40 V olur,\n"
+         "   alt MOSFET iletimdeyken GND olur. İkisi aynı anda\n"
+         "   iletime sokulmaz (yazılım ölü zaman ekler).\n\n"
+         "3. Alt MOSFET'in altındaki 2 mΩ şönt direnç üzerindeki\n"
+         "   gerilim faz akımını verir (C bölümü).\n\n"
+         "4. Faz gerilimi bölünerek işlemciye verilir (D bölümü);\n"
+         "   yazılım buradan rotorun konumunu bulur (sensörsüz)."
+         + ("" if k == 0 else "\n\nBu sayfa Faz U sayfası ile aynı devredir."))
+    return g
+
+
+# ====================================================================== page: control inputs
+def page_control():
+    g = new_page("kumanda", "Kumanda", "kumanda.kicad_sch", "Kumanda girişleri ve sıcaklık ölçümü",
+                 "Hız potansiyometresi, START / YÖN girişleri, buton, kart sıcaklığı (NTC)",
+                 "KUMANDA GİRİŞLERİ VE SICAKLIK ÖLÇÜMÜ")
+    P, W = g.part, g.wire
+
+    # ---- speed pot
+    head(g, 20, 22, "A · Hız ayarı (10k potansiyometre)")
+    j7 = P("J7", 36, 40, mirror="y", refat=(0, -5, "c"), valat=(0, 5.2, "c"))
+    W(j7["1"], (46, 38)); g.pwr("+3V3", (46, 38), 4)
+    W(j7["3"], (46, 42)); g.gnd((46, 42), 4)
+    r64 = P("R64", 64, 40, 90)
+    W(j7["2"], r64.a)
+    c74 = P("C74", 76, 45)
+    W(r64.b, (90, 40)); W((76, 40), c74.a); g.gnd(c74.b)
+    g.glabel("POT_ADC", (90, 40), 0, "output")
+    note(g, 20, 48.5, "1: +3,3 V  (pot üst ucu)\n2: orta uç  (0 ... 3,3 V)\n3: GND     (pot alt ucu)")
+    note(g, 70, 33, "R64 + C74: gürültü süzgeci")
+
+    # ---- start / direction
+    head(g, 20, 64, "B · Çalıştır / durdur ve yön girişleri")
+    j8 = P("J8", 36, 80, mirror="y", refat=(0, -5, "c"), valat=(0, 7.6, "c"))
+    W(j8["1"], (48, 78)); g.pwr("+3V3", (48, 78), 4)
+    W(j8["4"], (46, 84)); g.gnd((46, 84), 4)
+    r65 = P("R65", 68, 73, lab="l"); g.pwr("+3V3", r65.a, 1)
+    r66 = P("R66", 80, 80, 90)
+    W(j8["2"], r66.a); W(r65.b, (68, 80))
+    sw = P("SW1", 58, 88, 270, refat=(3.4, -1, "l"), valat=(3.4, 1, "l"))
+    W((58, 80), sw["1"]); g.gnd(sw["2"], 1)
+    c75 = P("C75", 92, 85)
+    W(r66.b, (104, 80)); W((92, 80), c75.a); g.gnd(c75.b)
+    g.glabel("START", (104, 80), 0, "output")
+    r67 = P("R67", 68, 99, lab="l"); g.pwr("+3V3", r67.a, 1)
+    r68 = P("R68", 80, 106, 90)
+    W(j8["3"], (52, 82), (52, 106), r68.a); W(r67.b, (68, 106))
+    c76 = P("C76", 92, 111)
+    W(r68.b, (104, 106)); W((92, 106), c76.a); g.gnd(c76.b)
+    g.glabel("DIR", (104, 106), 0, "output")
+    note(g, 14, 90, "1: +3,3 V\n2: START (GND'ye\n    bağlanınca aktif)\n3: YÖN\n4: GND")
+    note(g, 100, 86, "Girişler 10k ile +3,3 V'a çekilidir;\nanahtar / kuru kontak GND'ye\nbağlayınca aktif olur.\nSW1: kart üstündeki START butonu.")
+
+    # ---- heatsink temperature
+    head(g, 140, 22, "C · Sıcaklık ölçümü (NTC)")
+    th = P("TH1", 156, 39); g.pwr("+3V3", th.a, 1)
+    r63 = P("R63", 156, 53)
+    W(th.b, r63.a); g.gnd(r63.b)
+    c73 = P("C73", 168, 53)
+    W((156, 46), (168, 46), c73.a); g.gnd(c73.b)
+    W((168, 46), (182, 46)); g.glabel("NTC_ADC", (182, 46), 0, "output")
+    note(g, 140, 62, "NTC, kart üzerinde MOSFET'lerin yanındadır. Isındıkça direnci düşer,\nNTC_ADC gerilimi yükselir:\n25 °C -> 1,06 V      80 °C -> ~2,4 V\nYazılım aşırı sıcaklıkta motoru durdurur.")
+    return g
+
+
+# ====================================================================== root page: block diagram
+def sheet_symbol(root, pg, x, y, w, h, lines):
+    root.items.append(S("sheet", S("at", mm(x), mm(y)), S("size", mm(w), mm(h)), S("fields_autoplaced"),
+                        stroke(0.3, "solid", BLUE), S("fill", S("color", *PAPER)), S("uuid", pg.uuid),
+                        S("property", "Sheetname", pg.name, S("at", mm(x), mm(y - 0.6), 0),
+                          font(1.9, bold=True, justify=["left", "bottom"])),
+                        S("property", "Sheetfile", pg.fname, S("at", mm(x), mm(y + h + 0.5), 0),
+                          font(1.0, justify=["left", "top"])),
+                        S("instances", S("project", D.PROJECT, S("path", "/" + ROOT_UUID, S("page", str(pg.number)))))))
+    root.text(x + 1.5, y + 1.5, f"Sayfa {pg.number}", size=1.5, bold=True, color=BLUE)
+    root.text(x + 1.5, y + 4.6, lines, size=1.3, color=GREY)
+
+
+def page_root(root, pages):
+    guc, mcu, fu, fv, fw, kum = pages
+    root.text(10, 9.5, "500 W SENSÖRSÜZ BLDC MOTOR SÜRÜCÜ  ·  GENEL BAKIŞ", size=2.6, bold=True, color=BLUE)
+    sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş, sigorta, TVS\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
+    sheet_symbol(root, kum, 22, 88, 44, 32, "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı")
+    sheet_symbol(root, mcu, 92, 30, 44, 96, "STM32G431RBT6\n\nPWM üretir,\nakımları ve gerilimleri ölçer,\nkumandayı okur\n\nKristal, reset\nJ6: programlama (SWD)\nJ5: seri port (UART)\nDURUM / HATA LED'leri")
+    ys = {"U": 28, "V": 65, "W": 102}
+    for pg, ph, j in ((fu, "U", 2), (fv, "V", 3), (fw, "W", 4)):
+        y = ys[ph]
+        sheet_symbol(root, pg, 166, y, 40, 26, f"LM5109B kapı sürücü\n2 x MOSFET (yarım köprü)\nşönt: faz akımı ölçümü\nBEMF bölücü\nJ{j}: motor {ph} ucu")
+        root.arrow((136, y + 6), (166, y + 6), color=BLUE)
+        root.text(138, y + 2.6, f"PWM_{ph}H, PWM_{ph}L, BEMF_DIV", size=1.15, color=BLUE)
+        root.arrow((166, y + 17), (136, y + 17), color=BLUE)
+        root.text(138, y + 11.8, f"akım: OP{ph}_P, OP{ph}_N, OP{ph}_OUT\nfaz gerilimi: BEMF_{ph}", size=1.15, color=BLUE)
+        root.arrow((216, y + 8), (206, y + 8), color=RED)
+    # power
+    root.arrow((10.5, 50), (22, 50), color=RED)
+    root.text(10.6, 47.2, "40 V DC", size=1.2, color=RED)
+    root.line((44, 34), (44, 20), (216, 20), (216, 110), width=0.4, color=RED)
+    root.text(64, 16.4, "VBUS (+40 V bara)  ve  +12 V (kapı sürücü beslemesi)", size=1.3, color=RED)
+    root.arrow((66, 44), (92, 44), color=RED)
+    root.text(68, 40.8, "+3V3 (işlemci beslemesi)", size=1.15, color=RED)
+    root.arrow((66, 56), (92, 56), color=BLUE)
+    root.text(68, 52.8, "BUS_SENSE (bara gerilimi)", size=1.15, color=BLUE)
+    root.arrow((66, 104), (92, 104), color=BLUE)
+    root.text(68, 98.4, "POT_ADC, START, DIR,\nNTC_ADC", size=1.15, color=BLUE)
+    root.text(10, 131, "Bu şema nasıl okunur?", size=1.8, bold=True, color=BLUE)
+    root.text(10, 135,
+              "• Bu sayfa kartın blok şemasıdır; her kutu bir şema sayfasıdır (KiCad'de kutuya çift tıklayınca o sayfa açılır).\n"
+              "• Sayfaların içinde parçalar gerçek tellerle bağlıdır. Bir sayfadan diğerine geçen sinyaller bayrak biçimli\n"
+              "   etiketlerle gösterilir (ör. PWM_UH): aynı adı taşıyan etiketler birbirine bağlıdır.\n"
+              "   Etiketin yanındaki (s. 4) gibi yazı, sinyalin devam ettiği sayfanın numarasıdır.\n"
+              "• Besleme simgeleri (VBUS, +12V, +3V3, +3.3VA, GND) bütün sayfalarda ortaktır.\n"
+              "• Faz U, Faz V ve Faz W sayfaları aynı devrenin üç kopyasıdır; birini anlamak yeterlidir.\n"
+              "• Mavi oklar sinyal, kırmızı oklar güç akışını gösterir.", size=1.4, color=GREY)
+
+
+BUILDERS = [page_power, page_mcu, lambda: page_phase(0), lambda: page_phase(1), lambda: page_phase(2), page_control]
+
+
+def build():
+    """Draw every page; returns {page key: wire segments}."""
+    root = Page("root", "Genel bakış", D.PROJECT + ".kicad_sch", D.TITLE, "Genel bakış: sayfalar ve aralarındaki sinyaller")
+    page_root(root, [b() for b in BUILDERS])
+    return {pg.key: pg.finish() for pg in PAGES}
+
+
+def kicad_netlist():
+    """(ref, pin) -> net name as KiCad itself computes it from the written schematic"""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "sch.net")
+        subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", out, OUT], check=True, stdout=subprocess.DEVNULL)
+        root = parse(open(out).read())
+    got = {}
+    for net in find(first(root, "nets"), "net"):
+        name = first(net, "name")[1]
+        for nd in find(net, "node"):
+            got[(first(nd, "ref")[1], first(nd, "pin")[1])] = name
+    return got
+
+
+def net_names():
+    """design net -> the name KiCad gives it; stops if the schematic does not match design.py pin for pin"""
+    got = kicad_netlist()
+    names, errs = {}, []
+    for p in D.PARTS:
+        for num, net in resolve_pins(p, symbol_pins(load_symbol(p["sym"]))).items():
+            k = got.get((p["ref"], num))
+            if k is None:
+                errs.append(f"{p['ref']}.{num} ({net}) is not connected in the KiCad netlist")
+            elif names.setdefault(net, k) != k:
+                errs.append(f"{p['ref']}.{num}: {net} is split ({names[net]} / {k})")
+    back = collections.defaultdict(set)
+    for net, k in names.items():
+        back[k].add(net)
+    errs += [f"KiCad net {k} joins {sorted(v)}" for k, v in back.items() if len(v) > 1]
+    extra = [k for k in got if not k[0].startswith("#") and (k[0] not in BYREF)]
+    errs += [f"unexpected pin {k}" for k in extra]
+    if errs:
+        raise SystemExit("schematic does not match design.py:\n  " + "\n  ".join(errs))
+    return names
+
+
+def symbol_path(ref):
+    """path that links a footprint to its schematic symbol"""
+    if not WHERE:
+        build()
+    return "/" + WHERE[ref].uuid + "/" + uid("sym", ref)
+
+
+def sheets():
+    """[uuid, name] of every sheet, for the project file"""
+    if not PAGES:
+        build()
+    return [[pg.uuid, "" if pg.root else pg.name] for pg in PAGES]
 
 
 if __name__ == "__main__":
-    nm = build()
-    print("wrote", write(nm), "-", len(D.PARTS), "parts,", len(set(nm.values())), "nets")
+    segs = build()
+    errs = check(segs)
+    if errs and "--draft" not in sys.argv:
+        raise SystemExit("drawing does not match design.py:\n  " + "\n  ".join(errs))
+    for e in errs:
+        print("  !", e)
+    for pg in PAGES:
+        pg.write()
+    if "--draft" not in sys.argv:
+        names = net_names()
+        print(f"wrote {len(PAGES)} schematic pages - {len(D.PARTS)} parts, {len(names)} nets, checked against KiCad's netlist")

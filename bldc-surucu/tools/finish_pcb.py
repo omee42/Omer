@@ -7,6 +7,7 @@ import pcbnew
 from pcbnew import FromMM, ToMM, VECTOR2I
 import design as D
 import gen_pcb as G
+import gen_sch
 
 W, H = D.BOARD_W, D.BOARD_H
 FS, BS = pcbnew.F_SilkS, pcbnew.B_SilkS
@@ -117,6 +118,32 @@ def run_drc(board, report):
     return viol, unconnected, kinds
 
 
+def link_schematic(board):
+    """Give every net the name KiCad derives from the schematic and point every footprint at its symbol,
+    so that 'Update PCB from Schematic' in KiCad finds nothing to change."""
+    names = gen_sch.net_names()
+    renamed = 0
+    for net in board.GetNetInfo().NetsByNetcode().values():
+        new = names.get(net.GetNetname())
+        if new and new != net.GetNetname():
+            net.SetNetname(new)
+            renamed += 1
+    unused = {k: v for k, v in gen_sch.kicad_netlist().items() if v.startswith("unconnected-")}
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        if ref not in gen_sch.BYREF:
+            continue
+        fp.SetPath(pcbnew.KIID_PATH(gen_sch.symbol_path(ref)))
+        for pad in fp.Pads():           # unused pins carry a one-pad net of their own, as in KiCad's netlist
+            name = unused.get((ref, pad.GetNumber()))
+            if name and not pad.GetNetname():
+                net = pcbnew.NETINFO_ITEM(board, name)
+                board.Add(net)
+                pad.SetNet(net)
+    print(f"linked to the schematic: {renamed} nets renamed, {len(unused)} unused pins named")
+    return names
+
+
 def finish(src=None):
     src = src or os.path.join(G.WORK, "routed.kicad_pcb")
     board = pcbnew.LoadBoard(src)
@@ -125,8 +152,9 @@ def finish(src=None):
         B.nets[str(n[0])] = n[1]
     ground_pours(B)
     silkscreen(B, board)
+    names = link_schematic(board)
     pcbnew.SaveBoard(G.PCB, board)
-    G.write_project()
+    G.write_project(names)
     # fresh interpreter: pcbnew caches project settings, and fill + DRC must see the real net classes / rules
     return subprocess.run([sys.executable, os.path.abspath(__file__), "--check"]).returncode
 

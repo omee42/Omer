@@ -27,12 +27,30 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 | PCB | 162 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
 | Arayüz | SWD (J6), UART 3,3 V (J5), 3 durum LED'i |
 
+## Şema nasıl okunur
+
+Şema 7 sayfadır (`uretim/sema.pdf`; KiCad'de `kicad/bldc_surucu_500w.kicad_pro`):
+
+| Sayfa | İçerik |
+|---|---|
+| 1 · Genel bakış | Blok şema: hangi sayfa ne yapar, aralarında hangi sinyaller gider |
+| 2 · Güç | 40 V giriş, sigorta, TVS, bara kondansatörleri, 12 V düşürücü, 3,3 V regülatör |
+| 3 · İşlemci | STM32G431, besleme süzme, kristal, reset, SWD / UART bağlantıları, LED'ler |
+| 4, 5, 6 · Faz U, V, W | Kapı sürücü, iki MOSFET (yarım köprü), şönt + akım ölçümü, BEMF bölücü, motor klemensi. Üç sayfa aynı devredir |
+| 7 · Kumanda | Hız potu, START / YÖN girişleri, buton, NTC sıcaklık ölçümü |
+
+- Sayfaların içinde parçalar **gerçek tellerle** bağlıdır; her bölümün yanında ne işe yaradığı yazar.
+- Bir sayfadan başka sayfaya geçen sinyaller bayrak biçimli etiketle biter (ör. `PWM_UH`); aynı adlı
+  etiketler birbirine bağlıdır. Etiketin yanındaki `(s. 4)` yazısı sinyalin devam ettiği sayfa numarasıdır.
+- Besleme simgeleri (`VBUS`, `+12V`, `+3V3`, `+3.3VA`, `GND`) bütün sayfalarda ortaktır.
+- KiCad'de 1. sayfadaki bir kutuya çift tıklayınca o sayfa açılır.
+
 ## Klasörler
 
 ```
-kicad/     KiCad 7 projesi: şema (.kicad_sch), PCB (.kicad_pcb), proje/kurallar (.kicad_pro)
+kicad/     KiCad 7 projesi: şema (7 sayfa, .kicad_sch), PCB (.kicad_pcb), proje/kurallar (.kicad_pro)
 uretim/    Üretim ve dokümantasyon çıktıları
-  sema.pdf                     şema (A2)
+  sema.pdf                     şema (7 sayfa A4; sayfa sayfa PNG önizlemeleri resimler/sema-1..7.png)
   pcb_katmanlar.pdf            7 sayfa: üst bakır, iç kat 1 (GND), iç kat 2, alt bakır, montaj, serigrafiler
   bldc_surucu_500w_gerber.zip  Gerber + Excellon delik dosyaları (PCB üreticisine bu gönderilir)
   gerber/                      aynı dosyaların açık hali
@@ -139,8 +157,9 @@ girişleri ve hata LED'i için uygulama kodu ayrıca yazılacak. **Firmware bu t
 
 | Kontrol | Sonuç |
 |---|---|
-| Şemadan çıkarılan bağlantı listesi ↔ tasarım tanımı | 401 pin, 0 uyumsuzluk |
-| PCB ped ağları ↔ tasarım tanımı | 413 ped, 0 uyumsuzluk |
+| Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 83 ağ, 0 uyumsuzluk |
+| KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 401 pin, 0 uyumsuzluk |
+| PCB ped ağları ↔ KiCad'in şemadan çıkardığı bağlantı listesi (ağ adları dahil) | 419 pin / 431 ped, 0 uyumsuzluk |
 | KiCad DRC (proje kurallarıyla) | 0 ihlal, 0 bağlanmamış ped |
 | Kılıf (courtyard) çakışması | 0 |
 
@@ -155,13 +174,17 @@ Kart elle çizilmedi; `tools/design.py` içindeki tek bir tanımdan (parçalar, 
 tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + DRC → uretim/
 ```
 
+`build.sh` kartı baştan yönlendirir; yönlendirici sıraya duyarlı olduğu için yollar her çalıştırmada biraz farklı
+çizilebilir (her sonuç aynı DRC'den geçer). Yalnızca şemayı yeniden üretmek için `tools/gen_sch.py`, ardından
+çıktılar için `tools/export.sh` yeterlidir; PCB'ye dokunulmaz.
+
 | Betik | Görevi |
 |---|---|
-| `design.py` | Tek kaynak: her parçanın değeri, kılıfı, pin→ağ eşlemesi, şema ve PCB konumu |
-| `gen_sch.py` | KiCad şemasını yazar |
+| `design.py` | Tek kaynak: her parçanın değeri, kılıfı, pin→ağ eşlemesi ve PCB konumu |
+| `gen_sch.py` | KiCad şemasını çizer (sayfa düzeni buradadır) ve bağlantıları `design.py` ile, ardından KiCad'in kendi bağlantı listesiyle karşılaştırır |
 | `gen_pcb.py` | Parçaları yerleştirir, güç bakırlarını (VBUS, faz, şönt, GND düzlemi) çizer |
 | `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz) |
-| `finish_pcb.py` | GND dolguları, serigrafi, dolgu hesaplama ve DRC |
+| `finish_pcb.py` | GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
 | `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları |
 
 Gereksinim: KiCad 7 (`kicad-cli` ve `pcbnew` Python modülü), numpy, poppler-utils, zip.

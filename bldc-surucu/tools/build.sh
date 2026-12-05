@@ -3,7 +3,8 @@
 #   needs KiCad 7 (kicad-cli + the pcbnew Python module of /usr/bin/python3), numpy, poppler-utils, zip
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-export PYTHONHASHSEED=0          # same routing result on every run
+export PYTHONHASHSEED=0          # the router is order-sensitive: a rebuild can draw the tracks differently
+                                 # (every result goes through the same DRC), so keep a routed board you like
 export BLDC_WORK="${BLDC_WORK:-$HERE/../build}"
 mkdir -p "$BLDC_WORK"
 PY=/usr/bin/python3
