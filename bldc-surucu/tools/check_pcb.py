@@ -3,6 +3,7 @@
 
   * every pad carries exactly the net KiCad derives for that symbol pin from the schematic (names included)
   * every part of design.py is on the board once, with the designed footprint and value, linked to its symbol
+  * every printed legend at a terminal (+40V, GND, U/V/W, POT, START ...) stands next to the pad that carries that net
   * copper facts worth reading before ordering: narrowest track per net class, filled area of the power pours
 Usage: check_pcb.py [report file to append to]      exit code 1 on any mismatch
 """
@@ -15,6 +16,49 @@ import gen_pcb as G
 import gen_sch
 
 ToMM = pcbnew.ToMM
+
+
+# What the printed legends promise: text -> (connector / LED, net of the pad next to that text; None = only the part).
+# The installer wires the board by these legends, so each one is compared with the pad it stands beside.
+LEGENDS = {
+    "J1": {"+40V": "VIN", "GND": "GND"},
+    "J2": {"U": "PH_U", "MOTOR U": "PH_U"}, "J3": {"V": "PH_V", "MOTOR V": "PH_V"}, "J4": {"W": "PH_W", "MOTOR W": "PH_W"},
+    "J5": {"3V3": "+3V3", "+3V3": "+3V3", "TX": "UART_TX", "RX": "UART_RX", "GND": "GND"},
+    "J6": {"3V3": "+3V3", "+3V3": "+3V3", "CLK": "SWCLK", "SWCLK": "SWCLK", "GND": "GND", "DIO": "SWDIO", "SWDIO": "SWDIO",
+           "RST": "NRST", "NRST": "NRST"},
+    "J7": {"V+": "POT_REF", "POT": "POT_IN", "GND": "GND"},
+    "J8": {"GND": "GND", "STR": "START_T", "START": "START_T", "DIR": "DIR_T", "YON": "DIR_T"},
+    "D2": {"PWR": None}, "D3": {"DURUM": None}, "D4": {"HATA": None}}
+LEGEND_COUNT = {"J1": 4, "J2": 2, "J3": 2, "J4": 2, "J5": 8, "J6": 10, "J7": 6, "J8": 8, "D2": 1, "D3": 1, "D4": 1}
+
+
+def silk_labels(board, fps, errs):
+    """every legend next to a terminal names the net that terminal really carries"""
+    done = collections.Counter()
+    for d in board.GetDrawings():
+        if d.GetClass() != "PCB_TEXT" or d.GetLayer() not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            continue
+        pos, text = d.GetPosition(), d.GetText()
+        # the nearest pad among the parts of the same kind (LED legends compete with LEDs, terminal legends with terminals)
+        pads = [(ref, pad) for ref in LEGENDS if text in LEGENDS[ref] for pad in fps[ref].Pads()]
+        if not pads:
+            continue
+        dist, ref, pad = min(((ToMM((pad.GetPosition() - pos).EuclideanNorm()), ref, pad) for ref, pad in pads),
+                             key=lambda v: v[0])
+        if dist > 10.0:
+            continue
+        done[ref] += 1
+        net = LEGENDS[ref][text]
+        have = gen_sch.BYREF[ref]["pins"].get(pad.GetNumber())      # design name of that pad's net (pads = schematic, above)
+        if net is not None and have != net:
+            errs.append(f"baskı yazısı '{text}' ({ref} yanında, {board.GetLayerName(d.GetLayer())}): "
+                        f"yanındaki ped {pad.GetNumber()} '{have}' taşıyor, '{net}' olmalıydı")
+    for ref, n in LEGEND_COUNT.items():
+        if done[ref] != n:
+            errs.append(f"{ref}: {n} baskı yazısı bekleniyordu, {done[ref]} bulundu")
+    bad = [e for e in errs if "baskı yaz" in e]
+    return (f"  [{'TAMAM ' if not bad else 'HATA  '}] klemens ve konnektör baskı yazıları ({sum(done.values())} yazı, iki yüz): "
+            f"her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor" + "".join("\n      " + e for e in bad))
 
 
 def main():
@@ -53,9 +97,10 @@ def main():
     extra = [r for r in fps if r not in gen_sch.BYREF and not r.startswith("H")]
     if extra:
         errs.append(f"tasarımda olmayan parçalar: {extra}")
-    out.append("4. KART (PCB) - ŞEMA KARŞILAŞTIRMASI")
+    out.append("5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI")
     out.append(f"  [{'TAMAM ' if not errs else 'HATA  '}] {len(D.PARTS)} parça, {len(want)} bacak / {pads} ped: "
                f"kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı" + "".join("\n      " + e for e in errs))
+    out.append(silk_labels(board, fps, errs))
     # narrowest track per net class
     cls = {}
     for net in board.GetNetInfo().NetsByNetcode().values():

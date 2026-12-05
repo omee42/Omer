@@ -362,6 +362,150 @@ def blocks():
     say("      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]")
 
 
+# ---------------------------------------------------------------- 4. function <-> wiring
+# What each processor pin can do, from the pin table of the STM32G431 datasheet (DS12589 Rev 6, LQFP64 column
+# and "alternate / additional functions"), and the pin numbers of the other ICs from their datasheets.
+MCU_PIN = {   # port: (LQFP64 pin number, functions the design relies on)
+    "PA8": ("42", "TIM1_CH1"), "PC13": ("2", "TIM1_CH1N"), "PA9": ("43", "TIM1_CH2"), "PA12": ("46", "TIM1_CH2N"),
+    "PA10": ("44", "TIM1_CH3"), "PB15": ("37", "TIM1_CH3N"),
+    "PA1": ("13", "OPAMP1_VINP COMP1_INP"), "PA3": ("17", "OPAMP1_VINM"), "PA2": ("14", "OPAMP1_VOUT ADC1_IN3"),
+    "PA7": ("21", "OPAMP2_VINP COMP2_INP"), "PA5": ("19", "OPAMP2_VINM"), "PA6": ("20", "OPAMP2_VOUT ADC2_IN3"),
+    "PB0": ("24", "OPAMP3_VINP COMP4_INP"), "PB2": ("26", "OPAMP3_VINM"), "PB1": ("25", "OPAMP3_VOUT ADC1_IN12"),
+    "PA0": ("12", "ADC12_IN1"), "PA4": ("18", "ADC2_IN17"), "PC4": ("22", "ADC2_IN5"), "PB11": ("33", "ADC12_IN14"),
+    "PB12": ("34", "ADC1_IN11"), "PB14": ("36", "ADC1_IN5"), "PB5": ("58", "GPIO"), "PC10": ("52", "GPIO"),
+    "PC11": ("53", "GPIO"), "PC6": ("38", "GPIO"), "PB10": ("30", "GPIO"), "PB3": ("56", "USART2_TX"),
+    "PB4": ("57", "USART2_RX"), "PA13": ("49", "SWDIO"), "PA14": ("50", "SWCLK"), "PF0": ("5", "OSC_IN"),
+    "PG10": ("7", "NRST"), "PB8": ("61", "BOOT0")}
+IC_PINS = {   # reference prefix -> {symbol pin name: package pin number}  [datasheet]
+    "U2": ({"RTN": "1", "VIN": "2", "ULVO": "3", "RON": "4", "FB": "5", "VCC": "6", "BST": "7", "SW": "8"}, "LM5017, TI SNVS783K"),
+    "U3": ({"GND": "1", "VO": "2", "VI": "3"}, "LDL1117 SOT223, ST DS12022 (soğutma pedi = çıkış)"),
+    "U4": ({"VDD": "1", "HI": "2", "LI": "3", "VSS": "4", "LO": "5", "HS": "6", "HO": "7", "HB": "8"}, "LM5109B, TI SNVS477C"),
+    "Q1": ({"G": "1", "D": "2", "S": "3"}, "IPP045N10N3 G TO-220, Infineon Rev 2.9 (sırt = akaç)"),
+    "D8": ({"A": "1", "K": "2", "COM": "3"}, "BAT54S SOT-23"),
+    "D1": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"), "D5": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"),
+    "D11": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"), "D2": ({"K": "1", "A": "2"}, "LED: ped 1 = katot")}
+
+
+def function():
+    say()
+    say("4. ÇALIŞMA MANTIĞI - DEVRE UYUMU (her işlev, bağlantı listesinde izlenerek)")
+    def net(ref, pin):
+        """net on a pin given by name or number, whichever way the design lists that part"""
+        pins = BY[ref]["pins"]
+        if pin in pins:
+            return pins[pin]
+        for q in sexpr.symbol_pins(sexpr.load_symbol(BY[ref]["sym"])):
+            if pin in (q["name"], q["number"]):
+                return pins.get(q["number"], pins.get(q["name"]))
+        raise KeyError(f"{ref}.{pin}")
+    two = [p for p in D.PARTS if set(p["pins"]) == {"1", "2"} or p["sym"].startswith("Device:D")]
+
+    def link(a, b, kind=None):
+        """references of the two-pin parts that sit between nets a and b"""
+        return [p["ref"] for p in two if set(p["pins"].values()) == {a, b} and (kind is None or p["ref"].startswith(kind))]
+
+    # ---- package pin numbers of the symbols against the datasheets
+    for ref, (want, src) in IC_PINS.items():
+        pins = {q["name"]: q["number"] for q in sexpr.symbol_pins(sexpr.load_symbol(BY[ref]["sym"]))}
+        bad = {k: (pins.get(k), v) for k, v in want.items() if pins.get(k) != v}
+        check(not bad, f"{BY[ref]['value']}: bacak numaraları veri sayfasıyla aynı [{src}]" + (f" - FARK {bad}" if bad else ""))
+    u1 = {q["name"].split("-")[0]: q["number"] for q in sexpr.symbol_pins(sexpr.load_symbol(BY["U1"]["sym"]))}
+    bad = {k: (u1.get(k), v[0]) for k, v in MCU_PIN.items() if u1.get(k) != v[0]}
+    check(not bad, f"STM32G431RBT6: kullanılan {len(MCU_PIN)} bacağın LQFP64 numarası veri sayfasıyla aynı [ST DS12589 Rev 6]"
+          + (f" - FARK {bad}" if bad else ""))
+    mcu = {v: k for k, v in BY["U1"]["pins"].items() if k.startswith("P")}        # net -> port
+
+    def at(netname, func):
+        port = mcu.get(netname)
+        return bool(port) and func in MCU_PIN.get(port, ("", ""))[1].split()
+
+    # ---- power path
+    ok = (net("J1", "2") == "VIN" and net("J1", "1") == "GND" and link("VIN", "VBUS", "F") == ["F1"]
+          and net("D1", "K") == "VBUS" and net("D1", "A") == "GND"
+          and all(net(c, "1") == "VBUS" and net(c, "2") == "GND" for c in ("C1", "C2", "C3", "C4")))
+    check(ok, "güç yolu: J1(+) -> F1 sigorta -> VBUS; TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta")
+    ok = (net("U2", "VIN") == "VBUS" and link(net("U2", "SW"), "+12V", "L") == ["L1"] and link("+12V", net("U2", "FB"), "R") == ["R8"]
+          and link(net("U2", "FB"), "GND", "R") == ["R9"] and link("VBUS", net("U2", "ULVO"), "R") == ["R4"]
+          and link(net("U2", "ULVO"), "GND", "R") == ["R5"] and link("VBUS", net("U2", "RON"), "R") == ["R6"]
+          and link(net("U2", "BST"), net("U2", "SW"), "C") == ["C9"] and link(net("U2", "VCC"), "GND", "C") == ["C8"])
+    check(ok, "12 V düşürücü: VBUS -> U2 -> L1 -> +12V; geri besleme R8/R9, UVLO R4/R5, süre R6, bootstrap C9, VCC C8")
+    ok = (net("U3", "VI") == "+12V" and net("U3", "VO") == "+3V3" and net("U1", "VDD") == "+3V3"
+          and net("U1", "VDDA") == "+3.3VA" and link("+3V3", "+3.3VA") == ["FB1"])
+    check(ok, "3,3 V: +12V -> U3 -> +3V3 -> işlemci; analog besleme FB1 ferrit üzerinden")
+
+    # ---- the three phases
+    for k, ph in enumerate("UVW"):
+        u, qh, ql, sh, phn = f"U{4+k}", f"Q{2*k+1}", f"Q{2*k+2}", f"SH_{ph}", f"PH_{ph}"
+        n = k + 1
+        comp = ("COMP1_INP", "COMP2_INP", "COMP4_INP")[k]
+        ok = (at(net(u, "HI"), f"TIM1_CH{n}") and at(net(u, "LI"), f"TIM1_CH{n}N")
+              and link(net(u, "HI"), "GND", "R") and link(net(u, "LI"), "GND", "R"))
+        check(ok, f"faz {ph} PWM: TIM1_CH{n} ({mcu.get(net(u,'HI'))}) -> {u}.HI, TIM1_CH{n}N ({mcu.get(net(u,'LI'))}) -> {u}.LI; "
+                  f"girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)")
+        ok = (link(net(u, "HO"), net(qh, "G"), "R") and link(net(u, "LO"), net(ql, "G"), "R")
+              and net(qh, "D") == "VBUS" and net(qh, "S") == phn == net(ql, "D") == net(u, "HS") and net(ql, "S") == sh
+              and link(net(qh, "G"), phn, "R") and link(net(ql, "G"), sh, "R") and link(sh, "GND", "R") == [f"R{37+10*k}"]
+              and net(f"J{2+k}", "1") == phn == net(f"J{2+k}", "2"))
+        check(ok, f"faz {ph} köprü: {u}.HO -> kapı direnci -> {qh} (VBUS -> faz), {u}.LO -> kapı direnci -> {ql} (faz -> şönt -> GND); "
+                  f"HS = faz düğümü; motor klemensi J{2+k} = faz")
+        d = link(net(u, "HB"), f"BSTD_{ph}", "D")
+        ok = (len(d) == 1 and net(d[0], "K") == net(u, "HB") and link("+12V", f"BSTD_{ph}", "R")
+              and link(net(u, "HB"), phn, "C") and net(u, "VDD") == "+12V" and net(u, "VSS") == "GND")
+        check(ok, f"faz {ph} bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında")
+        ok = (link(sh, f"IS{ph}_P") and link("GND", f"IS{ph}_N") and link(f"IS{ph}_P", f"OP{ph}_P", "R")
+              and link(f"IS{ph}_N", f"OP{ph}_N", "R") and link("+3.3VA", f"OP{ph}_P", "R")
+              and link(f"OP{ph}_OUT", f"OP{ph}_N", "R")
+              and at(f"OP{ph}_P", f"OPAMP{n}_VINP") and at(f"OP{ph}_N", f"OPAMP{n}_VINM")
+              and at(f"OP{ph}_OUT", f"OPAMP{n}_VOUT") and at(f"OP{ph}_P", comp))
+        check(ok, f"faz {ph} akım: şöntün iki ucundan Kelvin uçları -> OPAMP{n} (+ girişi şönt tarafı: alt koldan GND'ye akan akım "
+                  f"çıkışı YÜKSELTİR); aynı bacak {comp} (donanımsal aşırı akım)")
+        adc = MCU_PIN[mcu[f"BEMF_{ph}"]][1]
+        ok = (link(phn, f"BEMF_{ph}", "R") and link(f"BEMF_{ph}", "BEMF_DIV", "R") and adc.startswith("ADC")
+              and net(f"D{8+k}", "COM") == f"BEMF_{ph}" and net(f"D{8+k}", "A") == "GND" and net(f"D{8+k}", "K") == "+3V3")
+        check(ok, f"faz {ph} BEMF: faz -> 39k -> {mcu[f'BEMF_{ph}']} ({adc}) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında")
+    # the driver inputs must read the 3.3 V logic safely, and PC13 (fed through the backup-domain switch) may source 3 mA at most
+    pd = [q for q in two if set(q["pins"].values()) == {net("U4", "LI"), "GND"} and q["ref"].startswith("R")]
+    i_pc13 = 3.3 / (1 / (1 / val(pd[0]["ref"]) + 1 / 100e3)) * 1e3
+    alone = sum(list(q["pins"].values()).count(net("U4", "LI")) for q in D.PARTS) == 3
+    check(mcu.get(net("U4", "LI")) == "PC13" and alone and i_pc13 <= 3.0,
+          f"PC13 (TIM1_CH1N) yalnızca sürücü girişini ve {pd[0]['ref']} direncini sürüyor: {i_pc13:.2f} mA",
+          "PC13-15 en çok 3 mA verir [ST DS12589 not 2]")
+    check(2.2 <= 3.3 * 0.97 - 0.4, "LM5109B giriş eşiği en çok 2,2 V; işlemci çıkışı en az 2,8 V -> 3,3 V mantıkla doğrudan sürülür",
+          "VIH <= VOH [TI SNVS477C, ST DS12589]")
+    opouts = [MCU_PIN[mcu[f"OP{ph}_OUT"]][1].split()[1] for ph in "UVW"]
+    check(len(set(opouts)) == 3, f"akım ölçümleri ADC'ye ulaşıyor: {', '.join(opouts)} (op-amp çıkış bacakları)")
+
+    # ---- measurements and user inputs
+    ok = (link("VBUS", "BUS_SENSE", "R") == ["R1"] and link("BUS_SENSE", "GND", "R") == ["R2"] and at("BUS_SENSE", "ADC12_IN1"))
+    check(ok, "bara gerilimi: VBUS -> R1 / R2 bölücü -> PA0 (ADC12_IN1)")
+    ok = (net("TH1", "1") == "+3V3" and link("NTC_ADC", "GND", "R") == ["R63"] and at("NTC_ADC", "ADC1_IN5"))
+    check(ok, "sıcaklık: +3V3 -> NTC -> PB14 (ADC1_IN5) -> R63 -> GND (ısındıkça gerilim yükselir)")
+    ok = (net("D13", "A") == "+3V3" and link(net("D13", "K"), net("J7", "1"), "R") == ["R69"] and net("J7", "3") == "GND"
+          and link(net("J7", "2"), "POT_ADC", "R") == ["R64"] and at("POT_ADC", "ADC1_IN11")
+          and net("D14", "COM") == "POT_ADC" and net("D14", "A") == "GND" and net("D14", "K") == "+3V3")
+    check(ok, "hız potu: +3V3 -> D13 -> R69 -> J7-1 (pot üst ucu); J7-2 (orta uç) -> R64 -> PB12 (ADC1_IN11), D14 kıskacı; J7-3 GND")
+    for i, (sig, port) in enumerate((("START", "PC10"), ("DIR", "PC11"))):
+        d, pin = f"D{11+i}", str(2 + i)
+        ok = (net("J8", pin) == net(d, "K") and net(d, "A") == f"{sig}_IN" and link("+3V3", f"{sig}_IN", "R")
+              and link(f"{sig}_IN", sig, "R") and link(sig, "GND", "C") and mcu.get(sig) == port
+              and link(net("J8", pin), "GND", "C"))
+        check(ok, f"{sig}: J8-{pin} -> diyot (katot klemenste) -> +3V3'e çekili düğüm -> seri direnç -> {port}; "
+                  f"kontak GND'ye çekince giriş 0 olur (aktif)")
+    check(net("J8", "1") == "GND" == net("J8", "4") and net("SW1", "1") == "START_IN" and net("SW1", "2") == "GND",
+          "J8-1 ve J8-4 GND; kart üstü buton START girişini GND'ye çeker (klemensteki kontakla aynı işlev)")
+    ok = (net("D2", "K") == "GND" and link("+3V3", net("D2", "A"), "R") and all(
+        net(d, "K") == "GND" and link(sig, net(d, "A"), "R") and mcu.get(sig) == port
+        for d, sig, port in (("D3", "LED_STAT", "PC6"), ("D4", "LED_FLT", "PB10"))))
+    check(ok, "LED'ler: yeşil +3V3'ten sürekli; mavi PC6, kırmızı PB10 çıkışı YÜKSEK olunca yanar (katotlar GND'de)")
+    ok = (at("UART_TX", "USART2_TX") and at("UART_RX", "USART2_RX") and at("SWDIO", "SWDIO") and at("SWCLK", "SWCLK")
+          and net("J5", "2") == "UART_TX" and net("J6", "2") == "SWCLK" and net("J6", "4") == "SWDIO" and net("J6", "5") == "NRST"
+          and link("BOOT0", "GND", "R") and link("NRST", "GND", "C") and at("OSC_IN", "OSC_IN"))
+    check(ok, "programlama / haberleşme: J6 SWD (SWCLK, SWDIO, NRST), J5 USART2 (PB3 TX, PB4 RX); BOOT0 GND'ye çekili; 8 MHz kristal")
+    say("  [BİLGİ ] PB4 (UART RX): PA10 yüksekken işlemcinin içindeki 5,1 k 'dead battery' direnci PB4'ü GND'ye çeker "
+        "[ST DS12589 not 6] -> yazılım açılışta UCPD1_DBDIS bitini kurmalı ve PB4'te iç yukarı çekmeyi açmalı")
+    check(mcu.get("BEMF_DIV") == "PB5", "BEMF bölücülerinin alt ucu PB5'te: çıkış 0 iken bölücü devrede, giriş (yüksek empedans) iken devre dışı")
+
+
 def main():
     say(f"TASARIM DENETİM RAPORU - {D.TITLE}  (Rev {D.REV}, {D.DATE})")
     say("Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.")
@@ -369,6 +513,7 @@ def main():
     erc()
     stress()
     blocks()
+    function()
     say()
     say(f"SONUÇ: {len(fails)} hata, {len(warns)} uyarı")
     for w in warns:

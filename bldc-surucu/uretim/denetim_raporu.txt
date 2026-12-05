@@ -88,11 +88,55 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
       canlı kaynağa takılınca kondansatör dolma darbesi ~154 A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,
       SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]
 
+4. ÇALIŞMA MANTIĞI - DEVRE UYUMU (her işlev, bağlantı listesinde izlenerek)
+  [TAMAM ] LM5017MR: bacak numaraları veri sayfasıyla aynı [LM5017, TI SNVS783K]
+  [TAMAM ] LDL1117S33R: bacak numaraları veri sayfasıyla aynı [LDL1117 SOT223, ST DS12022 (soğutma pedi = çıkış)]
+  [TAMAM ] LM5109BMA: bacak numaraları veri sayfasıyla aynı [LM5109B, TI SNVS477C]
+  [TAMAM ] IPP045N10N3G: bacak numaraları veri sayfasıyla aynı [IPP045N10N3 G TO-220, Infineon Rev 2.9 (sırt = akaç)]
+  [TAMAM ] BAT54S: bacak numaraları veri sayfasıyla aynı [BAT54S SOT-23]
+  [TAMAM ] SMCJ48A: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
+  [TAMAM ] ES1D: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
+  [TAMAM ] BAT46W: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
+  [TAMAM ] YEŞİL: bacak numaraları veri sayfasıyla aynı [LED: ped 1 = katot]
+  [TAMAM ] STM32G431RBT6: kullanılan 33 bacağın LQFP64 numarası veri sayfasıyla aynı [ST DS12589 Rev 6]
+  [TAMAM ] güç yolu: J1(+) -> F1 sigorta -> VBUS; TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta
+  [TAMAM ] 12 V düşürücü: VBUS -> U2 -> L1 -> +12V; geri besleme R8/R9, UVLO R4/R5, süre R6, bootstrap C9, VCC C8
+  [TAMAM ] 3,3 V: +12V -> U3 -> +3V3 -> işlemci; analog besleme FB1 ferrit üzerinden
+  [TAMAM ] faz U PWM: TIM1_CH1 (PA8) -> U4.HI, TIM1_CH1N (PC13) -> U4.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
+  [TAMAM ] faz U köprü: U4.HO -> kapı direnci -> Q1 (VBUS -> faz), U4.LO -> kapı direnci -> Q2 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J2 = faz
+  [TAMAM ] faz U bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
+  [TAMAM ] faz U akım: şöntün iki ucundan Kelvin uçları -> OPAMP1 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP1_INP (donanımsal aşırı akım)
+  [TAMAM ] faz U BEMF: faz -> 39k -> PA4 (ADC2_IN17) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
+  [TAMAM ] faz V PWM: TIM1_CH2 (PA9) -> U5.HI, TIM1_CH2N (PA12) -> U5.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
+  [TAMAM ] faz V köprü: U5.HO -> kapı direnci -> Q3 (VBUS -> faz), U5.LO -> kapı direnci -> Q4 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J3 = faz
+  [TAMAM ] faz V bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
+  [TAMAM ] faz V akım: şöntün iki ucundan Kelvin uçları -> OPAMP2 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP2_INP (donanımsal aşırı akım)
+  [TAMAM ] faz V BEMF: faz -> 39k -> PC4 (ADC2_IN5) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
+  [TAMAM ] faz W PWM: TIM1_CH3 (PA10) -> U6.HI, TIM1_CH3N (PB15) -> U6.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
+  [TAMAM ] faz W köprü: U6.HO -> kapı direnci -> Q5 (VBUS -> faz), U6.LO -> kapı direnci -> Q6 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J4 = faz
+  [TAMAM ] faz W bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
+  [TAMAM ] faz W akım: şöntün iki ucundan Kelvin uçları -> OPAMP3 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP4_INP (donanımsal aşırı akım)
+  [TAMAM ] faz W BEMF: faz -> 39k -> PB11 (ADC12_IN14) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
+  [TAMAM ] PC13 (TIM1_CH1N) yalnızca sürücü girişini ve R36 direncini sürüyor: 0.36 mA   (sınır: PC13-15 en çok 3 mA verir [ST DS12589 not 2])
+  [TAMAM ] LM5109B giriş eşiği en çok 2,2 V; işlemci çıkışı en az 2,8 V -> 3,3 V mantıkla doğrudan sürülür   (sınır: VIH <= VOH [TI SNVS477C, ST DS12589])
+  [TAMAM ] akım ölçümleri ADC'ye ulaşıyor: ADC1_IN3, ADC2_IN3, ADC1_IN12 (op-amp çıkış bacakları)
+  [TAMAM ] bara gerilimi: VBUS -> R1 / R2 bölücü -> PA0 (ADC12_IN1)
+  [TAMAM ] sıcaklık: +3V3 -> NTC -> PB14 (ADC1_IN5) -> R63 -> GND (ısındıkça gerilim yükselir)
+  [TAMAM ] hız potu: +3V3 -> D13 -> R69 -> J7-1 (pot üst ucu); J7-2 (orta uç) -> R64 -> PB12 (ADC1_IN11), D14 kıskacı; J7-3 GND
+  [TAMAM ] START: J8-2 -> diyot (katot klemenste) -> +3V3'e çekili düğüm -> seri direnç -> PC10; kontak GND'ye çekince giriş 0 olur (aktif)
+  [TAMAM ] DIR: J8-3 -> diyot (katot klemenste) -> +3V3'e çekili düğüm -> seri direnç -> PC11; kontak GND'ye çekince giriş 0 olur (aktif)
+  [TAMAM ] J8-1 ve J8-4 GND; kart üstü buton START girişini GND'ye çeker (klemensteki kontakla aynı işlev)
+  [TAMAM ] LED'ler: yeşil +3V3'ten sürekli; mavi PC6, kırmızı PB10 çıkışı YÜKSEK olunca yanar (katotlar GND'de)
+  [TAMAM ] programlama / haberleşme: J6 SWD (SWCLK, SWDIO, NRST), J5 USART2 (PB3 TX, PB4 RX); BOOT0 GND'ye çekili; 8 MHz kristal
+  [BİLGİ ] PB4 (UART RX): PA10 yüksekken işlemcinin içindeki 5,1 k 'dead battery' direnci PB4'ü GND'ye çeker [ST DS12589 not 6] -> yazılım açılışta UCPD1_DBDIS bitini kurmalı ve PB4'te iç yukarı çekmeyi açmalı
+  [TAMAM ] BEMF bölücülerinin alt ucu PB5'te: çıkış 0 iken bölücü devrede, giriş (yüksek empedans) iken devre dışı
+
 SONUÇ: 0 hata, 1 uyarı
   uyarı: besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün
 
-4. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
+5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
   [TAMAM ] 163 parça, 434 bacak / 446 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+  [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
       ağ sınıfı Default: 1088 yol parçası, en dar 0.25 mm (GND)
       ağ sınıfı Power: 87 yol parçası, en dar 0.50 mm (VBUS)
       ağ sınıfı Supply: 421 yol parçası, en dar 0.25 mm (+3V3)

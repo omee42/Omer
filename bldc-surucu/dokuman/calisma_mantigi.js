@@ -1,0 +1,287 @@
+// Builds calisma_mantigi.docx (operating principle of the board, Rev B).
+// The figures quoted here come from uretim/denetim_raporu.txt - update both when the design changes.
+// usage: node blok_semasi.js && node calisma_mantigi.js
+const fs = require('fs');
+const path = require('path');
+const {
+  Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, Footer, PageNumber, AlignmentType,
+  HeadingLevel, LevelFormat, WidthType, ShadingType, BorderStyle, VerticalAlign,
+} = require('docx');
+
+const FONT = 'Arial';
+const WIDTH = 9638;                       // A4, 2 cm margins
+const LINE = { style: BorderStyle.SINGLE, size: 4, color: 'A6A6A6' };
+const BORDERS = { top: LINE, bottom: LINE, left: LINE, right: LINE };
+
+// "**bold**" marks inside a string become bold runs
+function runs(text, opt = {}) {
+  return text.split('**').map((t, i) => new TextRun({ text: t, bold: i % 2 === 1 || opt.bold, font: FONT, size: opt.size || 22, color: opt.color }));
+}
+const P = (text, opt = {}) => new Paragraph({ children: runs(text, opt), spacing: { after: opt.after ?? 120, line: 288 }, alignment: opt.align });
+const H1 = (text, pageBreakBefore = false) => new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore, children: [new TextRun({ text, font: FONT })] });
+const H2 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text, font: FONT })] });
+const B = (text) => new Paragraph({ children: runs(text), numbering: { reference: 'madde', level: 0 }, spacing: { after: 60, line: 276 } });
+let numRef = 0;
+const numbered = (items) => { numRef += 1; return items.map(t => new Paragraph({ children: runs(t), numbering: { reference: 'sira' + numRef, level: 0 }, spacing: { after: 60, line: 276 } })); };
+
+function cell(text, w, opt = {}) {
+  return new TableCell({
+    width: { size: w, type: WidthType.DXA }, borders: BORDERS, verticalAlign: VerticalAlign.CENTER,
+    shading: opt.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: opt.fill } : undefined,
+    margins: { top: 60, bottom: 60, left: 100, right: 100 },
+    children: String(text).split('\n').map(t => new Paragraph({ children: runs(t, { size: 20, bold: opt.bold }), spacing: { after: 0, line: 264 } })),
+  });
+}
+function table(widths, head, rows) {
+  const total = widths.reduce((a, b) => a + b, 0);
+  if (total !== WIDTH) throw new Error(`column widths ${total} != ${WIDTH}`);
+  return new Table({
+    width: { size: WIDTH, type: WidthType.DXA }, columnWidths: widths,
+    rows: [new TableRow({ tableHeader: true, cantSplit: true, children: head.map((h, i) => cell(h, widths[i], { fill: 'D9E2F3', bold: true })) }),
+      ...rows.map(r => new TableRow({ cantSplit: true, children: r.map((t, i) => cell(t, widths[i])) }))],
+  });
+}
+function note(text, fill = 'FFF2CC') {
+  return new Table({
+    width: { size: WIDTH, type: WidthType.DXA }, columnWidths: [WIDTH],
+    rows: [new TableRow({ children: [new TableCell({
+      width: { size: WIDTH, type: WidthType.DXA }, borders: BORDERS, shading: { type: ShadingType.CLEAR, color: 'auto', fill },
+      margins: { top: 120, bottom: 120, left: 160, right: 160 },
+      children: text.split('\n').map(t => new Paragraph({ children: runs(t, { size: 21 }), spacing: { after: 40, line: 276 } })),
+    })] })],
+  });
+}
+const gap = () => new Paragraph({ children: [], spacing: { after: 80 } });
+
+const body = [
+  new Paragraph({ children: [new TextRun({ text: 'BLDC Motor Sürücü Kartı', font: FONT, size: 44, bold: true })], spacing: { after: 60 } }),
+  new Paragraph({ children: [new TextRun({ text: 'Çalışma Mantığı', font: FONT, size: 36, bold: true, color: '2F5496' })], spacing: { after: 100 } }),
+  new Paragraph({
+    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev B  ·  5 Aralık 2026', font: FONT, size: 22, color: '595959' })],
+    border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '2F5496', space: 6 } }, spacing: { after: 200 },
+  }),
+  note('**Bu belgenin durumu.** Belge, kartın hangi mantıkla çalışacak şekilde tasarlandığını anlatır. Kart henüz üretilip denenmemiştir ve işlemci yazılımı henüz yazılmamıştır.\n'
+    + '“Yazılım … yapar” diye anlatılan her iş, donanımın buna göre kurulduğu ve yazılımın yapması gereken iştir. Verilen gerilim, akım ve sıcaklık değerleri hesap sonucudur; ilk prototipte ölçülerek doğrulanmalıdır.'),
+  gap(),
+
+  H1('1. Kart ne yapar'),
+  P('Kart, 40 V DC beslemeyi alır ve altı MOSFET’ten oluşan üç fazlı bir köprüyle motorun üç sargısına sırayla uygular. Fırçasız motorda fırça ve kolektörün yaptığı “sargı değiştirme” işini bu köprü elektronik olarak yapar.'),
+  P('Motorda konum sensörü yoktur. Kart, rotorun nerede olduğunu o anda akım verilmeyen sargıda oluşan gerilimden (zıt EMK, kısaca **BEMF**) anlar ve bir sonraki sargıya ne zaman geçeceğine buna göre karar verir.'),
+  P('Devir, sargılara uygulanan gerilimin 20 kHz’lik darbe genişliği (**PWM**) değiştirilerek ayarlanır. İstenen devir bir potansiyometreden okunur; çalıştırma ve yön seçimi iki kuru kontakla yapılır.'),
+  new Paragraph({
+    alignment: AlignmentType.CENTER, spacing: { before: 120, after: 60 },
+    children: [new ImageRun({ type: 'png', data: fs.readFileSync(path.join(__dirname, 'blok_semasi.png')), transformation: { width: 640, height: 341 },
+      altText: { title: 'Blok şeması', description: 'Kartın blok şeması: güç yolu, beslemeler, işlemci ve kullanıcı bağlantıları', name: 'blok' } })],
+  }),
+  P('Şekil 1 – Kartın blokları ve aralarındaki işaretler', { align: AlignmentType.CENTER, size: 19, color: '595959', after: 200 }),
+
+  H1('2. Bloklar ve görevleri'),
+  table([2000, 2838, 4800], ['Blok', 'Parçalar', 'Görevi'], [
+    ['Giriş ve bara', 'J1, F1 (20 A), D1 (TVS SMCJ48A), C1–C4 (4 × 1000 µF / 63 V)', 'Beslemeyi alır, kısa devrede sigortayla keser, gerilim darbelerini sınırlar, köprünün çektiği darbeli akımı kondansatörlerden karşılar.'],
+    ['12 V düşürücü', 'U2 (LM5017), L1 (220 µH)', '40 V’tan kapı sürücüler için 12,1 V üretir. Bara 20,1 V’u geçince çalışır, 18,1 V’un altında durur.'],
+    ['3,3 V regülatör', 'U3 (LDL1117S33), FB1', '12 V’tan işlemci için 3,3 V üretir. Analog ölçüm beslemesi ferrit (FB1) üzerinden ayrılır.'],
+    ['İşlemci', 'U1 (STM32G431RBT6), 8 MHz kristal', 'PWM üretir, akım ve gerilimleri ölçer, komütasyon anını bulur, korumaları işletir.'],
+    ['Kapı sürücüler', 'U4, U5, U6 (LM5109B)', 'İşlemcinin 3,3 V’luk PWM işaretini MOSFET kapısını sürecek 12 V’luk, 1 A’lik darbeye çevirir. Üst MOSFET’i bootstrap kondansatörüyle sürer.'],
+    ['Güç köprüsü', 'Q1–Q6 (IPP045N10N3 G, 100 V, 4,5 mΩ)', 'Her faz için bir üst, bir alt MOSFET. Faz ucunu +40 V’a ya da GND’ye bağlar.'],
+    ['Akım ölçümü', 'R37, R47, R57 (2 mΩ şönt), işlemcinin dahili op-amp’ları', 'Her fazın alt kolundan geçen akımı ölçer; aşırı akımda PWM’i donanımsal olarak kestirir.'],
+    ['Faz gerilimi (BEMF)', 'Faz başına 39 kΩ / 2,2 kΩ bölücü, BAT54S kıskaç', 'Faz gerilimini işlemcinin ölçebileceği düzeye indirir; sensörsüz konum algılamada kullanılır.'],
+    ['Kumanda girişleri', 'J7 (pot), J8 (START, YÖN), SW1', 'Hız ayarı, çalıştırma ve yön. Girişler yanlış bağlantıya (+30 V) dayanacak şekilde korunmuştur.'],
+    ['Gösterge ve servis', 'D2–D4 (LED), J5 (UART), J6 (SWD)', 'Güç / durum / arıza göstergesi, izleme ve programlama bağlantıları.'],
+  ]),
+  gap(),
+
+  H1('3. Enerji yolu ve beslemeler'),
+  P('Besleme J1 klemensinden girer, F1 sigortasından geçer ve **VBUS** barasına ulaşır. Baradaki dört kondansatör, köprünün 20 kHz’te çektiği darbeli akımı karşılar; besleme kablosu yalnızca ortalama akımı taşır (500 W mil gücünde 40 V’ta yaklaşık 14,7 A).'),
+  P('TVS diyodu (D1) 48 V’a kadar hiçbir şey yapmaz, 53,3–58,9 V arasında iletime geçer ve kısa süreli gerilim darbelerini en çok 77,4 V’ta tutar. Bu yüzden karttaki bütün güç parçaları 100 V’luktur. TVS sürekli bir aşırı gerilimi karşılayamaz; yalnızca darbeler içindir.'),
+  P('12 V düşürücü baradan beslenir ve kapı sürücüleri besler. 3,3 V regülatör 12 V’tan beslenir. Sıra şöyledir: bara yükselir → 20,1 V’ta 12 V oluşur → 3,3 V oluşur → işlemci çalışmaya başlar.'),
+  note('**Enerji verilirken ve reset sırasında köprü kapalıdır.** İşlemci çalışmaya başlayana kadar PWM bacakları boştadır. Altı sürücü girişinin her biri 10 kΩ ile GND’ye çekili olduğundan sürücüler “kapalı” komutu görür; ayrıca her MOSFET’in kapısı 10 kΩ ile kendi kaynağına bağlıdır. Yazılım komut vermeden hiçbir MOSFET iletime geçemez.', 'E2EFDA'),
+  gap(),
+
+  H1('4. Motorun döndürülmesi'),
+  H2('4.1 Yarım köprü'),
+  P('Her faz ucu iki MOSFET’in ortasına bağlıdır. Üst MOSFET iletimdeyken faz ucu +40 V’a, alt MOSFET iletimdeyken 2 mΩ’luk şönt üzerinden GND’ye bağlanır. İkisi de kapalıyken faz ucu boştadır.'),
+  P('Aynı fazın üst ve alt MOSFET’i aynı anda iletime geçerse bara kısa devre olur. LM5109B sürücüde buna karşı bir kilit yoktur; bu güvenlik yazılımdadır: işlemcinin zamanlayıcısı (TIM1) bir MOSFET’i kapatıp diğerini açmadan önce en az **500 ns ölü zaman** bırakır. 10 Ω kapı direnciyle MOSFET’in kapanması yaklaşık 300 ns sürdüğü için bu pay yeterlidir.'),
+  H2('4.2 Altı adımlı komütasyon'),
+  P('Her an iki sargıdan akım geçer, üçüncüsü boştadır. Rotor 60 elektriksel derece döndükçe bir sonraki adıma geçilir; altı adım bir elektriksel turu tamamlar.'),
+  table([1238, 2100, 2100, 2100, 2100], ['Adım', '+40 V’a bağlanan (PWM)', 'GND’ye bağlanan', 'Boşta olan (BEMF ölçülür)', 'Akım yolu'], [
+    ['1', 'U', 'V', 'W', 'U → V'], ['2', 'U', 'W', 'V', 'U → W'], ['3', 'V', 'W', 'U', 'V → W'],
+    ['4', 'V', 'U', 'W', 'V → U'], ['5', 'W', 'U', 'V', 'W → U'], ['6', 'W', 'V', 'U', 'W → V'],
+  ]),
+  gap(),
+  P('Bu belge, en yalın yöntem olan altı adımlı (trapez) sürüşü anlatır. Kartta üç fazın akımı ayrı ayrı ölçüldüğü için aynı donanım sinüs akımlı vektör kontrolüne (FOC) de uygundur; o yöntemde rotor konumu faz gerilimlerinden değil, ölçülen akımlardan hesaplanır. Hangi yöntemin kullanılacağı yazılım aşamasında seçilir; kartta değişiklik gerekmez.'),
+  P('**Yön:** adımlar 1 → 6 sırasıyla uygulanırsa motor bir yöne, 6 → 1 sırasıyla uygulanırsa ters yöne döner. YÖN girişi yalnızca bu sırayı seçer; yazılım yön değişikliğini motor durduktan sonra uygulamalıdır.'),
+  H2('4.3 Devir ayarı'),
+  P('“+40 V’a bağlanan” faz sürekli bağlı tutulmaz; 20 kHz’te açılıp kapatılır. Açık kalma oranı (doluluk) %50 ise motor ortalama 20 V görür. Fırçasız motorun boştaki devri uygulanan ortalama gerilimle doğru orantılıdır; dolayısıyla doluluk oranı devri belirler.'),
+  P('PWM’in kapalı kaldığı sürede aynı fazın alt MOSFET’i iletime sokulur (tamamlayıcı PWM). Böylece sargı akımı MOSFET’in gövde diyodu yerine kanalından akar (daha az ısı) ve bootstrap kondansatörü her periyotta tazelenir.'),
+  P('Yazılım pot gerilimini hedef doluluk oranına çevirir ve bu hedefe bir rampa ile yaklaşır. Rampa, kalkışta akımın ve ani yavaşlamada bara geriliminin yükselmesini önler.'),
+  P('Doluluk oranı en çok **%96** olmalıdır; nedeni bir sonraki bölümde anlatılan bootstrap kondansatörüdür.'),
+
+  H1('5. Kapı sürme ve bootstrap'),
+  P('Alt MOSFET’in kaynağı (şönt üzerinden) GND’dedir; kapısını 12 V ile sürmek kolaydır. Üst MOSFET’in kaynağı ise faz ucudur ve iletimdeyken +40 V’a çıkar; kapısının bundan 10–12 V daha yukarıda olması gerekir.'),
+  P('Bu gerilim **bootstrap** devresiyle elde edilir: alt MOSFET iletimdeyken faz ucu GND’ye iner ve 1 µF’lık kondansatör 12 V’tan 4,7 Ω direnç ve ES1D diyot üzerinden dolar. Üst MOSFET açılırken sürücü bu kondansatörü “yüzen” bir kaynak olarak kullanır (üst kol sürüş gerilimi yaklaşık 10,9 V).'),
+  P('Kondansatör yalnızca alt MOSFET iletimdeyken dolduğu için iki kural vardır:'),
+  B('Kalkıştan önce yazılım üç alt MOSFET’i kısa süre iletime sokarak kondansatörleri doldurur.'),
+  B('Çalışırken doluluk oranı %96 ile sınırlanır; böylece her PWM periyodunda kondansatör tazelenir.'),
+  P('Sürücünün besleme gerilimi 6,7 V’un altına düşerse sürücü kendi çıkışlarını kapatır (düşük gerilim kilidi). 12 V kaybolursa köprü kendiliğinden kapanır.'),
+
+  H1('6. Akım ölçümü ve aşırı akım koruması'),
+  P('Her fazın alt MOSFET’i ile GND arasında 2 mΩ’luk bir şönt vardır; 15 A akımda üzerinde yalnızca 30 mV düşer. Şöntün iki ucundan ayrı ince yollarla (Kelvin bağlantı) alınan bu gerilim, işlemcinin içindeki op-amp ile 20,1 kat yükseltilir.'),
+  table([4819, 4819], ['Büyüklük', 'Değer'], [
+    ['Ölçek', '40,2 mV / A'],
+    ['Akım sıfırken op-amp çıkışı', '1,650 V (iki yönlü akım ölçülebilsin diye ortaya kaydırılmıştır)'],
+    ['Ölçüm aralığı', '± 39 A'],
+    ['Akımın artış yönü', 'Alt koldan GND’ye akan akım çıkışı yükseltir'],
+    ['Direnç toleranslarından gelen sıfır kayması', 'en çok ± 1,6 A – yazılım her çalıştırmadan önce sıfırı ölçüp düzeltir'],
+  ]),
+  gap(),
+  P('Ölçülen akım iki işte kullanılır. Birincisi **akım sınırlama**: yazılım akım belirlenen sınırı aşınca doluluk oranını kısar (kalkışta ve ani yüklenmede). İkincisi **aşırı akım koruması**: op-amp’ın giriş bacağı aynı zamanda işlemcinin içindeki bir karşılaştırıcıya bağlıdır. Akım eşiği (en çok 35 A) geçtiğinde karşılaştırıcı, yazılımı beklemeden zamanlayıcının “fren” girişi üzerinden altı PWM çıkışını yaklaşık bir mikrosaniye içinde kapatır.'),
+  P('Karşılaştırıcının eşiği yazılımla ayarlanır: giriş bacağındaki gerilim akım sıfırken 80 mV’tur ve amper başına 1,95 mV artar; 35 A için eşik 148 mV’tur.'),
+  note('**Sınır:** akım yalnızca alt kolda ölçülür. Faz ucunun toprağa (şaseye) kısa devresinde akım şöntten geçmez; bu arıza elektronik olarak algılanmaz, yalnızca sigorta korur.'),
+  gap(),
+
+  H1('7. Sensörsüz konum algılama ve kalkış'),
+  H2('7.1 Çalışırken'),
+  P('Dönen rotorun mıknatısları sargılarda devirle orantılı bir gerilim (BEMF) üretir. Her adımda bir sargı boştadır ve bu sargının ucundaki gerilim, rotor döndükçe 0 V ile bara gerilimi arasında yükselir ya da düşer. Bu gerilimin bara geriliminin yarısından geçtiği an (“sıfır geçişi”) adımın tam ortasıdır; yazılım bu andan 30 elektriksel derece sonra bir sonraki adıma geçer.'),
+  P('Faz gerilimleri 39 kΩ / 2,2 kΩ bölücülerle indirilir (40 V → 2,14 V) ve işlemcinin ADC girişlerine verilir. Her girişte, gerilimi GND ile 3,3 V arasında tutan bir BAT54S kıskaç diyodu vardır. Bara gerilimi ayrı bir bölücüyle (39 kΩ / 2,0 kΩ, 40 V → 1,95 V) ölçülür. İki bölücünün oranı farklıdır; yazılım karşılaştırmadan önce ikisini aynı ölçeğe getirir.'),
+  P('Üç bölücünün alt uçları doğrudan GND’ye değil, işlemcinin PB5 bacağına bağlıdır. PB5 “0” çıkışı iken bölücü devrededir (yüksek devir). PB5 giriş yapılırsa bölücü devreden çıkar ve küçük BEMF gerilimleri bölünmeden ölçülür; düşük devirde duyarlılığı artırmak için kullanılır.'),
+  H2('7.2 Kalkış'),
+  P('Motor dururken BEMF yoktur, dolayısıyla rotorun yeri bilinemez. Kalkış üç aşamada yapılır:'),
+  ...numbered([
+    '**Hizalama:** iki sargıya düşük doluluk oranıyla kısa süre akım verilir; rotor bilinen bir konuma çekilir.',
+    '**Açık çevrim hızlanma:** adımlar, giderek kısalan sabit sürelerle “körlemesine” uygulanır; rotor alanı izleyerek hızlanır.',
+    '**Kapalı çevrime geçiş:** BEMF güvenilir biçimde ölçülecek kadar büyüyünce yazılım adım geçişlerini sıfır geçişlerine göre yapmaya başlar.',
+  ]),
+  note('**Sınır:** sensörsüz yöntem çok düşük devirde çalışmaz; her motor için bir en düşük çalışma devri vardır (çoğu motorda anma devrinin %5–10’u dolayı). Kalkış süreleri ve akımı motora ve yüke göre yazılımda ayarlanır; ağır yük altında kalkış en zor durumdur ve prototipte denenmelidir.'),
+  gap(),
+
+  H1('8. Kumanda girişleri ve göstergeler'),
+  table([1700, 3200, 4738], ['Giriş / çıkış', 'Nasıl bağlanır', 'Nasıl çalışır'], [
+    ['Hız potu (J7)', '10 kΩ pot: üst ucu J7-1 (V+), orta ucu J7-2 (POT), alt ucu J7-3 (GND)', 'Pot üst ucu yaklaşık 2,95 V’tur. Yazılım 0 V’u sıfır hız, 2,7 V ve üstünü tam hız kabul eder. Orta uç 22 kΩ + 100 nF süzgeçten ve kıskaç diyodundan geçerek işlemciye gider.'],
+    ['START (J8-2)', 'J8-2 ile GND (J8-1) arasına kuru kontak', 'Kontak **kapalı** = çalış, **açık** = dur. Kablo koparsa motor durur. Kontak akımı 0,6 mA, süzgeç 1 ms.'],
+    ['YÖN (J8-3)', 'J8-3 ile GND (J8-4) arasına kuru kontak', 'Kontak açık = bir yön, kapalı = ters yön.'],
+    ['SW1 düğmesi', 'Kart üzerinde', 'START kontağıyla aynı girişe bağlıdır (paralel). Giriş seviye olarak okunduğunda düğme yalnızca basılı tutulurken çalıştırır; deneme içindir. Aşağıdaki nota bakın.'],
+    ['LED’ler', 'Kart üzerinde', 'Yeşil: 3,3 V var. Mavi (DURUM) ve kırmızı (HATA) yazılım tarafından yakılır.'],
+    ['UART (J5)', '3,3 V seviyeli, TX / RX / GND', 'İzleme ve ayar için seri bağlantı.'],
+    ['SWD (J6)', 'ST-LINK programlayıcı', 'Yazılım yükleme ve hata ayıklama.'],
+  ]),
+  gap(),
+  P('START ve YÖN girişlerinde klemens ile işlemci arasında seri bir diyot vardır; klemense yanlışlıkla +30 V’a kadar gerilim uygulanırsa diyot keser ve işlemciye akım akmaz. Pot beslemesi GND’ye kısa devre edilirse akım 14 mA ile sınırlanır. Bu girişler **yalıtılmış değildir** ve 24 V’luk PLC çıkışıyla doğrudan sürülemez; PLC’den kumanda için röle kontağı kullanılmalıdır.'),
+  note('**START girişinin okunma biçimi (yazılım kararı).** Kart üstü düğme ile J8-2 klemensi aynı işlemci girişini paylaşır; yazılım bu girişi tek bir biçimde okuyabilir:\n'
+    + '**Seviye (önerilen):** kontak kapalı olduğu sürece çalışır, açılınca durur. Kablo koparsa motor durur. Düğme yalnızca basılı tutulurken çalıştırır.\n'
+    + '**Darbe (bas-çalış / bas-dur):** her basış durumu değiştirir. Bu durumda klemense kalıcı kontak bağlanamaz ve kablo kopması algılanmaz.\n'
+    + 'Belgenin geri kalanı seviye okumaya göre yazılmıştır.'),
+  gap(),
+
+  H1('9. Korumalar'),
+  table([2300, 3238, 2300, 1800], ['Olay', 'Ne olur', 'Eşik', 'Kim yapar'], [
+    ['Girişte kısa devre', 'Sigorta atar', '20 A (≥ 58 V DC anmalı bıçak sigorta)', 'Donanım'],
+    ['Gerilim darbesi', 'TVS darbeyi sınırlar', '53,3–58,9 V’ta iletim, en çok 77,4 V', 'Donanım'],
+    ['Aşırı akım (kısa devre, sıkışma)', 'Altı PWM çıkışı anında kapanır', '≤ 35 A', 'Donanım (karşılaştırıcı), eşiği yazılım kurar'],
+    ['Akım sınırı', 'Doluluk oranı kısılır', 'Motora göre (örn. 20 A)', 'Yazılım'],
+    ['Bara aşırı gerilimi (frenleme)', 'Köprü kapatılır, motor serbest kalır', '52 V', 'Yazılım'],
+    ['Düşük besleme', 'Motor durdurulur', '< 22 V', 'Yazılım'],
+    ['Besleme çok düşük', '12 V kesilir, sürücüler kapanır', 'bara < 18,1 V, sürücü < 6,7 V', 'Donanım'],
+    ['Aşırı sıcaklık (NTC)', 'Önce uyarı, sonra durdurma', '≈ 80 °C uyarı (2,4 V), ≈ 100 °C dur (2,7 V)', 'Yazılım'],
+    ['Reset / yazılım çalışmıyor', 'Köprü kapalı kalır', '–', 'Donanım (10 kΩ dirençler)'],
+    ['Kalkış başarısız / senkron kaybı', 'Durdurulur, yeniden denenir ya da hata verilir', 'yazılımda belirlenir', 'Yazılım'],
+  ]),
+  gap(),
+  note('**Bu kartta olmayan korumalar:** ters besleme koruması (+ ve – ters bağlanırsa kart zarar görür), fren direnci, faz–toprak kısa devre algılama, girişlerde yalıtım, güvenli tork kesme (STO), ilk enerjilenmede dolma akımı sınırlaması.'),
+  gap(),
+
+  note('**Güvenlik:** MOSFET’lerin metal sırtı elektriksel olarak canlıdır (üst MOSFET’lerde +40 V, alt MOSFET’lerde faz gerilimi). Ortak soğutucuya yalıtım pedi ve yalıtımlı vida burcu ile bağlanmalıdır. 15 A sürekli akım için soğutucu şarttır (toplam ısıl direnç ≤ 5,2 °C/W).'),
+  gap(),
+
+  H1('10. Duruş'),
+  P('START kontağı açıldığında yazılım iki yoldan birini uygular:'),
+  B('**Serbest duruş:** altı MOSFET kapatılır; motor yükün sürtünmesiyle kendiliğinden durur. Baraya enerji geri dönmez; en güvenli yöntemdir.'),
+  B('**Akım sınırlı frenleme:** üç alt MOSFET PWM ile iletime sokulur; sargılar kısa devre edilerek motor frenlenir. Fren enerjisi sargılarda ve MOSFET’lerde ısıya dönüşür. Akım şöntlerden ölçülerek sınırlanır.'),
+  P('Doluluk oranı hızla düşürülerek yapılan yavaşlatmada ise motor jeneratör gibi çalışır ve enerjiyi baraya geri verir. Kartta **fren direnci yoktur**; bara kondansatörleri 40 V’tan 52 V’a yükselirken yalnızca yaklaşık 2,2 J enerji alabilir. Bu yüzden yavaşlama rampası yumuşak tutulur ve bara 52 V’a ulaşırsa yazılım köprüyü kapatıp motoru serbest bırakır.'),
+  P('Yüksek ataletli bir yükün (volan, büyük fan, taşıyıcı bant) hızlı durdurulması gerekiyorsa karta fren direnci devresi eklenmelidir; bu karar yüke ve istenen duruş süresine bağlıdır.'),
+
+  H1('11. Çalışma sırası'),
+  ...numbered([
+    '**Enerji verilir.** Bara dolar, 12 V ve 3,3 V oluşur, işlemci açılır. Köprü kapalıdır. Yeşil LED yanar.',
+    '**Açılış denetimleri.** Yazılım bara gerilimini (22–52 V arası), sıcaklığı ve akım ölçümlerinin sıfır noktalarını ölçer. START kontağı açılışta kapalıysa motor çalıştırılmaz; kontağın önce açılıp sonra kapanması beklenir.',
+    '**START verilir.** Bootstrap kondansatörleri doldurulur, rotor hizalanır, açık çevrimle hızlandırılır, BEMF yeterli olunca kapalı çevrime geçilir.',
+    '**Çalışma.** Yazılım pot değerini okur, doluluk oranını rampayla hedefe götürür, her adımda sıfır geçişini izler, akımı, bara gerilimini ve sıcaklığı denetler.',
+    '**START kaldırılır.** Yazılım seçilen duruş yöntemini uygular (bölüm 10) ve yeni START komutunu bekler.',
+    '**Arıza.** Koruma devreye girerse köprü kapatılır, kırmızı LED arızayı gösterir. Arıza nedeni ortadan kalkıp START kontağı açılıp yeniden kapatılana kadar motor çalıştırılmaz.',
+  ]),
+
+  H1('12. Yazılımın uyması gereken ayarlar'),
+  P('Donanım bu değerlere göre hesaplanmıştır; yazılım bunlara uymazsa kart zarar görebilir.'),
+  table([3400, 2300, 3938], ['Ayar', 'Değer', 'Neden'], [
+    ['PWM frekansı', '20 kHz', 'MOSFET anahtarlama kaybı ve soğutucu buna göre hesaplandı'],
+    ['Ölü zaman', '≥ 500 ns', 'Sürücüde kilit yok; MOSFET kapanması ≈ 300 ns'],
+    ['En büyük doluluk oranı', '%96', 'Bootstrap kondansatörünün tazelenmesi'],
+    ['Aşırı akım eşiği (karşılaştırıcı)', '≤ 35 A (giriş bacağında 148 mV)', 'MOSFET ve şönt sınırı'],
+    ['Akım ölçeği', '40,2 mV / A, sıfır 1,650 V', 'Sıfır noktası her çalıştırmada ölçülmeli'],
+    ['Bara gerilimi ölçeği', '39 kΩ / 2,0 kΩ (3,3 V = 67,6 V)', 'Rev B’de değişti'],
+    ['Faz gerilimi ölçeği', '39 kΩ / 2,2 kΩ (PB5 = 0 iken)', 'Bara ölçeğinden farklı; yazılım ölçekler'],
+    ['Aşırı gerilim / düşük gerilim', '52 V / 22 V', 'TVS 53,3 V’ta iletime başlar'],
+    ['Pot tam skala', '2,7 V', 'Pot üst ucu ≈ 2,95 V'],
+    ['START / YÖN', '“0” = kontak kapalı (etkin); START seviye olarak okunur', 'Girişler 3,3 V’a çekili; kablo kopunca motor durur'],
+    ['Sıcaklık', '2,4 V uyarı, 2,7 V dur', 'NTC 80 °C / 100 °C'],
+    ['PB4 (UART RX)', 'Açılışta UCPD1_DBDIS biti kurulmalı, iç yukarı çekme açılmalı', 'PA10 yüksekken işlemcinin içindeki 5,1 kΩ direnç PB4’ü GND’ye çeker'],
+    ['PC13 (U fazı alt PWM)', 'Çıkış hızı “düşük” seçilmeli', 'Bu bacak en çok 3 mA verebilir; devrede 0,36 mA çekiliyor'],
+  ]),
+  gap(),
+
+  H1('13. Çalışma mantığı ile kartın karşılaştırılması'),
+  P('Bu belgede anlatılan her işlev, kartın gerçek bağlantı listesinde ve parça veri sayfalarında tek tek izlendi. Denetim kalıcı olarak tasarım araçlarına eklendi; tasarım her değiştiğinde yeniden çalışır ve sonucu **uretim/denetim_raporu.txt** dosyasının 4. ve 5. bölümlerine yazar.'),
+  table([4300, 3838, 1500], ['Denetlenen', 'Kapsam', 'Sonuç'], [
+    ['Entegre bacak numaraları ↔ üretici veri sayfaları', 'LM5017, LDL1117, LM5109B, MOSFET, BAT54S, diyotlar, LED; işlemcinin kullanılan 33 bacağı', 'Uyumlu'],
+    ['İşlemci bacaklarının işlevi', 'PWM çıkışları TIM1 kanallarında, akım girişleri op-amp ve karşılaştırıcı bacaklarında, ölçümler ADC bacaklarında', 'Uyumlu'],
+    ['Güç yolu ve beslemeler', 'J1 → sigorta → bara; TVS ve kondansatör yönleri; 12 V ve 3,3 V zinciri', 'Uyumlu'],
+    ['Her faz için 5 işlev zinciri (3 faz)', 'PWM → sürücü, sürücü → MOSFET → şönt, bootstrap, akım ölçümü ve yönü, BEMF bölücü ve kıskaç', 'Uyumlu'],
+    ['Ölçümler ve kumanda girişleri', 'Bara gerilimi, NTC, pot, START, YÖN, düğme, LED’ler, UART, SWD', 'Uyumlu'],
+    ['Kart (PCB) ↔ şema', '163 parça, 446 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
+    ['Kart üzerindeki yazılar ↔ pedler', 'İki yüzdeki 45 klemens / konnektör yazısı (+40V, GND, U, V, W, POT, START, YÖN …)', 'Uyumlu'],
+    ['Denetimin kendisi', 'Kasıtlı 14 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, yer değiştirmiş uçlar …) verildi', '14 / 14 yakalandı'],
+  ]),
+  gap(),
+  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı; kartta değişiklik gerekmedi. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
+  P('Bu denetim bağlantıların ve değerlerin doğruluğunu gösterir; kartın gerçekte çalıştığını göstermez. Isınma, gürültü, kalkış davranışı ve elektromanyetik uyumluluk ancak prototip üzerinde ölçülerek doğrulanabilir.'),
+
+  H1('14. Bağlantı klemensleri', true),
+  table([1300, 2700, 5638], ['Klemens', 'Uçlar', 'Açıklama'], [
+    ['J1', '+40V, GND', 'Besleme girişi, 22–48 V DC. Ters bağlamayın.'],
+    ['J2, J3, J4', 'U, V, W', 'Motor fazları. Motor ters dönüyorsa herhangi iki faz yer değiştirilir ya da YÖN kontağı kullanılır.'],
+    ['J7', 'V+, POT, GND', 'Hız potu, 10 kΩ'],
+    ['J8', 'GND, START, YÖN, GND', 'Kuru kontak girişleri'],
+    ['J5', '3V3, TX, RX, GND', 'UART, 3,3 V seviyeli. 3V3 ucundan en çok 2 mA alınabilir.'],
+    ['J6', '3V3, CLK, GND, DIO, RST', 'SWD programlama'],
+    ['F1', '–', '20 A, **en az 58 V DC** anmalı bıçak sigorta. 32 V’luk standart oto sigortası kullanılmaz.'],
+  ]),
+];
+
+const numbering = { config: [
+  { reference: 'madde', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
+  ...[1, 2, 3].map(n => ({ reference: 'sira' + n, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 360 } } } }] })),
+] };
+
+const doc = new Document({
+  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev B)',
+  styles: {
+    default: {
+      document: { run: { font: FONT, size: 22 } },
+      heading1: { run: { font: FONT, size: 30, bold: true, color: '1F3864' }, paragraph: { spacing: { before: 320, after: 140 }, keepNext: true } },
+      heading2: { run: { font: FONT, size: 24, bold: true, color: '2F5496' }, paragraph: { spacing: { before: 200, after: 100 }, keepNext: true } },
+    },
+  },
+  numbering,
+  sections: [{
+    properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
+    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
+      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev B        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
+      new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '7F7F7F' })] })] }) },
+    children: body,
+  }],
+});
+
+Packer.toBuffer(doc).then(buf => {
+  const out = path.join(__dirname, 'calisma_mantigi.docx');
+  fs.writeFileSync(out, buf);
+  console.log('wrote', out, buf.length, 'bytes');
+});

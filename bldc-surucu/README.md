@@ -61,10 +61,13 @@ uretim/    Üretim ve dokümantasyon çıktıları
   denetim_raporu.txt           elektriksel tasarım denetiminin sonuçları (her üretimde yeniden hesaplanır)
   dizgi_konumlari.csv          dizgi (pick-and-place) koordinatları
   resimler/                    PNG önizlemeler
+dokuman/   calisma_mantigi.docx: kartın çalışma mantığı (Word); blok şeması ve belgeyi üreten betikler
 tools/     Tasarımı üreten betikler (aşağıda)
 ```
 
 ## Devre nasıl çalışır
+
+Ayrıntılı anlatım (komütasyon, kalkış, korumalar, duruş, çalışma sırası): [`dokuman/calisma_mantigi.docx`](dokuman/calisma_mantigi.docx).
 
 1. **Güç girişi (J1 → F1 → VBUS):** 40 V, sigortadan geçip alt bakır yüzeydeki geniş VBUS dolgusuna girer.
    TVS (D1) 53 V üstündeki darbeleri kırpar. Dönüş akımı iç kattaki kesintisiz GND düzleminden akar.
@@ -155,6 +158,9 @@ Donanımın yazılımdan beklediği ayarlar (kartın sağlamlığı bunlara bağ
 | Pot tam skala | 2,7 V | pot üst ucu ≈ 3,0 V |
 | Duruş | serbest duruş + akım sınırlı kısa devre freni | fren direnci yok; kondansatörler yalnız ≈ 2 J enerji alabilir |
 | Aşırı sıcaklık | NTC_ADC > 2,4 V (≈ 80 °C) uyarı, > 2,7 V (≈ 100 °C) dur | NTC MOSFET sırasının yanında |
+| START girişi | seviye olarak okunur: 0 = kontak kapalı = çalış | kablo kopunca motor durur; kart üstü buton aynı girişe paralel, basılı tutulurken çalıştırır |
+| PB4 (UART RX) | açılışta `UCPD1_DBDIS` kurulmalı, iç yukarı çekme açılmalı | PA10 (PWM) yüksekken işlemcinin içindeki 5,1 kΩ direnç PB4'ü GND'ye çeker (DS12589 not 6) |
+| PC13 (TIM1_CH1N) | çıkış hızı “düşük” | bacak en çok 3 mA verir (DS12589 not 2); devrede 0,36 mA çekiliyor |
 
 ## Rev B: ürünleştirme denetimi
 
@@ -248,6 +254,8 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 | KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 416 pin, 0 uyumsuzluk |
 | PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 163 parça, 434 pin / 446 ped, 0 uyumsuzluk |
 | Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
+| Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 14 bağlantı hatasının 14'ü yakalandı |
+| Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |
 | Parça zorlanması: 56 kondansatör (gerilim), 58 direnç (güç, gerilim), şöntler | 0 hata |
 | Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta | 0 hata, 1 uyarı (36 V'ta sigorta yükü %82) |
 | KiCad DRC (proje kurallarıyla) | 0 ihlal, 0 bağlanmamış ped |
@@ -274,8 +282,8 @@ tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + 
 | `gen_pcb.py` | Parçaları yerleştirir, güç bakırlarını (VBUS, faz, şönt, GND düzlemi) çizer |
 | `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz) |
 | `finish_pcb.py` | Besleme / kapı yollarını kalınlaştırma, GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
-| `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları → `uretim/denetim_raporu.txt` |
-| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), en dar yolları raporlar |
+| `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları, çalışma mantığı ↔ devre uyumu (bacak numaraları veri sayfalarıyla, her işlev zinciri bağlantı listesinde) → `uretim/denetim_raporu.txt` |
+| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, en dar yolları raporlar |
 | `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları; denetimlerden biri başarısızsa durur |
 
 Gereksinim: KiCad 7 (`kicad-cli` ve `pcbnew` Python modülü), numpy, poppler-utils, zip.
