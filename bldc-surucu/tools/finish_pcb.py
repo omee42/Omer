@@ -16,7 +16,7 @@ IGNORED = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "si
 
 # reference designators that get a hand-picked silkscreen position (x, y, rotation)
 REFPOS = {
-    "J1": (63.2, 10.4, 0), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
+    "J1": (46.6, 3.2, 0), "Q7": (D.QX, 5.0, 0), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
     "J4": (D.X0["W"] + 13.4, 10.4, 0),
     "F1": (48.9, 19.5, 90), "D1": (62.5, 33.6, 0), "U2": (63.6, 52.6, 0), "L1": (57.5, 65.6, 0),
     "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (25.0, 26.0, 0),
@@ -58,9 +58,9 @@ def silkscreen(B, board):
     t = B.text
     xu = D.X0["U"]
     # ---- top side
-    t("BLDC SURUCU", 68.2, 2.6, 1.05)
-    t("500W 40V 3F", 68.2, 4.6, 1.05)
-    t(f"REV {D.REV}", 68.2, 6.6, 1.05)
+    t("BLDC SURUCU", 41.0, 9.4, 1.05)
+    t("500W 40V 3F", 41.0, 11.4, 1.05)
+    t(f"REV {D.REV}", 41.0, 13.4, 1.05)
     t("+40V", 52.0, 12.35, 1.0, thick=0.18)
     t("GND", 57.08, 12.35, 1.0, thick=0.18)
     for ph, x0 in D.X0.items():
@@ -111,7 +111,7 @@ def ground_pours(B):
     B.zone("+3V3", pcbnew.F_Cu, G.rectpts(44.3, 52.4, 50.6, 62.6), prio=2, clearance=0.25, name="LDO_TAB")
 
 
-WIDE = ("+12V", "+3V3", "+3.3VA", "BK_SW", "BK_BST", "BK_VCC", "BST", "GH", "GL", "VBUS", "VIN", "PH_", "SH_")
+WIDE = ("+12V", "+3V3", "+3.3VA", "BK_SW", "BK_BST", "BK_VCC", "BST", "GH", "GL", "RP_G", "VBUS", "VIN", "PH_", "SH_")
 
 
 def widen(board):

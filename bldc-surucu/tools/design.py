@@ -9,8 +9,8 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "B"
-DATE = "2026-12-05"
+REV = "C"
+DATE = "2026-12-06"
 
 # ---------------------------------------------------------------- footprints
 R0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -27,6 +27,8 @@ HSOP8 = "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.71x3.4mm_The
 SOT223 = "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 SOD123 = "Diode_SMD:D_SOD-123"
+TSOT6 = "Package_TO_SOT_SMD:TSOT-23-6"
+TOLL = "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
 LQFP64 = "Package_QFP:LQFP-64_10x10mm_P0.5mm"
 SMA = "Diode_SMD:D_SMA"
 SMC = "Diode_SMD:D_SMC"
@@ -97,12 +99,37 @@ block("PWR", "1. GÜÇ GİRİŞİ ve DC BARA  (40 VDC, 20 A sigorta)", 12, 14, 1
 xu = X0["U"]
 P("J1", "40VDC GİRİŞ", "Connector:Screw_Terminal_01x02", TB2, {"1": "GND", "2": "VIN"},
   ("PWR", 16, 16, 180), (xu - 18.92, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08", note="Sol kutup = +40V, sağ kutup = GND")
-P("F1", "20A 58V DC", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VBUS"},
+P("F1", "20A 58V DC", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VIN_F"},
   ("PWR",) + g(1, 0) + (90,), (xu - 22.0, 19.5, 270), mpn="Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - "
       "Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202",
   note="32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)")
 P("D1", "SMCJ48A", "Device:D_Zener", SMC, {"K": "VBUS", "A": "GND"},
   ("PWR",) + g(2, 0) + (0,), (xu - 13.5, 37.4, 0), mpn="SMCJ48A", note="Tek yönlü TVS, katot VBUS")
+# ---- reverse-polarity protection: ideal diode in the + line, after the fuse  (LM5050-1 + 100 V MOSFET)
+#   forward: the MOSFET's body diode charges the bus, then U7 turns the channel on (drop = I x 1.5 mOhm)
+#   reversed supply: source goes negative, U7's ground follows it through D15 (D16 blocks the board ground), the gate
+#   stays at the source and the body diode blocks.  D17 keeps the bus from being pulled below ground by U7's own
+#   supply current in that state.  Verified against TI SNVS629F and Infineon IPT015N10N5 Rev 2.4.
+QX, QY = xu - 5.0, 7.6            # MOSFET centre: right of the input terminal, drain pad on the bus copper
+UX = xu - 13.1                    # controller column between the terminal and the MOSFET
+P("Q7", "IPT015N10N5", "Device:Q_NMOS_GSD", TOLL, {"G": "RP_G", "S": "VIN_F", "D": "VBUS"},
+  ("PWR",) + g(1, 1) + (0,), (QX, QY, 270), mpn="Infineon IPT015N10N5 (100 V, 1,5 mOhm, TOLL / PG-HSOF-8)",
+  note="Ters besleme koruması: ideal diyot MOSFET'i (kaynak = sigorta tarafı, akaç = bara)")
+P("U7", "LM5050MK-1", "Power_Management:LM5050-1", TSOT6,
+  {"VS": "RP_VS", "GND": "RP_GND", "OFF": "RP_GND", "IN": "VIN_F", "GATE": "RP_G", "OUT": "VBUS"},
+  ("PWR",) + g(2, 1) + (0,), (UX, 5.35, 0), mpn="TI LM5050MK-1/NOPB", note="İdeal diyot denetleyici")
+C("C79", "100n/100V", "RP_VS", "RP_GND", ("PWR",) + g(0, 5), (UX - 1.2, 8.6, 90))
+R("R70", "100R", "VBUS", "RP_VS", ("PWR",) + g(1, 5), (UX - 1.2, 11.9, 90))
+P("D15", "BAT46W", "Device:D_Schottky", SOD123, {"K": "VIN_F", "A": "RP_GND"},
+  ("PWR",) + g(2, 5) + (0,), (UX + 1.4, 9.6, 270), mpn="BAT46W (100 V Schottky, SOD-123)",
+  note="Ters beslemede U7'nin GND bacağını giriş gerilimine bağlar")
+P("D16", "BAT46W", "Device:D_Schottky", SOD123, {"K": "GND", "A": "RP_GND"},
+  ("PWR",) + g(3, 5) + (0,), (xu - 17.5, 13.7, 0), mpn="BAT46W (100 V Schottky, SOD-123)",
+  note="Ters beslemede U7'yi kart GND'sinden ayırır")
+P("D17", "BAT46W", "Device:D_Schottky", SOD123, {"K": "VBUS", "A": "GND"},
+  ("PWR",) + g(3, 3) + (0,), (xu - 4.5, 36.0, 0), mpn="BAT46W (100 V Schottky, SOD-123)",
+  note="Ters beslemede barayı -0,3 V'ta tutar (U7'nin birkaç mA'lik akımı için)")
+C("C80", "2u2/100V", "VIN_F", "GND", ("PWR",) + g(0, 3), (xu - 18.1, 21.5, 90), fp=C1210)
 for i, cx in enumerate([xu - 8.0, X0["V"] - 8.0, X0["W"] - 8.0, X0["W"] + 19.5]):
     P(f"C{i+1}", "1000uF/63V", "Device:C_Polarized", CPOL, {"1": "VBUS", "2": "GND"},
       ("PWR",) + g(i, 2) + (90,), (cx, CAP_Y - 3.75, 270),

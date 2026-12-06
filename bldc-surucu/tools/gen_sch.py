@@ -408,41 +408,67 @@ def head(g, x, y, s):
 # ====================================================================== page: power
 def page_power():
     g = new_page("guc", "Güç", "guc.kicad_sch", "Güç girişi, DC bara ve beslemeler",
-                 "40 V giriş -> sigorta -> DC bara (VBUS) -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)",
+                 "40 V giriş -> sigorta -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)",
                  "GÜÇ GİRİŞİ, DC BARA VE BESLEMELER")
     P, W = g.part, g.wire
 
-    # ---- A: 40 V input and DC bus
-    head(g, 10, 16, "A · 40 V giriş ve DC bara (VBUS)")
-    yr, yg = 30, 54
-    j1 = P("J1", 22, 32, 180, refat=(0, -5.2, "c"), valat=(0, 3.4, "c"))
-    f1 = P("F1", 42, yr, 90)
+    # ---- A: 40 V input, reverse-polarity protection and DC bus
+    head(g, 10, 16, "A · 40 V giriş, ters besleme koruması ve DC bara (VBUS)")
+    yr, yg, yp = 28, 58, 54            # + rail, GND rail, floating ground of the ideal-diode controller
+    j1 = P("J1", 22, yr + 2, 180, refat=(0, -5.2, "c"), valat=(0, 3.4, "c"))
+    f1 = P("F1", 39, yr, 90)
     W(j1["2"], f1.a)
     g.label("VIN", (28, yr))
-    g.flag((34, yr))
-    W(f1.b, (202, yr))
-    W(j1["1"], (30, 32), (30, yg), (202, yg))
-    d1 = P("D1", 56, 42, 270)
-    W((56, yr), d1["K"]); W(d1["A"], (56, yg))
-    for i, x in enumerate((74, 92, 110, 128)):
-        c = P(f"C{i+1}", x, 42)
+    g.flag((33, yr))
+    W(j1["1"], (30, yr + 2), (30, yg), (220, yg))
+    # ideal diode: fuse -> Q7 (source up, drain down) -> bus; U7 senses source and drain and drives the gate
+    q7 = P("Q7", 96, 36, mirror="x", refat=(4.4, -1, "l"), valat=(4.4, 1, "l"))
+    W(f1.b, (98, yr), q7["S"])
+    g.label("VIN_F", (44, yr))
+    g.flag((90, yr))
+    c80 = P("C80", 50, yr + 6, lab="l"); W((50, yr), c80.a); g.gnd(c80.b)
+    u7 = P("U7", 80, 44, refat=(-4.2, -7.4, "l"), valat=(-4.2, -9.4, "l"))
+    W(u7["GATE"], q7["G"])
+    W(u7["IN"], (70, 42), (70, yr))
+    W(q7["D"], (98, 44))
+    W(u7["OUT"], (98, 42), (104, 42), (104, yr), (220, yr))
+    r70 = P("R70", 93, 44, 270, lab="b")
+    W(u7["VS"], r70.b); W(r70.a, (98, 44))
+    c79 = P("C79", 88, 50, lab="r")
+    W((88, 44), c79.a); W(c79.b, (88, yp))
+    W(u7["GND"], (80, yp))
+    W(u7["OFF"], (72, 46), (72, yp))
+    d15 = P("D15", 60, 41, 270)
+    W((60, yr), d15["K"]); W(d15["A"], (60, yp))
+    d16 = P("D16", 50, yp, lab="t")
+    W(d16["A"], (88, yp)); W(d16["K"], (44, yp), (44, yg))
+    g.label("RP_GND", (62, yp))
+    d1 = P("D1", 108, 43, 270)
+    W((108, yr), d1["K"]); W(d1["A"], (108, yg))
+    d17 = P("D17", 121, 43, 270)
+    W((121, yr), d17["K"]); W(d17["A"], (121, yg))
+    for i, x in enumerate((133, 147, 161, 175)):
+        c = P(f"C{i+1}", x, 43)
         W((x, yr), c.a); W(c.b, (x, yg))
-    r1 = P("R1", 152, 37)
-    r2 = P("R2", 152, 47)
-    c5 = P("C5", 162, 47)
-    W((152, yr), r1.a); W(r1.b, r2.a); W(r2.b, (152, yg))
-    W((152, 42), (162, 42), c5.a); W(c5.b, (162, yg))
-    W((162, 42), (174, 42))
-    g.glabel("BUS_SENSE", (174, 42), 0, "output")
-    g.flag((192, yr))
-    g.pwr("VBUS", (202, yr))
-    g.flag((192, yg))
-    g.gnd((202, yg))
-    note(g, 15, 37.5, "+40 V DC\n(üst uç +)")
-    note(g, 38, 25, "Sigorta: 20 A, en az 58 V DC")
-    note(g, 50, 57, "TVS diyot: gerilim\nsıçramalarını kırpar")
-    note(g, 74, 57, "Bara kondansatörleri 4 x 1000 µF:\nmotorun çektiği darbeli akımı karşılar")
-    note(g, 146, 57, "Bara gerilimi ölçümü (39k / 2k0):\n40 V -> 1,95 V   (3,3 V = 67,6 V)")
+    r1 = P("R1", 190, 38)
+    r2 = P("R2", 190, 48)
+    c5 = P("C5", 198, 48)
+    W((190, yr), r1.a); W(r1.b, r2.a); W(r2.b, (190, yg))
+    W((190, 43), (198, 43), c5.a); W(c5.b, (198, yg))
+    W((198, 43), (206, 43))
+    g.glabel("BUS_SENSE", (206, 43), 0, "output")
+    g.flag((212, yr))
+    g.pwr("VBUS", (220, yr))
+    g.flag((212, yg))
+    g.gnd((220, yg))
+    note(g, 15, yr + 7.5, "+40 V DC\n(üst uç +)")
+    note(g, 31, 20.5, "Sigorta: 20 A,\nen az 58 V DC")
+    note(g, 52, 19.5, "İdeal diyot (ters besleme koruması): doğru bağlantıda Q7\n"
+                      "1,5 mΩ'luk bir iletkendir. + ve - ters bağlanırsa U7 kapıyı\n"
+                      "sürmez, Q7 keser ve kart enerjilenmez. D15/D16 U7'yi korur.")
+    note(g, 104, yg + 3, "D1 (TVS): gerilim sıçramalarını kırpar.\nD17: ters beslemede barayı -0,3 V'ta tutar.")
+    note(g, 148, yg + 3, "Bara kondansatörleri 4 x 1000 µF:\nmotorun darbeli akımını karşılar")
+    note(g, 185, yg + 3, "Bara gerilimi ölçümü (39k / 2k0):\n40 V -> 1,95 V   (3,3 V = 67,6 V)")
 
     # ---- B: 12 V buck
     head(g, 10, 67, "B · 12 V besleme (LM5017 anahtarlamalı düşürücü, kapı sürücüleri için)")
@@ -792,7 +818,7 @@ def sheet_symbol(root, pg, x, y, w, h, lines):
 def page_root(root, pages):
     guc, mcu, fu, fv, fw, kum = pages
     root.text(10, 9.5, "500 W SENSÖRSÜZ BLDC MOTOR SÜRÜCÜ  ·  GENEL BAKIŞ", size=2.6, bold=True, color=BLUE)
-    sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş, sigorta, TVS\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
+    sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş, sigorta, TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
     sheet_symbol(root, kum, 22, 88, 44, 32, "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı")
     sheet_symbol(root, mcu, 92, 30, 44, 96, "STM32G431RBT6\n\nPWM üretir,\nakımları ve gerilimleri ölçer,\nkumandayı okur\n\nKristal, reset\nJ6: programlama (SWD)\nJ5: seri port (UART)\nDURUM / HATA LED'leri")
     ys = {"U": 28, "V": 65, "W": 102}

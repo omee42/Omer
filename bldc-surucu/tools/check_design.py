@@ -21,6 +21,8 @@ V_SUP_MAX = 48.0    # highest continuous supply (= TVS stand-off voltage); no-lo
 V_OV_TRIP = 52.0    # firmware over-voltage trip (must be below the TVS breakdown minimum)
 V_FAULT = 58.9      # bus cannot stay above this: TVS breakdown maximum at 1 mA  [DS Vishay SMCJ, 88394]
 V_SURGE = 77.4      # TVS clamping voltage at 19.4 A, 10/1000 us              [DS Vishay SMCJ, 88394]
+V_REV_HOT = 2 * V_SUP_MAX   # supply reconnected reversed while the bus capacitors are still fully charged: the
+                            # blocking MOSFET and its controller see the bus (+) against the reversed input (-)
 V_FIELD = 30.0      # wrong voltage a user may put on a control terminal (24 V system + 25 %)
 T_AMB = 60.0        # air temperature inside the enclosure, deg C
 I_PHASE = 15.0      # continuous phase current (flat top), A
@@ -77,7 +79,8 @@ def erc():
     check(not loose, f"bütün bacaklar bağlı; yalnız işlemcinin kullanılmayan {nc} bacağı bilinçli olarak boş" +
           (f" - boşta kalan: {loose}" if loose else ""))
     # nets that are fed through a passive part or a connector; what feeds each one is stated here on purpose
-    fed = {"VIN": "J1 klemensi", "VBUS": "F1 sigortası", "+12V": "L1 (U2 düşürücü çıkışı)", "+3.3VA": "FB1 ferrit",
+    fed = {"VIN": "J1 klemensi", "VIN_F": "F1 sigortası", "VBUS": "Q7 ideal diyot (ters besleme koruması)",
+           "RP_VS": "R70 (VBUS'tan)", "RP_GND": "D16 (U7'nin GND'si; ters beslemede D15 ile girişi izler)", "+12V": "L1 (U2 düşürücü çıkışı)", "+3.3VA": "FB1 ferrit",
            "GND": "J1 klemensi"}
     fed.update({f"BST_{ph}": f"bootstrap diyotu" for ph in "UVW"})
     single = [n for n, pp in nets.items() if len(pp) < 2]
@@ -119,8 +122,12 @@ def vnet(net):
     """(highest continuous voltage, highest fault voltage) of a net against GND"""
     if net == "GND" or net.startswith(("SH_", "IS")):
         return (0.2, 0.5)
-    if net in ("VIN", "VBUS", "BK_SW") or net.startswith("PH_"):
+    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS") or net.startswith("PH_"):
         return (V_SUP_MAX, V_FAULT)
+    if net == "RP_GND":                     # one Schottky drop above GND (D16)
+        return (0.5, 0.5)
+    if net == "RP_G":                       # charge pump: 14 V above the source at most  [TI SNVS629F]
+        return (V_SUP_MAX + 14, V_FAULT + 14)
     if net.startswith(("BST_", "GH")):
         return (V_SUP_MAX + 12.6, V_FAULT + 12.6)
     if net in ("+12V", "BK_RIP") or net.startswith(("BSTD_", "GL")):
@@ -145,6 +152,8 @@ def vdiff(a, b):
     pair = {a, b}
     if "GND" in pair:
         return vnet((pair - {"GND"}).pop() if len(pair) > 1 else "GND")
+    if pair == {"RP_VS", "RP_GND"}:         # U7 supply capacitor: bus (+) against the reversed input in the worst case
+        return (V_SUP_MAX, V_REV_HOT)
     for hi, lo, v in (("BST_", "PH_", 12.6), ("BK_BST", "BK_SW", 8.6), ("GH", "PH_", 12.6), ("GH", "GH", 12.6),
                       ("GL", "SH_", 12.6), ("GL", "GL", 12.6), ("BK_RIP", "+12V", 1.0), ("+12V", "BSTD_", 12.6),
                       ("+3V3", "+3.3VA", 0.1)):
@@ -203,6 +212,8 @@ def stress():
         if "BSTD_" in (a + b) and "+12V" in (a, b):                          # bootstrap resistor: refill charge
             pw = (117e-9 * F_PWM) ** 2 * r * 20
             cont = fault = math.sqrt(pw * r)
+        if ref == "R70":                # carries only the supply current of U7: 0.3 mA, about 3.5 mA with reversed input
+            cont, fault = 0.3e-3 * r, 4e-3 * r
         if ref in ("R65", "R67"):       # pull-up: contact closed, or the node pulled below ground is not a design case
             cont = fault = 3.3
         if ref in ("R66", "R68"):       # behind the blocking diode
@@ -361,6 +372,30 @@ def blocks():
     say(f"      canlı kaynağa takılınca kondansatör dolma darbesi ~{i2t:.0f} A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,")
     say("      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]")
 
+    # ---- reverse-polarity protection  [DS TI SNVS629F, Infineon IPT015N10N5 Rev 2.4]
+    say("  3.8 Ters besleme koruması - ideal diyot LM5050-1 + IPT015N10N5  [TI SNVS629F, Infineon Rev 2.4]")
+    rds = 2.0e-3 * 1.7                 # 2.0 mOhm max at VGS = 6 V (U7 gives 9 V at least), x 1.7 at 125 degC
+    rth = 50.0                         # junction to air on this board; the datasheet gives 40 K/W on 6 cm2 of copper
+    pq = lambda i: max(i * 0.022, i * i * rds)
+    check(T_AMB + pq(i36) * rth <= 150 - 25,
+          f"Q7 ısısı: {i36:.1f} A'de en çok {pq(i36):.2f} W ({1e3*rds:.1f} mOhm sıcak) -> jonksiyon {T_AMB + pq(i36)*rth:.0f} °C "
+          f"({T_AMB:.0f} °C ortam, {rth:.0f} °C/W kart bakırı; soğutucu gerekmez)", "150 °C - 25 °C pay")
+    say(f"      karşılaştırma: aynı akımda seri Schottky diyot ~{i36*0.55:.0f} W harcardı; Q7 nominal {iin:.1f} A'de {pq(iin):.2f} W")
+    vgs_lo, vgs_hi = 9.0, 14.0         # LM5050-1: VGATE - VIN over temperature, VIN 12...75 V
+    check(vgs_hi <= 20 and vgs_lo >= 6.0, f"Q7 kapı gerilimi: U7 kaynağın {vgs_lo:.0f}-{vgs_hi:.0f} V üstünü verir",
+          "MOSFET VGS en çok +-20 V; RDS(on) 6 V ve 10 V'ta tanımlı")
+    check(V_FAULT <= 75 and V_SURGE <= 100, f"U7 bacak gerilimleri: arızada {V_FAULT} V, TVS darbesinde {V_SURGE} V",
+          "çalışma 75 V, mutlak en çok 100 V")
+    check(V_REV_HOT <= 100, f"ters besleme, bara kondansatörleri hâlâ {V_SUP_MAX:.0f} V doluyken (en kötü durum): Q7, U7, C79 ve "
+          f"D15-D17 üzerinde {V_REV_HOT:.0f} V; nominal {V_NOM:.0f} V'ta {2*V_NOM:.0f} V", "100 V (MOSFET, LM5050-1, BAT46W, C79)")
+    say(f"      ters bağlantıda: U7 kapıyı kaynağa kısa tutar, Q7 gövde diyodu ters yönde -> karta akım girmez, sigorta atmaz;")
+    say(f"      U7 baradan ~3,5 mA çeker, D17 barayı -0,3 V'ta tutar (LM5017 girişi ve elektrolitikler için sınır -0,3 V / ~-1 V)")
+    qg = 211e-9
+    say(f"      geri akım (bara > giriş, eşik -28 mV): kapı en az 1,8 A ile boşalır -> Q7 ~{1e9*qg/1.8:.0f} ns'de kapanır; "
+        f"frenleme enerjisi kaynağa dönemez (madde 3.7'deki {e_cap:.1f} J sınırı geçerlidir)")
+    say("      U7'nin GND bacağındaki D15/D16 düzeni TI'nin 'reverse input' şemasından (SNVS629F Şekil 29) türetilmiştir;")
+    say("      ters bağlama ve gerilim altında ters çevirme denemeleri prototipte yapılmalıdır")
+
 
 # ---------------------------------------------------------------- 4. function <-> wiring
 # What each processor pin can do, from the pin table of the STM32G431 datasheet (DS12589 Rev 6, LQFP64 column
@@ -381,6 +416,9 @@ IC_PINS = {   # reference prefix -> {symbol pin name: package pin number}  [data
     "U3": ({"GND": "1", "VO": "2", "VI": "3"}, "LDL1117 SOT223, ST DS12022 (soğutma pedi = çıkış)"),
     "U4": ({"VDD": "1", "HI": "2", "LI": "3", "VSS": "4", "LO": "5", "HS": "6", "HO": "7", "HB": "8"}, "LM5109B, TI SNVS477C"),
     "Q1": ({"G": "1", "D": "2", "S": "3"}, "IPP045N10N3 G TO-220, Infineon Rev 2.9 (sırt = akaç)"),
+    "U7": ({"VS": "1", "GND": "2", "OFF": "3", "IN": "4", "GATE": "5", "OUT": "6"}, "LM5050-1 TSOT-23-6, TI SNVS629F"),
+    "Q7": ({"G": "1", "S": "2", "D": "3"}, "IPT015N10N5 TOLL, Infineon Rev 2.4 (bacak 1 kapı, 2-8 kaynak, sırt = akaç)"),
+    "D15": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"),
     "D8": ({"A": "1", "K": "2", "COM": "3"}, "BAT54S SOT-23"),
     "D1": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"), "D5": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"),
     "D11": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"), "D2": ({"K": "1", "A": "2"}, "LED: ped 1 = katot")}
@@ -420,10 +458,26 @@ def function():
         return bool(port) and func in MCU_PIN.get(port, ("", ""))[1].split()
 
     # ---- power path
-    ok = (net("J1", "2") == "VIN" and net("J1", "1") == "GND" and link("VIN", "VBUS", "F") == ["F1"]
+    ok = (net("J1", "2") == "VIN" and net("J1", "1") == "GND" and link("VIN", "VIN_F", "F") == ["F1"]
+          and net("Q7", "S") == "VIN_F" and net("Q7", "D") == "VBUS"
           and net("D1", "K") == "VBUS" and net("D1", "A") == "GND"
           and all(net(c, "1") == "VBUS" and net(c, "2") == "GND" for c in ("C1", "C2", "C3", "C4")))
-    check(ok, "güç yolu: J1(+) -> F1 sigorta -> VBUS; TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta")
+    check(ok, "güç yolu: J1(+) -> F1 sigorta -> Q7 (kaynak girişte, akaç barada: gövde diyodu ileri yönde) -> VBUS; "
+              "TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta")
+    ok = (net("U7", "IN") == "VIN_F" and net("U7", "OUT") == "VBUS" and net("U7", "GATE") == net("Q7", "G") != "GND"
+          and net("U7", "GND") == net("U7", "OFF") == "RP_GND" and link("VBUS", net("U7", "VS"), "R") == ["R70"]
+          and link(net("U7", "VS"), "RP_GND", "C") == ["C79"]
+          and net("D15", "K") == "VIN_F" and net("D15", "A") == "RP_GND"
+          and net("D16", "K") == "GND" and net("D16", "A") == "RP_GND"
+          and net("D17", "K") == "VBUS" and net("D17", "A") == "GND")
+    check(ok, "ideal diyot: U7 girişi (IN) Q7 kaynağında, çıkışı (OUT) barada, kapıyı U7 sürer; U7'nin GND'si kart GND'sine "
+              "yalnız D16 üzerinden bağlı, D15 onu girişe kenetler; OFF bacağı U7 GND'sinde (devre hep etkin); D17 barada")
+    # with + and - swapped nothing but the blocking parts may hang on the input side of Q7
+    front = {n: sorted(p["ref"] for p in D.PARTS if n in p["pins"].values()) for n in ("VIN", "VIN_F")}
+    ok = front["VIN"] == ["F1", "J1"] and front["VIN_F"] == ["C80", "D15", "F1", "Q7", "U7"] and BY["C80"]["sym"] == "Device:C"
+    check(ok, "ters beslemede akım yolu yok: Q7'nin giriş tarafında yalnız J1, F1, Q7 (kaynak), U7 (IN), D15 (katot) ve "
+              "seramik C80 var; girişle GND arasında diyot ya da kutuplu kondansatör yok"
+              + ("" if ok else f" - bulunan: {front}"))
     ok = (net("U2", "VIN") == "VBUS" and link(net("U2", "SW"), "+12V", "L") == ["L1"] and link("+12V", net("U2", "FB"), "R") == ["R8"]
           and link(net("U2", "FB"), "GND", "R") == ["R9"] and link("VBUS", net("U2", "ULVO"), "R") == ["R4"]
           and link(net("U2", "ULVO"), "GND", "R") == ["R5"] and link("VBUS", net("U2", "RON"), "R") == ["R6"]

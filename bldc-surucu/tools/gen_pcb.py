@@ -249,12 +249,34 @@ def power_copper(B):
     # solid ground plane on inner layer 1
     B.zone("GND", I1, rectpts(0.4, 0.4, W - 0.4, H - 0.4), prio=0, clearance=0.25, name="GND_PLANE")
     xu = D.X0["U"]
-    # fused supply input: terminal pin 1 -> fuse, on both outer layers
+    # supply input: terminal -> fuse, on both outer layers
     for layer in (F, Bk):
-        B.zone("VIN", layer, rectpts(xu - 26.6, 3.6, xu - 19.4, 22.0), prio=5, name="VIN")
-    # DC bus (+) on the bottom layer under the whole power stage
-    B.zone("VBUS", Bk, [(xu - 26.4, 24.0), (xu - 17.2, 24.0), (xu - 17.2, 15.0), (W - 2.5, 15.0),
-                        (W - 2.5, H - 1.0), (xu - 26.4, H - 1.0)], prio=3, name="VBUS_BOTTOM")
+        B.zone("VIN", layer, rectpts(xu - 26.6, 3.6, xu - 19.8, 22.0), prio=5, name="VIN")
+    # fuse -> ideal-diode MOSFET Q7: wide bottom-layer copper up to the board edge, stitched to a top-layer
+    # strip that carries the source pad.  Foreign vias may pass through the bottom pour (router: SOFT_ZONES).
+    qx = D.QX
+    B.zone("VIN_F", Bk, [(xu - 26.1, 25.6), (xu - 19.1, 25.6), (xu - 19.1, 8.5), (xu - 17.0, 8.5), (xu - 17.0, 0.7),
+                         (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 32.0), (xu - 26.1, 32.0)],
+           prio=5, name="VINF_BOTTOM")
+    B.zone("VIN_F", F, [(xu - 17.0, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
+                        (xu - 17.0, 3.5)], prio=5, name="VINF_TOP")
+    for vx in (qx - 11.1, qx - 9.75, qx - 8.4, qx - 7.05, qx - 5.7):
+        for vy in (1.45, 2.75):
+            B.via("VIN_F", vx, vy, 1.0, 0.5)
+    # Q7 drain -> DC bus: top-layer copper from the drain pad to the first bulk capacitor, stitched to the bus pour
+    B.zone("VBUS", F, rectpts(qx - 5.25, 5.95, qx + 5.25, 21.4), prio=4, name="VBUS_Q7")
+    for vx in (qx - 4.5, qx - 3.0, qx - 1.5, qx, qx + 1.5, qx + 3.0, qx + 4.5):
+        for vy in (15.25, 16.75):
+            B.via("VBUS", vx, vy, 1.0, 0.5)
+    # U7 pin 6 (drain sense, a few mA): on the top layer it is enclosed by the gate track and the source copper,
+    # so it drops to inner layer 2 next to the pin and joins the bus at the first stitching via
+    B.track("VBUS", F, [(qx - 7.0, 4.5), (qx - 5.5, 4.5)], 0.3)
+    B.via("VBUS", qx - 5.5, 4.5, 0.6, 0.3)
+    B.track("VBUS", pcbnew.In2_Cu, [(qx - 5.5, 4.5), (qx - 5.5, 15.25), (qx - 4.5, 15.25)], 0.3)
+    # DC bus (+) on the bottom layer under the whole power stage (and under the drain pad of Q7)
+    B.zone("VBUS", Bk, [(xu - 26.4, 32.6), (xu - 13.4, 32.6), (xu - 13.4, 15.2), (qx - 4.9, 15.2), (qx - 4.9, 6.0),
+                        (qx + 5.2, 6.0), (qx + 5.2, 15.0), (W - 2.5, 15.0), (W - 2.5, H - 1.0), (xu - 26.4, H - 1.0)],
+           prio=3, name="VBUS_BOTTOM")
     for ph, x0 in D.X0.items():
         # phase node: FET pins -> straight strip -> motor terminal
         B.zone(f"PH_{ph}", F, [(x0 + 2.0, 3.6), (x0 + 10.0, 3.6), (x0 + 10.0, fy - 4.6), (x0 + 11.0, fy - 3.6),

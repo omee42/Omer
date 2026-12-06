@@ -28,7 +28,7 @@ PROX_R = 0.8         # mm around SMD pads of other nets that tracks avoid when t
 PROX_COST = 0.8
 HW = 1.6            # heuristic weight (weighted A*: far fewer expansions on long nets)
 VIA_COST = 14.0
-SOFT_ZONES = ("VBUS_BOTTOM",)       # foreign vias may pass through these pours (they get an anti-pad)
+SOFT_ZONES = ("VBUS_BOTTOM", "VINF_BOTTOM")       # foreign vias may pass through these pours (they get an anti-pad)
 PLANE_NET = "GND"                   # every pad of this net may simply via into inner layer 1
 POWER_PREFIX = ("VBUS", "VIN", "PH_", "SH_")
 
@@ -58,6 +58,7 @@ class Router:
         self.ztarget = {}            # net -> bool[3,ny,nx]
         self.pads = []
         self.netname = {}
+        self.fixed = {}              # net -> [(layer, ix, iy)] of copper drawn by hand before routing
         self.plane_now = False
         self.YY, self.XX = np.mgrid[0:self.ny, 0:self.nx]
         self.load()
@@ -141,14 +142,20 @@ class Router:
                                           c=(ToMM(c.x), ToMM(c.y)), layers=ls, smd=smd))
         for t in b.GetTracks():
             net = t.GetNetCode()
+            fx = self.fixed.setdefault(net, [])  # hand-placed copper: part of the net's connected tree
             if t.GetClass() == "PCB_VIA":
                 p = t.GetPosition()
                 self.mark_via(ToMM(p.x), ToMM(p.y), net, ToMM(t.GetWidth()))
+                fx += [(l, int(round(ToMM(p.x) / RES)), int(round(ToMM(p.y) / RES))) for l in range(3)]
             else:
                 l = LAYERS.index(t.GetLayer()) if t.GetLayer() in LAYERS else None
                 if l is not None:
                     s, e = t.GetStart(), t.GetEnd()
-                    self.stamp_seg(l, ToMM(s.x), ToMM(s.y), ToMM(e.x), ToMM(e.y), ToMM(t.GetWidth()) / 2 + CLR + TW / 2 + 0.02, net)
+                    xa, ya, xb, yb = ToMM(s.x), ToMM(s.y), ToMM(e.x), ToMM(e.y)
+                    self.stamp_seg(l, xa, ya, xb, yb, ToMM(t.GetWidth()) / 2 + CLR + TW / 2 + 0.02, net)
+                    n = max(1, int(math.hypot(xb - xa, yb - ya) / (RES / 2)))
+                    fx += [(l, int(round((xa + (xb - xa) * i / n) / RES)), int(round((ya + (yb - ya) * i / n) / RES)))
+                           for i in range(n + 1)]
         for z in b.Zones():
             if z.GetIsRuleArea():
                 continue
@@ -469,6 +476,11 @@ class Router:
                 ys, xs = np.nonzero(tree[l])
                 if len(xs):
                     rects.append((xs.min(), ys.min(), xs.max(), ys.max()))
+        fx = self.fixed.get(net)
+        if fx and not plane:
+            for (l, ix, iy) in fx:
+                tree[l, iy, ix] = True
+            rects.append((min(c[1] for c in fx), min(c[2] for c in fx), max(c[1] for c in fx), max(c[2] for c in fx)))
         done = []
         for p in list(todo):                      # pads already sitting in their zone / in the plane
             cix, ciy = int(round(p["c"][0] / RES)), int(round(p["c"][1] / RES))

@@ -322,6 +322,14 @@
         "pattern": "/Güç/VIN"
       },
       {
+        "netclass": "Power",
+        "pattern": "VIN_F"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Güç/VIN_F"
+      },
+      {
         "netclass": "Supply",
         "pattern": "+12V"
       },

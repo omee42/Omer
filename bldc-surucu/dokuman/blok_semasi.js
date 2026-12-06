@@ -17,25 +17,26 @@ function arrow(pts, label, lx, ly, color = '#333', anchor = 'middle') {
 }
 const P = '#B5541C', D = '#2B5F93', M = '#2F7039', G = '#555555';
 // power row
-box(20, 40, 170, 90, 'pwr', '40 V DC giriş', ['J1 klemensi']);
-box(250, 40, 170, 90, 'pwr', 'Sigorta', ['F1 · 20 A · ≥ 58 V DC']);
-box(480, 40, 250, 90, 'pwr', 'Bara (VBUS)', ['TVS SMCJ48A', '4 × 1000 µF / 63 V']);
+box(20, 40, 135, 90, 'pwr', '40 V DC giriş', ['J1 klemensi']);
+box(180, 40, 145, 90, 'pwr', 'Sigorta', ['F1 · 20 A', '≥ 58 V DC']);
+box(350, 40, 180, 90, 'pwr', 'İdeal diyot', ['ters besleme koruması', 'Q7 + U7']);
+box(555, 40, 235, 90, 'pwr', 'Bara (VBUS)', ['TVS SMCJ48A', '4 × 1000 µF / 63 V']);
 box(880, 40, 300, 140, 'pwr', '3 yarım köprü', ['6 × MOSFET (100 V, 4,5 mΩ)', '3 × şönt 2 mΩ (alt kolda)', 'faz gerilimi bölücüleri']);
 box(1310, 60, 170, 100, 'pwr', 'Motor', ['J2 · J3 · J4', 'U · V · W']);
-arrow([[190, 85], [244, 85]], '', 0, 0, P); arrow([[420, 85], [474, 85]], '', 0, 0, P);
-arrow([[730, 85], [874, 85]], '40 V güç', 802, 75, P); arrow([[1180, 110], [1304, 110]], '3 faz', 1242, 100, P);
+arrow([[155, 85], [175, 85]], '', 0, 0, P); arrow([[325, 85], [345, 85]], '', 0, 0, P); arrow([[530, 85], [550, 85]], '', 0, 0, P);
+arrow([[790, 85], [874, 85]], '40 V güç', 832, 75, P); arrow([[1180, 110], [1304, 110]], '3 faz', 1242, 100, P);
 // supplies
-box(480, 220, 250, 80, 'drv', '12 V düşürücü', ['LM5017 · 12,1 V']);
+box(555, 220, 235, 80, 'drv', '12 V düşürücü', ['LM5017 · 12,1 V']);
 box(880, 250, 240, 80, 'drv', '3 × kapı sürücü', ['LM5109B + bootstrap']);
-box(480, 370, 250, 70, 'drv', '3,3 V regülatör', ['LDL1117S33']);
-arrow([[605, 130], [605, 214]], '', 0, 0, P);
-arrow([[730, 260], [874, 280]], '12 V', 800, 258, D);
-arrow([[605, 300], [605, 364]], '', 0, 0, D);
+box(555, 370, 235, 70, 'drv', '3,3 V regülatör', ['LDL1117S33']);
+arrow([[672, 130], [672, 214]], '', 0, 0, P);
+arrow([[790, 260], [874, 280]], '12 V', 832, 256, D);
+arrow([[672, 300], [672, 364]], '', 0, 0, D);
 arrow([[1000, 250], [1000, 186]], 'kapı sürme', 990, 224, D, 'end');
 // processor
 box(480, 510, 700, 150, 'mcu', 'İşlemci  STM32G431RBT6', ['TIM1: 6 PWM çıkışı (20 kHz, ölü zamanlı)',
   '3 dahili op-amp + 3 karşılaştırıcı: akım ölçümü ve aşırı akım', 'ADC: faz gerilimleri (BEMF), bara gerilimi, sıcaklık, pot', 'yazılım: komütasyon, hız, korumalar']);
-arrow([[605, 440], [605, 504]], '3,3 V', 615, 478, D, 'start');
+arrow([[672, 440], [672, 504]], '3,3 V', 682, 478, D, 'start');
 arrow([[960, 510], [960, 336]], '6 × PWM', 950, 430, M, 'end');
 arrow([[1150, 186], [1150, 504]], '', 0, 0, G);
 s += `<text x="1162" y="400" font-size="15" fill="${G}" font-weight="600">3 × akım (şönt)</text>`;

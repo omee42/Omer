@@ -1,4 +1,4 @@
-TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev B, 2026-12-05)
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev C, 2026-12-06)
 Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
 
 1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
@@ -8,10 +8,14 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] her girişi süren bir kaynak var
   [TAMAM ] her besleme bacağının kaynağı belli
   [TAMAM ] besleme hattı VIN: kaynağı J1 klemensi, 2 bacak
-  [TAMAM ] besleme hattı VBUS: kaynağı F1 sigortası, 21 bacak
+  [TAMAM ] besleme hattı VIN_F: kaynağı F1 sigortası, 5 bacak
+  [TAMAM ] besleme hattı VBUS: kaynağı Q7 ideal diyot (ters besleme koruması), 24 bacak
+  [TAMAM ] besleme hattı RP_VS: kaynağı R70 (VBUS'tan), 3 bacak
+  [TAMAM ] besleme hattı RP_GND: kaynağı D16 (U7'nin GND'si; ters beslemede D15 ile girişi izler), 5 bacak
   [TAMAM ] besleme hattı +12V: kaynağı L1 (U2 düşürücü çıkışı), 19 bacak
   [TAMAM ] besleme hattı +3.3VA: kaynağı FB1 ferrit, 8 bacak
-  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 92 bacak
+  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 95 bacak
+  [TAMAM ] U7 RP_GND: yakınında 1 seramik kondansatör (C79)
   [TAMAM ] U2 VBUS: yakınında 2 seramik kondansatör (C6, C7)
   [TAMAM ] U3 +12V: yakınında 2 seramik kondansatör (C10, C14)
   [TAMAM ] U1 +3.3VA: yakınında 2 seramik kondansatör (C22, C23)
@@ -19,15 +23,15 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] U4 +12V: yakınında 2 seramik kondansatör (C41, C42)
   [TAMAM ] U5 +12V: yakınında 2 seramik kondansatör (C51, C52)
   [TAMAM ] U6 +12V: yakınında 2 seramik kondansatör (C61, C62)
-  163 parça, 87 bağlantı incelendi
+  171 parça, 91 bağlantı incelendi
 
 2. PARÇA ZORLANMALARI
   Koşullar: besleme sürekli en çok 48 V, arıza anında bara en çok 58.9 V (TVS), darbe 77.4 V; kumanda klemensine yanlış gerilim 30 V
-  [TAMAM ] 56 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
+  [TAMAM ] 58 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
       en çok zorlananlar: C4 (1000uF/63V) %76; C3 (1000uF/63V) %76; C2 (1000uF/63V) %76; C1 (1000uF/63V) %76; C61 (1u/25V) %50
   [TAMAM ] baradaki seramiklerin anma gerilimi darbe geriliminin (77.4 V) üstünde
   [TAMAM ] 63 V elektrolitiklerin darbe dayanımı 1,25 x 63 = 78.8 V >= 77.4 V (kısa süreli)
-  [TAMAM ] 58 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
+  [TAMAM ] 59 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
   [TAMAM ] dirençlerin tamamında gerilim <= kılıf çalışma geriliminin %80'i
       en çok ısınanlar: R69 (220R, 0603) 41 mW = %41; R58 (39k, 1206) 89 mW = %36; R48 (39k, 1206) 89 mW = %36; R38 (39k, 1206) 89 mW = %36; R1 (39k, 1206) 89 mW = %36
   [TAMAM ] şönt 2 mOhm: 15 A sürekli 0.30 W, 30 A tepe 1.80 W   (sınır: 3 W'lık eşdeğer parçanın %60'ı = 1,8 W; asıl parça 5 W)
@@ -87,19 +91,35 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] giriş klemensi MKDS 3 (24 A) ve sigorta yuvası (22,5 A sürekli) >= 14.7 A
       canlı kaynağa takılınca kondansatör dolma darbesi ~154 A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,
       SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]
+  3.8 Ters besleme koruması - ideal diyot LM5050-1 + IPT015N10N5  [TI SNVS629F, Infineon Rev 2.4]
+  [TAMAM ] Q7 ısısı: 16.3 A'de en çok 0.91 W (3.4 mOhm sıcak) -> jonksiyon 105 °C (60 °C ortam, 50 °C/W kart bakırı; soğutucu gerekmez)   (sınır: 150 °C - 25 °C pay)
+      karşılaştırma: aynı akımda seri Schottky diyot ~9 W harcardı; Q7 nominal 14.7 A'de 0.74 W
+  [TAMAM ] Q7 kapı gerilimi: U7 kaynağın 9-14 V üstünü verir   (sınır: MOSFET VGS en çok +-20 V; RDS(on) 6 V ve 10 V'ta tanımlı)
+  [TAMAM ] U7 bacak gerilimleri: arızada 58.9 V, TVS darbesinde 77.4 V   (sınır: çalışma 75 V, mutlak en çok 100 V)
+  [TAMAM ] ters besleme, bara kondansatörleri hâlâ 48 V doluyken (en kötü durum): Q7, U7, C79 ve D15-D17 üzerinde 96 V; nominal 40 V'ta 80 V   (sınır: 100 V (MOSFET, LM5050-1, BAT46W, C79))
+      ters bağlantıda: U7 kapıyı kaynağa kısa tutar, Q7 gövde diyodu ters yönde -> karta akım girmez, sigorta atmaz;
+      U7 baradan ~3,5 mA çeker, D17 barayı -0,3 V'ta tutar (LM5017 girişi ve elektrolitikler için sınır -0,3 V / ~-1 V)
+      geri akım (bara > giriş, eşik -28 mV): kapı en az 1,8 A ile boşalır -> Q7 ~117 ns'de kapanır; frenleme enerjisi kaynağa dönemez (madde 3.7'deki 2.2 J sınırı geçerlidir)
+      U7'nin GND bacağındaki D15/D16 düzeni TI'nin 'reverse input' şemasından (SNVS629F Şekil 29) türetilmiştir;
+      ters bağlama ve gerilim altında ters çevirme denemeleri prototipte yapılmalıdır
 
 4. ÇALIŞMA MANTIĞI - DEVRE UYUMU (her işlev, bağlantı listesinde izlenerek)
   [TAMAM ] LM5017MR: bacak numaraları veri sayfasıyla aynı [LM5017, TI SNVS783K]
   [TAMAM ] LDL1117S33R: bacak numaraları veri sayfasıyla aynı [LDL1117 SOT223, ST DS12022 (soğutma pedi = çıkış)]
   [TAMAM ] LM5109BMA: bacak numaraları veri sayfasıyla aynı [LM5109B, TI SNVS477C]
   [TAMAM ] IPP045N10N3G: bacak numaraları veri sayfasıyla aynı [IPP045N10N3 G TO-220, Infineon Rev 2.9 (sırt = akaç)]
+  [TAMAM ] LM5050MK-1: bacak numaraları veri sayfasıyla aynı [LM5050-1 TSOT-23-6, TI SNVS629F]
+  [TAMAM ] IPT015N10N5: bacak numaraları veri sayfasıyla aynı [IPT015N10N5 TOLL, Infineon Rev 2.4 (bacak 1 kapı, 2-8 kaynak, sırt = akaç)]
+  [TAMAM ] BAT46W: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
   [TAMAM ] BAT54S: bacak numaraları veri sayfasıyla aynı [BAT54S SOT-23]
   [TAMAM ] SMCJ48A: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
   [TAMAM ] ES1D: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
   [TAMAM ] BAT46W: bacak numaraları veri sayfasıyla aynı [diyot: ped 1 = katot]
   [TAMAM ] YEŞİL: bacak numaraları veri sayfasıyla aynı [LED: ped 1 = katot]
   [TAMAM ] STM32G431RBT6: kullanılan 33 bacağın LQFP64 numarası veri sayfasıyla aynı [ST DS12589 Rev 6]
-  [TAMAM ] güç yolu: J1(+) -> F1 sigorta -> VBUS; TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta
+  [TAMAM ] güç yolu: J1(+) -> F1 sigorta -> Q7 (kaynak girişte, akaç barada: gövde diyodu ileri yönde) -> VBUS; TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta
+  [TAMAM ] ideal diyot: U7 girişi (IN) Q7 kaynağında, çıkışı (OUT) barada, kapıyı U7 sürer; U7'nin GND'si kart GND'sine yalnız D16 üzerinden bağlı, D15 onu girişe kenetler; OFF bacağı U7 GND'sinde (devre hep etkin); D17 barada
+  [TAMAM ] ters beslemede akım yolu yok: Q7'nin giriş tarafında yalnız J1, F1, Q7 (kaynak), U7 (IN), D15 (katot) ve seramik C80 var; girişle GND arasında diyot ya da kutuplu kondansatör yok
   [TAMAM ] 12 V düşürücü: VBUS -> U2 -> L1 -> +12V; geri besleme R8/R9, UVLO R4/R5, süre R6, bootstrap C9, VCC C8
   [TAMAM ] 3,3 V: +12V -> U3 -> +3V3 -> işlemci; analog besleme FB1 ferrit üzerinden
   [TAMAM ] faz U PWM: TIM1_CH1 (PA8) -> U4.HI, TIM1_CH1N (PC13) -> U4.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
@@ -135,21 +155,24 @@ SONUÇ: 0 hata, 1 uyarı
   uyarı: besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün
 
 5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
-  [TAMAM ] 163 parça, 434 bacak / 446 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+  [TAMAM ] 171 parça, 455 bacak / 467 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
   [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
-      ağ sınıfı Default: 1088 yol parçası, en dar 0.25 mm (GND)
-      ağ sınıfı Power: 87 yol parçası, en dar 0.50 mm (VBUS)
-      ağ sınıfı Supply: 421 yol parçası, en dar 0.25 mm (+3V3)
-      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
-      bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 519 mm2
-      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
-      bakır dolgu LDO_TAB (+3V3, F.Cu): 52 mm2
-      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
-      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
-      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      ağ sınıfı Default: 1121 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 99 yol parçası, en dar 0.40 mm (VBUS)
+      ağ sınıfı Supply: 407 yol parçası, en dar 0.25 mm (+3V3)
+      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
       bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
-      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
-      bakır dolgu VIN (/Güç/VIN, F.Cu): 129 mm2
+      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
       bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 519 mm2
-      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5253 mm2
-      bakır dolgu VIN (/Güç/VIN, B.Cu): 129 mm2
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 52 mm2
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 519 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
+      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
+      bakır dolgu VINF_TOP (/Güç/VIN_F, F.Cu): 48 mm2
+      bakır dolgu VIN (/Güç/VIN, B.Cu): 123 mm2
+      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 232 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5199 mm2
