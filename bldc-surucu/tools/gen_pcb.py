@@ -170,6 +170,18 @@ def tune_footprint(fp, name):
             pad.SetSize(VECTOR2I(FromMM(w), FromMM(0.5)))
             pad.SetPosition(P(x, 0)); pad.SetPos0(P(x, 0))
             pad.SetLayerSet(only_cu)
+    if name == "R_2512_6332Metric":
+        # current shunt: land pattern of the resistor's data sheet (Bourns CSS2H-2512: pads 1.80 x 3.40 mm, 3.40 mm apart)
+        # instead of the generic 2512 pattern - a longer joint under the 30 A terminals, sense taps where the maker draws them
+        for pad in fp.Pads():
+            x = -2.6 if pad.GetNumber() == "1" else 2.6
+            pad.SetSize(VECTOR2I(FromMM(1.8), FromMM(3.4)))
+            pad.SetPosition(P(x, 0)); pad.SetPos0(P(x, 0))
+        for item in fp.GraphicalItems():         # the library's silk lines would now end on the longer pads
+            if item.GetLayer() == pcbnew.F_SilkS and isinstance(item, pcbnew.FP_SHAPE):
+                a, e = item.GetStart0(), item.GetEnd0()
+                a, e = P(max(-1.0, min(1.0, ToMM(a.x))), ToMM(a.y)), P(max(-1.0, min(1.0, ToMM(e.x))), ToMM(e.y))
+                item.SetStart0(a); item.SetEnd0(e); item.SetStart(a); item.SetEnd(e)
     if "ThermalVias" in name:
         for pad in fp.Pads():
             if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ToMM(pad.GetDrillSize().x) < 0.3:
@@ -286,6 +298,10 @@ def power_copper(B):
         B.zone(f"SH_{ph}", F, [(x0 - 3.2, fy - 5.0), (x0 + 0.4, fy - 5.0), (x0 + 1.05, fy - 4.2),
                                (x0 + 1.05, fy + 2.0), (x0 - 1.1, fy + 2.0), (x0 - 1.1, fy - 2.4),
                                (x0 - 3.2, fy - 3.0)], prio=4, name=f"SH_{ph}")
+        # Kelvin pair: from the two taps between the shunt pads to a common launch point west of the resistor;
+        # from there the router takes both tracks to the amplifier side by side (router.py, PAIR_*)
+        B.track(f"IS{ph}_P", F, [(x0 - 1.6, 58.05), (x0 - 2.5, 57.25), (x0 - 4.5, 57.25)], 0.25)
+        B.track(f"IS{ph}_N", F, [(x0 - 1.6, 55.95), (x0 - 2.5, 56.75), (x0 - 4.5, 56.75)], 0.25)
         # shunt ground side: local pour stitched into the ground plane
         B.zone("GND", F, rectpts(x0 - 3.2, 44.6, x0 + 1.0, 54.8), prio=4, name=f"GND_SHUNT_{ph}")
         for vx in (x0 - 2.4, x0 - 1.1, x0 + 0.2):

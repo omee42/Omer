@@ -11,6 +11,11 @@ Connections that fail are retried after ripping up the routes that block them
 (with a memory of contended cells), and as a last resort the area around a
 walled-in pad is cleared and rebuilt.
 
+The Kelvin lines of the current shunts (ISx_P / ISx_N) are routed before all
+other signals and as pairs: the second line of a pair is pulled against the
+first one over the whole length, both avoid the switching regulator, and the
+finished pair is frozen (it is never ripped up again).
+
 usage: router.py in.kicad_pcb out.kicad_pcb
 """
 import heapq, math, sys, time
@@ -31,6 +36,13 @@ VIA_COST = 14.0
 SOFT_ZONES = ("VBUS_BOTTOM", "VINF_BOTTOM")       # foreign vias may pass through these pours (they get an anti-pad)
 PLANE_NET = "GND"                   # every pad of this net may simply via into inner layer 1
 POWER_PREFIX = ("VBUS", "VIN", "PH_", "SH_")
+PAIRS = [(f"IS{ph}_P", f"IS{ph}_N") for ph in "UVW"]      # shunt Kelvin lines: routed side by side
+PAIR_REACH = 16      # cells: beyond this distance from its partner a track pays the full penalty
+PAIR_FOLLOW = 1.5    # cost per step and per cell of distance from the partner (free up to 2 cells = 0.5 mm pitch)
+PAIR_TIGHT = 4.0     # first line of a pair: cost per step where there is no room for the partner beside it
+PAIR_BOTTOM = 1.5    # pairs stay off the bottom layer (DC bus copper) when they can
+PAIR_NOISY = 8.0     # ... and out of the footprint of the switching regulator
+NOISY_REFS = ("L1", "U2")
 
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 DCOST = [1.0, 1.4142, 1.0, 1.4142, 1.0, 1.4142, 1.0, 1.4142]
@@ -60,6 +72,9 @@ class Router:
         self.netname = {}
         self.fixed = {}              # net -> [(layer, ix, iy)] of copper drawn by hand before routing
         self.plane_now = False
+        self.extra = None            # per-cell step cost used while a Kelvin pair is being routed
+        self.frozen = []             # finished pairs: written to the board, never ripped up
+        self.noisy = np.zeros((self.ny, self.nx), bool)
         self.YY, self.XX = np.mgrid[0:self.ny, 0:self.nx]
         self.load()
 
@@ -113,13 +128,17 @@ class Router:
         for fp in b.GetFootprints():
             ref = fp.GetReference()
             for pad in fp.Pads():
-                if ref.startswith("NT") and pad.GetNumber() == "1":
-                    continue                     # net-tie pad 1 sits on the shunt pad of its own net
                 bb = pad.GetBoundingBox()
                 x1, y1, x2, y2 = ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())
                 net = pad.GetNetCode()
                 name = pad.GetNetname()
                 att = pad.GetAttribute()
+                if ref.startswith("NT") and pad.GetNumber() == "1":
+                    # net-tie pad 1 is a finger of the shunt pad (same net): copper to keep clear of, but not a pad
+                    # that needs a connection of its own
+                    for l in [i for i, L in enumerate(LAYERS) if pad.IsOnLayer(L)]:
+                        self.stamp_rect(l, x1, y1, x2, y2, (PCLR if is_power(name) else CLR) + TW / 2 + 0.02, net)
+                    continue
                 if att == pcbnew.PAD_ATTRIB_NPTH:
                     d = ToMM(pad.GetDrillSize().x) / 2
                     c = pad.GetPosition()
@@ -140,6 +159,11 @@ class Router:
                 if net > 0:
                     self.pads.append(dict(ref=ref, num=pad.GetNumber(), net=net, name=name, box=(x1, y1, x2, y2),
                                           c=(ToMM(c.x), ToMM(c.y)), layers=ls, smd=smd))
+            if ref in NOISY_REFS:
+                bb = fp.GetBoundingBox(False, False)
+                ix1, iy1, ix2, iy2 = self._win(ToMM(bb.GetLeft()) - 1.0, ToMM(bb.GetTop()) - 1.0,
+                                               ToMM(bb.GetRight()) + 1.0, ToMM(bb.GetBottom()) + 1.0)
+                self.noisy[iy1:iy2 + 1, ix1:ix2 + 1] = True
         for t in b.GetTracks():
             net = t.GetNetCode()
             fx = self.fixed.setdefault(net, [])  # hand-placed copper: part of the net's connected tree
@@ -281,6 +305,7 @@ class Router:
         PEN = 60.0
         proxb = self.proxb
         hist = self.hist
+        ex = self.extra
 
         def h(x, y):
             best = 1e9
@@ -350,6 +375,8 @@ class Router:
                     ng += hist.get(nidx, 0.0)
                 if penb is not None and penb[nidx]:
                     ng += PEN
+                if ex is not None:
+                    ng += ex[nidx]
                 if ng < g.get(ns, 1e18):
                     g[ns] = ng
                     parent[ns] = s
@@ -482,10 +509,12 @@ class Router:
                 tree[l, iy, ix] = True
             rects.append((min(c[1] for c in fx), min(c[2] for c in fx), max(c[1] for c in fx), max(c[2] for c in fx)))
         done = []
-        for p in list(todo):                      # pads already sitting in their zone / in the plane
+        fxs = set(fx) if fx and not plane else set()
+        for p in list(todo):                      # pads already sitting in their zone / in the plane / on hand-drawn copper
             cix, ciy = int(round(p["c"][0] / RES)), int(round(p["c"][1] / RES))
             inz = zt is not None and any(zt[l, ciy, cix] for l in p["layers"])
-            if inz or (plane and not p["smd"]):
+            onfx = bool(fxs) and any((l, ix, iy) in fxs for l in p["layers"] for (ix, iy) in self.pad_cells(p))
+            if inz or onfx or (plane and not p["smd"]):
                 todo.remove(p); done.append(p)
         if not done and not rects:
             first = max(todo, key=lambda p: (not p["smd"], (p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1])))
@@ -625,6 +654,83 @@ class Router:
                 keys.add(key)
         return keys
 
+    # ---------------------------------------------------------------- Kelvin pairs
+    def copper_cells(self, net):
+        """bool[3,ny,nx]: grid cells under the routed and the hand-drawn copper of a net"""
+        m = np.zeros((3, self.ny, self.nx), bool)
+        for (l, ix, iy) in self.fixed.get(net, []):
+            m[l, iy, ix] = True
+        r = self.routes.get(net)
+        if r:
+            for (l, xa, ya, xb, yb) in r["tracks"]:
+                n = max(1, int(math.hypot(xb - xa, yb - ya) / (RES / 2)))
+                for i in range(n + 1):
+                    m[l, int(round((ya + (yb - ya) * i / n) / RES)), int(round((xa + (xb - xa) * i / n) / RES))] = True
+            for (x, y) in r["vias"]:
+                m[:, int(round(y / RES)), int(round(x / RES))] = True
+        return m
+
+    def pair_cost(self, net, partner=None):
+        """step costs for one line of a pair: where it should not run and, for the second line, how far it is
+        from the first one (on the same layer, so both lines also change layer together)"""
+        ex = np.zeros((3, self.ny, self.nx), np.float32)
+        ex[2] += PAIR_BOTTOM
+        ex += self.noisy[None] * PAIR_NOISY
+        if partner is None:
+            free, _ = self.maps(net)
+            for l in range(3):
+                ex[l] += (free[l] & self.dilate(~free[l], 2)) * PAIR_TIGHT
+        else:
+            for l in range(3):
+                dist = np.full((self.ny, self.nx), PAIR_REACH, np.float32)
+                m = partner[l]
+                if m.any():
+                    dist[m] = 0
+                    for d in range(1, PAIR_REACH):
+                        m2 = self.dilate(m, 1)
+                        dist[m2 & ~m] = d
+                        m = m2
+                ex[l] += PAIR_FOLLOW * np.clip(dist - 2, 0, None)
+        return ex.ravel().tolist()
+
+    def freeze(self, key):
+        """make a finished route part of the fixed copper"""
+        r = self.routes.pop(key)
+        self.frozen.append(r)
+        hard, novia = self.hard, self.novia
+        self.hard, self.novia, self.cur = self.base, self.novia_base, None
+        rt = TW / 2 + CLR + TW / 2 + 0.03
+        for (l, xa, ya, xb, yb) in r["tracks"]:
+            self.stamp_seg(l, xa, ya, xb, yb, rt, r["net"])
+        for (x, y) in r["vias"]:
+            self.mark_via(x, y, r["net"])
+        self.hard, self.novia = hard, novia
+        self.rebuild()
+
+    def route_pairs(self, codes):
+        """returns {net: unrouted pads}"""
+        failed = {}
+        for a, b in PAIRS:
+            if a not in codes or b not in codes:
+                continue
+            na, nb = codes[a], codes[b]
+            self.extra = self.pair_cost(na)
+            fa, _ = self.route_net(na)
+            self.extra = self.pair_cost(nb, self.copper_cells(na))
+            fb, _ = self.route_net(nb)
+            self.extra = None
+            for net, fl in ((na, fa), (nb, fb)):
+                if fl:
+                    failed[net] = [(p["ref"], p["num"]) for p in fl]
+            ca, cb = self.copper_cells(na), self.copper_cells(nb)
+            near = np.stack([self.dilate(cb[l], 4) for l in range(3)])        # within 1 mm, same layer
+            together = 100.0 * (ca & near).sum() / max(1, ca.sum())
+            print(f"  pair {a} / {b}: {len(self.routes[na]['vias'])} + {len(self.routes[nb]['vias'])} vias, "
+                  f"{together:.0f} % of {a} within 1 mm of {b}")
+            self.freeze(na)
+            self.freeze(nb)
+        return failed
+
     def rip(self, key):
         self.routes.pop(key, None)
         self.rips[key] = self.rips.get(key, 0) + 1
@@ -639,9 +745,10 @@ class Router:
             ps = nets[net]
             xs = [p["c"][0] for p in ps]; ys = [p["c"][1] for p in ps]
             return (max(xs) - min(xs)) + (max(ys) - min(ys))
-        order = sorted((n for n in nets if len(nets[n]) >= 2 or n in self.ztarget), key=span)
+        codes = {self.netname[n]: n for n in nets}
+        paired = {codes[x] for pr in PAIRS for x in pr if x in codes}
+        order = sorted((n for n in nets if (len(nets[n]) >= 2 or n in self.ztarget) and n not in paired), key=span)
         order.remove(plane_code)
-        order.insert(0, plane_code)
         t0 = time.time()
         from collections import deque
         failed = {}
@@ -682,11 +789,19 @@ class Router:
                 else:
                     failed[net] = [(p["ref"], p["num"]) for p in fails]
 
+        # ground drops first, then the short nets of the three amplifier networks next to the processor (the pairs
+        # end there and must not wall them in), then the Kelvin pairs, then everything else
+        local = [n for n in order if self.netname[n].startswith("OP") and self.netname[n][3:] in ("_P", "_N", "_OUT")]
+        order = [n for n in order if n not in local]
+        drain(deque([plane_code] + local))
+        failed.update(self.route_pairs(codes))
         drain(deque(order))
         # last resort for pads that are walled in: clear everything routed around them, connect them first,
         # then put the removed connections back
         for radius in (1.5, 2.5, 4.0, 6.0):
             for net in list(failed):
+                if net in paired:                 # a frozen pair is not rebuilt: it is reported as unrouted
+                    continue
                 keys = self.near_keys(net, failed[net], radius)
                 if not keys:
                     continue
@@ -704,11 +819,11 @@ class Router:
                     if n2 not in redo:
                         redo.append(n2)
                 drain(deque(redo))
-            if not failed:
+            if not [n for n in failed if n not in paired]:
                 break
         budget = state["budget"]
-        ntr = sum(len(r["tracks"]) for r in self.routes.values())
-        nvi = sum(len(r["vias"]) for r in self.routes.values())
+        ntr = sum(len(r["tracks"]) for r in self.frozen + list(self.routes.values()))
+        nvi = sum(len(r["vias"]) for r in self.frozen + list(self.routes.values()))
         nfail = sum(len(v) for v in failed.values())
         print(f"routed in {time.time()-t0:.0f} s: {ntr} segments, {nvi} vias, {nfail} unrouted pads, budget left {budget}")
         for net, v in failed.items():
@@ -717,7 +832,7 @@ class Router:
 
     def write(self, out):
         b = self.b
-        for r in self.routes.values():
+        for r in self.frozen + list(self.routes.values()):
             for (l, xa, ya, xb, yb) in r["tracks"]:
                 t = pcbnew.PCB_TRACK(b)
                 t.SetStart(VECTOR2I(FromMM(xa), FromMM(ya))); t.SetEnd(VECTOR2I(FromMM(xb), FromMM(yb)))
@@ -729,10 +844,86 @@ class Router:
                 v.SetWidth(FromMM(VIA_D)); v.SetDrill(FromMM(VIA_H))
                 v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNetCode(r["net"])
                 b.Add(v)
+        print("tidy: %d tracks split at T-junctions, %d left-over launch pieces removed" % tidy_board(b))
         pcbnew.SaveBoard(out, b)
 
 
+def tidy_board(b):
+    """Two clean-ups on the routed board; returns (tracks split, launch-track pieces removed).
+
+    1. T-junctions become real joints: a track that is met in its middle by the end of another track of its net (or by
+       a via) is split there. KiCad decides "dangling" by the distance to the END points of the neighbours, so a short
+       stub ending on the middle of a wide track is otherwise reported as unconnected.
+    2. The hand-drawn launch tracks of the Kelvin pairs are longer than needed; what is left of them beyond the point
+       where the route joined is removed (copper that leads nowhere is an antenna on a measuring line)."""
+    from collections import Counter
+    tol = 500                                             # 0.5 um, in board units (nm)
+    tracks = [t for t in b.GetTracks() if t.GetClass() == "PCB_TRACK"]
+    pts = {}
+    for t in b.GetTracks():
+        lst = pts.setdefault(t.GetNetCode(), [])
+        if t.GetClass() == "PCB_VIA":
+            lst.append((None, t.GetPosition().x, t.GetPosition().y))
+        elif t.GetClass() == "PCB_TRACK":
+            lst += [(t.GetLayer(), t.GetStart().x, t.GetStart().y), (t.GetLayer(), t.GetEnd().x, t.GetEnd().y)]
+    nsplit = 0
+    for t in tracks:
+        s, e, lay = t.GetStart(), t.GetEnd(), t.GetLayer()
+        dx, dy = e.x - s.x, e.y - s.y
+        l2 = dx * dx + dy * dy
+        if l2 == 0:
+            continue
+        cuts = {}
+        for (pl, px, py) in pts[t.GetNetCode()]:
+            if pl is not None and pl != lay:
+                continue
+            if max(abs(px - s.x), abs(py - s.y)) <= tol or max(abs(px - e.x), abs(py - e.y)) <= tol:
+                continue
+            u = ((px - s.x) * dx + (py - s.y) * dy) / l2
+            if 0 < u < 1 and abs(s.x + u * dx - px) <= tol and abs(s.y + u * dy - py) <= tol:
+                cuts[(px, py)] = u
+        if not cuts:
+            continue
+        chain = [(s.x, s.y)] + sorted(cuts, key=cuts.get) + [(e.x, e.y)]
+        t.SetEnd(VECTOR2I(*chain[1]))
+        for a, c in zip(chain[1:], chain[2:]):
+            n = pcbnew.PCB_TRACK(b)
+            n.SetStart(VECTOR2I(*a)); n.SetEnd(VECTOR2I(*c))
+            n.SetWidth(t.GetWidth()); n.SetLayer(lay); n.SetNetCode(t.GetNetCode())
+            b.Add(n)
+        nsplit += 1
+    names = {x for pr in PAIRS for x in pr}
+    pads = [p for fp in b.GetFootprints() for p in fp.Pads() if p.GetNetname() in names]
+    ncut = 0
+    while True:
+        mine = [t for t in b.GetTracks() if t.GetNetname() in names]
+        deg = Counter()
+        vias = set()
+        for t in mine:
+            if t.GetClass() == "PCB_VIA":
+                vias.add((t.GetNetCode(), t.GetPosition().x, t.GetPosition().y))
+            else:
+                deg[(t.GetNetCode(), t.GetLayer(), t.GetStart().x, t.GetStart().y)] += 1
+                deg[(t.GetNetCode(), t.GetLayer(), t.GetEnd().x, t.GetEnd().y)] += 1
+
+        def held(t, p):
+            return (deg[(t.GetNetCode(), t.GetLayer(), p.x, p.y)] > 1 or (t.GetNetCode(), p.x, p.y) in vias
+                    or any(q.GetNetCode() == t.GetNetCode() and q.IsOnLayer(t.GetLayer()) and q.HitTest(p) for q in pads))
+        dead = [t for t in mine if t.GetClass() == "PCB_TRACK" and not (held(t, t.GetStart()) and held(t, t.GetEnd()))]
+        if not dead:
+            break
+        for t in dead:
+            b.Remove(t)
+        ncut += len(dead)
+    return nsplit, ncut
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--tidy":                 # router.py --tidy in.kicad_pcb out.kicad_pcb: only the clean-up
+        board = pcbnew.LoadBoard(sys.argv[2])
+        print("tidy: %d tracks split at T-junctions, %d left-over launch pieces removed" % tidy_board(board))
+        pcbnew.SaveBoard(sys.argv[3], board)
+        sys.exit(0)
     board = pcbnew.LoadBoard(sys.argv[1])
     r = Router(board)
     fails = r.run()

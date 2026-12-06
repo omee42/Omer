@@ -6,7 +6,7 @@
   (title_block
     (title "Faz U: kapı sürücü, yarım köprü, ölçümler")
     (date "2026-12-06")
-    (rev "C")
+    (rev "D")
     (company "omee42")
     (comment 1 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -4395,14 +4395,14 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 181.61 121.92 90)
+    (at 185.42 121.92 90)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "edae9681-5aed-5a38-a6f0-c477163418ae")
     (property "Reference" "R13"
-      (at 180.975 124.714 90)
+      (at 184.785 124.714 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4411,7 +4411,7 @@
       )
     )
     (property "Value" "1k"
-      (at 182.245 124.714 90)
+      (at 186.055 124.714 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4420,7 +4420,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-      (at 181.61 121.92 0)
+      (at 185.42 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4429,7 +4429,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 181.61 121.92 0)
+      (at 185.42 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4438,7 +4438,7 @@
       )
     )
     (property "Tolerans" "1%"
-      (at 181.61 121.92 0)
+      (at 185.42 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4463,14 +4463,14 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 181.61 142.24 90)
+    (at 185.42 142.24 90)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "ec1eb2b4-b5f3-5f27-a1d0-917d1eef9d93")
     (property "Reference" "R15"
-      (at 180.975 145.034 90)
+      (at 184.785 145.034 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4479,7 +4479,7 @@
       )
     )
     (property "Value" "1k"
-      (at 182.245 145.034 90)
+      (at 186.055 145.034 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4488,7 +4488,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-      (at 181.61 142.24 0)
+      (at 185.42 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4497,7 +4497,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 181.61 142.24 0)
+      (at 185.42 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4506,7 +4506,7 @@
       )
     )
     (property "Tolerans" "1%"
-      (at 181.61 142.24 0)
+      (at 185.42 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4528,6 +4528,28 @@
         )
       )
     )
+  )
+  (label "ISU_P"
+    (at 171.45 121.92 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid "b9309c87-04c3-5851-b3cb-4b2194338c08")
+  )
+  (label "ISU_N"
+    (at 171.45 142.24 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid "eaa9bafb-fead-554b-9fb7-26770f59011c")
   )
   (global_label "OPU_P"
     (shape output)
@@ -4994,8 +5016,8 @@
     )
   )
   (rectangle
-    (start 218.44 116.205)
-    (end 269.24 156.845)
+    (start 218.44 113.665)
+    (end 281.94 164.465)
     (stroke
       (width 0.2)
       (type dash)
@@ -5003,10 +5025,208 @@
     (fill
       (type none)
     )
-    (uuid "0d724763-5a4e-5e11-87e9-ece311032e64")
+    (uuid "8ef033de-e68b-5624-8d2b-8db24876df10")
   )
-  (text "İşlemcinin içindeki\nop-amp (OPAMP1)\n\nKazanç ~20\nÇıkış: 1,65 V\n+ 40 mV / A"
-    (at 242.57 123.19 0)
+  (text "İşlemcinin içinde (U1): OPAMP1"
+    (at 220.345 115.824 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "d4c90546-a49d-5dd1-98f9-42e492a574da")
+  )
+  (polyline
+    (pts
+      (xy 245.11 118.11)
+      (xy 245.11 146.05)
+      (xy 260.35 132.08)
+      (xy 245.11 118.11)
+    )
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "dfdf610f-eec9-59f7-9c97-c5bc254d5e84")
+  )
+  (polyline
+    (pts
+      (xy 241.3 121.92)
+      (xy 245.11 121.92)
+    )
+    (stroke
+      (width 0.25)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "80a06446-3bd0-5c31-869e-16e7d8d1ec9e")
+  )
+  (polyline
+    (pts
+      (xy 241.3 142.24)
+      (xy 245.11 142.24)
+    )
+    (stroke
+      (width 0.25)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "8ee662f5-a44e-5c85-b963-08c4513393ec")
+  )
+  (text "+"
+    (at 246.38 121.92 0)
+    (effects
+      (font
+        (size 1.9 1.9)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left)
+    )
+    (uuid "7c6db951-77ee-59b1-b87e-db85ea95fb9f")
+  )
+  (text "–"
+    (at 246.38 142.24 0)
+    (effects
+      (font
+        (size 1.9 1.9)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left)
+    )
+    (uuid "15390ba1-fa49-5ec6-9131-c663f7076e5e")
+  )
+  (polyline
+    (pts
+      (xy 260.35 132.08)
+      (xy 265.43 132.08)
+      (xy 265.43 152.4)
+      (xy 241.3 152.4)
+    )
+    (stroke
+      (width 0.25)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "4d6ac6c8-4e54-5666-b6e6-3a42bc088722")
+  )
+  (polyline
+    (pts
+      (xy 265.43 132.08)
+      (xy 270.51 132.08)
+    )
+    (stroke
+      (width 0.25)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "24d80262-3ee8-5f02-897e-0467fad24e67")
+  )
+  (polyline
+    (pts
+      (xy 268.224 133.096)
+      (xy 270.51 132.08)
+      (xy 268.224 131.064)
+    )
+    (stroke
+      (width 0.25)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "a437ee18-036f-55a9-957c-4e7f16d172af")
+  )
+  (text "ADC1_IN3"
+    (at 271.272 132.08 0)
+    (effects
+      (font
+        (size 1.25 1.25)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left)
+    )
+    (uuid "75fac5f4-dbce-5f13-af92-12ccdc597184")
+  )
+  (text "(ADC)"
+    (at 271.272 134.112 0)
+    (effects
+      (font
+        (size 1.1 1.1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "8d1c5b5d-3511-59ca-add7-5fcd64371c80")
+  )
+  (text "PA1"
+    (at 241.554 118.618 0)
+    (effects
+      (font
+        (size 1 1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "d7ebf8e3-a950-56b4-94ae-bfc8deb8531a")
+  )
+  (text "PA3"
+    (at 241.554 138.938 0)
+    (effects
+      (font
+        (size 1 1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "f3291d6e-14b5-5861-8ec5-f05352e49be8")
+  )
+  (text "PA2"
+    (at 241.554 149.098 0)
+    (effects
+      (font
+        (size 1 1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "08dc3893-4641-5118-9b53-0d2809c14690")
+  )
+  (text "(+) bacağı aynı zamanda COMP1 girişidir: akım\neşiği aşılınca PWM donanımca kesilir\n(aşırı akım koruması)"
+    (at 220.345 155.194 0)
+    (effects
+      (font
+        (size 1.2 1.2)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "fd044552-6ca9-5d50-8c9f-8455bb01e738")
+  )
+  (text "Kelvin bağlantı: iki ölçüm ucu\nşönt pedlerinin iç kenarından\nalınır, kartta yan yana gider"
+    (at 154.94 147.955 0)
     (effects
       (font
         (size 1.4 1.4)
@@ -5014,18 +5234,30 @@
       )
       (justify left top)
     )
-    (uuid "5ca63329-6da2-52e7-85cd-3e83f438e899")
+    (uuid "2bbd3c85-c552-520b-85a1-5604fa8e5072")
   )
-  (text "Kelvin bağlantı:\nölçüm uçları şöntün\ntam ayaklarından alınır"
-    (at 154.94 148.59 0)
+  (text "Akım ölçümü hesabı"
+    (at 106.68 167.132 0)
     (effects
       (font
-        (size 1.4 1.4)
+        (size 1.8 1.8)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "506f0172-4e98-5d15-9958-5abf4e68e67d")
+  )
+  (text "Op-amp çıkışı = 1,650 V + 40,2 mV/A × I\n(I > 0: akım alt MOSFET'ten şönt üzerinden GND'ye akarken)\nKazanç = 40k2/(1k+40k2) × (1 + 19k6/1k) = 20,1\nÖlçek = 2 mΩ × 20,1 = 40,2 mV/A\nSıfır = 3,3 V × 1k/(1k+40k2) × 20,6 = 1,650 V\nAralık = ±38,6 A (çıkış 0,1 … 3,2 V arasında doğrusal)\nR14: sıfır akımı aralığın ortasına taşır -> iki yönlü ölçüm\nC27, C28: ≈350 kHz süzgeç. Ölçüm alt MOSFET iletimdeyken alınır."
+    (at 106.68 171.958 0)
+    (effects
+      (font
+        (size 1.25 1.25)
         (color 90 90 90 1)
       )
       (justify left top)
     )
-    (uuid "cae32464-2311-5404-a7e2-b6cf2aafcd1c")
+    (uuid "52a085a8-3952-57df-833a-dca9f40717b6")
   )
   (text "D · Faz gerilimi (BEMF) ölçümü"
     (at 193.04 54.61 0)
@@ -6282,24 +6514,46 @@
   (wire
     (pts
       (xy 170.18 121.92)
-      (xy 177.8 121.92)
+      (xy 171.45 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "6240be2c-bd99-5228-9874-a986705bc35f")
+    (uuid "0b3bccb4-9df9-51f4-88e8-e53af5fbe006")
   )
   (wire
     (pts
       (xy 170.18 142.24)
-      (xy 177.8 142.24)
+      (xy 171.45 142.24)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "5bde4176-15c5-5c91-81e1-0c2798c68e3e")
+    (uuid "28c57670-4166-5505-9ad3-5fb0988fe6ce")
+  )
+  (wire
+    (pts
+      (xy 171.45 121.92)
+      (xy 181.61 121.92)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "b4116d5d-af66-5ce4-9067-e3368b6c2aaf")
+  )
+  (wire
+    (pts
+      (xy 171.45 142.24)
+      (xy 181.61 142.24)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "adfa02db-49be-573a-bb23-a4c955756359")
   )
   (wire
     (pts
@@ -6314,25 +6568,25 @@
   )
   (wire
     (pts
-      (xy 185.42 121.92)
+      (xy 189.23 121.92)
       (xy 193.04 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "0b80e0b8-83b3-5a16-aa92-86cb9ffc4055")
+    (uuid "198e521a-8408-5330-836f-ef3b09be408c")
   )
   (wire
     (pts
-      (xy 185.42 142.24)
+      (xy 189.23 142.24)
       (xy 193.04 142.24)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "346be9bb-b9bd-5633-9e45-56564eb21475")
+    (uuid "cfd7101e-b4e6-519b-af8c-7263c7d807fa")
   )
   (wire
     (pts

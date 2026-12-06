@@ -5,6 +5,7 @@
   * every part of design.py is on the board once, with the designed footprint and value, linked to its symbol
   * every printed legend at a terminal (+40V, GND, U/V/W, POT, START ...) stands next to the pad that carries that net
   * every printed text is readable on the assembled board: not on a pad or hole, not under a part, not over the edge
+  * the Kelvin lines of the current shunts leave the inner pad edges and run as close pairs
   * copper facts worth reading before ordering: narrowest track per net class, filled area of the power pours
 Usage: check_pcb.py [report file to append to]      exit code 1 on any mismatch
 """
@@ -125,6 +126,83 @@ def silk_printable(board, fps, errs):
             + "".join("\n      " + e for e in bad))
 
 
+def kelvin(board, fps, errs):
+    """The sense lines of the three current shunts. A 2 mOhm shunt only measures correctly when its two sense lines
+    leave the pads the way the resistor's data sheet draws it (inner pad edge, in the middle) and when both lines then
+    run side by side: the area between them is an antenna for the fields of the motor currents next to it."""
+    import math
+    bad, facts = [], []
+    segs = collections.defaultdict(list)
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_TRACK":
+            s, e = t.GetStart(), t.GetEnd()
+            segs[t.GetNetCode()].append((t.GetLayer(), ToMM(s.x), ToMM(s.y), ToMM(e.x), ToMM(e.y)))
+    vias = collections.Counter(t.GetNetCode() for t in board.GetTracks() if t.GetClass() == "PCB_VIA")
+
+    def box(pad):
+        bb = pad.GetBoundingBox()
+        return ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())
+
+    def dist(px, py, sg):
+        _, xa, ya, xb, yb = sg
+        dx, dy = xb - xa, yb - ya
+        l2 = dx * dx + dy * dy
+        t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((px - xa) * dx + (py - ya) * dy) / l2))
+        return math.hypot(px - xa - t * dx, py - ya - t * dy)
+
+    for k, ph in enumerate("UVW"):
+        rs, taps = fps[f"R{37 + 10 * k}"], (fps[f"NT{2 * k + 1}"], fps[f"NT{2 * k + 2}"])
+        a, b = [box(p) for p in rs.Pads()]
+        along_y = abs((a[1] + a[3]) - (b[1] + b[3])) > abs((a[0] + a[2]) - (b[0] + b[2]))
+        if along_y:        # gap between the two pads, as wide as the pads
+            gap = (max(a[0], b[0]), min(a[3], b[3]), min(a[2], b[2]), max(a[1], b[1]))
+        else:
+            gap = (min(a[2], b[2]), max(a[1], b[1]), max(a[0], b[0]), min(a[3], b[3]))
+        mid = ((gap[0] + gap[2]) / 2, (gap[1] + gap[3]) / 2)
+        nets = []
+        for nt in taps:
+            p1, p2 = nt.FindPadByNumber("1"), nt.FindPadByNumber("2")
+            own = [p for p in rs.Pads() if p.GetNetCode() == p1.GetNetCode()]
+            c = p2.GetPosition()
+            cx, cy = ToMM(c.x), ToMM(c.y)
+            f, o = box(p1), box(own[0]) if own else None
+            if not own or f[0] >= o[2] or o[0] >= f[2] or f[1] >= o[3] or o[1] >= f[3]:
+                bad.append(f"{nt.GetReference()}: ölçüm ucu {rs.GetReference()} pedine değmiyor")
+            if not (gap[0] < cx < gap[2] and gap[1] < cy < gap[3]):
+                bad.append(f"{nt.GetReference()}: ölçüm ucu {rs.GetReference()} pedlerinin arasında değil (pedin iç kenarından alınmalı)")
+            off = abs(cx - mid[0]) if along_y else abs(cy - mid[1])
+            if off > 0.5:
+                bad.append(f"{nt.GetReference()}: ölçüm ucu ped ortasından {off:.2f} mm kaçık")
+            nets.append(p2.GetNetCode())
+        sp, sn = segs[nets[0]], segs[nets[1]]
+        if not sp or not sn:
+            bad.append(f"faz {ph}: ölçüm hattı çizilmemiş")
+            continue
+        length = {n: sum(math.hypot(x2 - x1, y2 - y1) for (_, x1, y1, x2, y2) in segs[n]) for n in nets}
+        tot = near = 0
+        area = worst = 0.0
+        for (l, xa, ya, xb, yb) in sp:
+            n = max(1, int(math.hypot(xb - xa, yb - ya) / 0.1))
+            for i in range(n):
+                px, py = xa + (xb - xa) * (i + 0.5) / n, ya + (yb - ya) * (i + 0.5) / n
+                d = min(dist(px, py, sg) for sg in sn)
+                same = min((dist(px, py, sg) for sg in sn if sg[0] == l), default=1e9)
+                tot += 1; near += same <= 1.0
+                area += d * math.hypot(xb - xa, yb - ya) / n
+                worst = max(worst, d)
+        share = 100.0 * near / tot
+        if share < 90.0:
+            bad.append(f"faz {ph}: ölçüm hatları birlikte gitmiyor (uzunluğun yalnız %{share:.0f} kadarı aynı katmanda 1 mm içinde)")
+        if area > 120.0:
+            bad.append(f"faz {ph}: iki ölçüm hattı arasında kalan alan {area:.0f} mm2 (en çok 120 mm2)")
+        facts.append(f"      faz {ph}: {length[nets[0]]:.0f} / {length[nets[1]]:.0f} mm, {vias[nets[0]]} + {vias[nets[1]]} geçiş deliği, "
+                     f"uzunluğun %{share:.0f} kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık {worst:.1f} mm, aradaki alan {area:.0f} mm2")
+    errs.extend(bad)
+    return (f"  [{'TAMAM ' if not bad else 'HATA  '}] akım ölçüm hatları (Kelvin): ölçüm uçları 3 şöntte de pedlerin iç kenarından, "
+            f"ortadan alınmış [Bourns CSS2H-2512 ped çizimi]; iki hat çift olarak yan yana gidiyor"
+            + "".join("\n      " + e for e in bad) + "\n" + "\n".join(facts))
+
+
 def main():
     out, errs = [], []
     board = pcbnew.LoadBoard(G.PCB)
@@ -166,6 +244,7 @@ def main():
                f"kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı" + "".join("\n      " + e for e in errs))
     out.append(silk_labels(board, fps, errs))
     out.append(silk_printable(board, fps, errs))
+    out.append(kelvin(board, fps, errs))
     # narrowest track per net class
     cls = {}
     for net in board.GetNetInfo().NetsByNetcode().values():

@@ -693,8 +693,9 @@ def page_phase(k):
     W((118, ypp), nt1.a); g.label(f"SH_{ph}", (120, ypp))
     W(r37.b, (118, yn), nt2.a)
     W((118, 106), (112, 106)); g.gnd((112, 106))
-    r13 = P(s(0), 143, ypp, 90, lab="b"); r15 = P(s(2), 143, yn, 90, lab="b")
+    r13 = P(s(0), 146, ypp, 90, lab="b"); r15 = P(s(2), 146, yn, 90, lab="b")
     W(nt1.b, r13.a); W(nt2.b, r15.a)
+    g.label(f"IS{ph}_P", (135, ypp)); g.label(f"IS{ph}_N", (135, yn))
     W(r13.b, (174, ypp)); g.glabel(f"OP{ph}_P", (174, ypp), 0, "output")
     W(r15.b, (174, yn)); g.glabel(f"OP{ph}_N", (174, yn), 0, "bidirectional")
     r14 = P(s(1), 152, 89); W(r14.b, (152, ypp)); g.pwr("+3.3VA", r14.a, 1)
@@ -702,9 +703,31 @@ def page_phase(k):
     r16 = P(s(3), 160, 120, 270, lab="t"); c28 = P(f"C{28+4*k}", 160, 126, 270, lab="b")
     W((152, yn), (152, 120), r16.b); W((154, 120), (154, 126), c28.b)
     W(c28.a, (166, 126), (166, 120)); W(r16.a, (174, 120)); g.glabel(f"OP{ph}_OUT", (174, 120), 0, "input")
-    g.box(172, 91.5, 212, 123.5)
-    note(g, 191, 97, f"İşlemcinin içindeki\nop-amp (OPAMP{k+1})\n\nKazanç ~20\nÇıkış: 1,65 V\n+ 40 mV / A")
-    note(g, 122, 117, "Kelvin bağlantı:\nölçüm uçları şöntün\ntam ayaklarından alınır")
+    # the amplifier itself is inside the processor: drawn here (graphics only) so that the stage can be read as a whole
+    pin = {"U": ("PA1", "PA3", "PA2", "ADC1_IN3"), "V": ("PA7", "PA5", "PA6", "ADC2_IN3"), "W": ("PB0", "PB2", "PB1", "ADC1_IN12")}[ph]
+    comp = ("COMP1", "COMP2", "COMP4")[k]
+    g.box(172, 89.5, 222, 129.5)
+    g.text(173.5, 91.2, f"İşlemcinin içinde (U1): OPAMP{k+1}", size=1.3, bold=True, color=BLUE)
+    g.line((193, 93), (193, 115), (205, 104), (193, 93), width=0.3, color=BLUE)
+    g.line((190, ypp), (193, ypp), color=BLUE); g.line((190, yn), (193, yn), color=BLUE)
+    g.text(194, ypp, "+", size=1.9, bold=True, just=("left",), color=BLUE)
+    g.text(194, yn, "–", size=1.9, bold=True, just=("left",), color=BLUE)
+    g.line((205, 104), (209, 104), (209, 120), (190, 120), color=BLUE)
+    g.arrow((209, 104), (213, 104), color=BLUE, width=0.25)
+    g.text(213.6, 104, pin[3], size=1.25, bold=True, just=("left",), color=BLUE)
+    note(g, 213.6, 105.6, "(ADC)", 1.1)
+    note(g, 190.2, ypp - 2.6, pin[0], 1.0); note(g, 190.2, yn - 2.6, pin[1], 1.0); note(g, 190.2, 117.4, pin[2], 1.0)
+    note(g, 173.5, 122.2, f"(+) bacağı aynı zamanda {comp} girişidir: akım\neşiği aşılınca PWM donanımca kesilir\n(aşırı akım koruması)", 1.2)
+    note(g, 122, 116.5, "Kelvin bağlantı: iki ölçüm ucu\nşönt pedlerinin iç kenarından\nalınır, kartta yan yana gider")
+    head(g, 84, 131.6, "Akım ölçümü hesabı")
+    note(g, 84, 135.4, "Op-amp çıkışı = 1,650 V + 40,2 mV/A × I\n"
+                       "(I > 0: akım alt MOSFET'ten şönt üzerinden GND'ye akarken)\n"
+                       "Kazanç = 40k2/(1k+40k2) × (1 + 19k6/1k) = 20,1\n"
+                       "Ölçek = 2 mΩ × 20,1 = 40,2 mV/A\n"
+                       "Sıfır = 3,3 V × 1k/(1k+40k2) × 20,6 = 1,650 V\n"
+                       "Aralık = ±38,6 A (çıkış 0,1 … 3,2 V arasında doğrusal)\n"
+                       f"{s(1)}: sıfır akımı aralığın ortasına taşır -> iki yönlü ölçüm\n"
+                       f"C{27+4*k}, C{28+4*k}: ≈350 kHz süzgeç. Ölçüm alt MOSFET iletimdeyken alınır.", 1.25)
 
     # ---- back-EMF divider
     head(g, 152, 43, "D · Faz gerilimi (BEMF) ölçümü")

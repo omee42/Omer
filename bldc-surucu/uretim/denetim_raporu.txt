@@ -1,4 +1,4 @@
-TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev C, 2026-12-06)
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev D, 2026-12-06)
 Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
 
 1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
@@ -62,10 +62,21 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
       gereken soğutucu: <= 5.2 °C/W (jonksiyon 110 °C, ortam 60 °C, izolasyon pedi 1,5 °C/W)
       soğutucusuz (62 °C/W): jonksiyon 153 °C -> 15 A sürekli için SOĞUTUCU ŞART
   3.4 Akım ölçümü (STM32G431 dahili op-amp, harici kazanç dirençleri %1)
-  [TAMAM ] kazanç 20.10, sıfır akım çıkışı 1.650 V, ölçek 40.2 mV/A, tam skala +-39 A
+  [TAMAM ] kazanç 20.10, sıfır akım çıkışı 1.650 V, ölçek 40.2 mV/A, ölçüm aralığı +-38.6 A
   [TAMAM ] %1 dirençlerle kazanç hatası en çok +-2.0 % (şönt %1 ayrıca)
-  [TAMAM ] %1 dirençlerle sıfır noktası kayması en çok +-65 mV = +-1.6 A - yazılım her çalıştırmada sıfırlar   (sınır: ölçüm aralığının %10'u)
-  [TAMAM ] tam skala 39 A >= tepe akım 30 A x 1,2
+  [TAMAM ] sıfır noktası kayması en çok +-127 mV = +-3.2 A (%1 dirençler +-65 mV, op-amp giriş ofseti +-3 mV x 20.6 = +-62 mV [DS12589 tablo 74]) - yazılım her çalıştırmada sıfırlar   (sınır: ölçüm aralığının %10'u)
+      sıfırlamadan sonra kalan: ofsetin sıcaklıkla kayması 10 µV/°C (tipik) x 60 °C x 20.6 = 12 mV = 0.3 A
+  [TAMAM ] ölçüm aralığı +-38.6 A >= tepe akım 30 A x 1,2 (çıkış 0,1 ... 3,2 V arasında doğrusal)
+  [TAMAM ] sıfır noktası en kötü yöne kaymış kartta bile aralık +-35.4 A >= tepe akım 30 A x 1,1
+  [TAMAM ] op-amp çıkış yükü: geri besleme ağı en çok 155 µA çeker   (sınır: 500 µA [DS12589 tablo 74])
+  [TAMAM ] op-amp (+) girişi: sıfır akımda 80.1 mV, amper başına 1.951 mV -> ölçüm aralığının tamamında 5 ... 155 mV: bacak hiç eksiye inmez   (sınır: 0 ... VDDA [tablo 74])
+      (-) girişi GND'ye değil şöntün GND ucuna (Kelvin) bağlı: şönt ile işlemci arasındaki toprak kayması çıkışa 0.5 katıyla geçer (şönt gerilimi 20.1 katıyla) -> 10 mV kayma = 0.12 A hata
+  [TAMAM ] süzgeçler: giriş 0.46 µs (347 kHz), geri besleme 0.43 µs (369 kHz), op-amp en az 340 kHz (GBW >= 7 MHz / 20.6) -> alt MOSFET iletime girdikten sonra ölçüm %1'e en geç 6.2 µs'de oturur   (sınır: PWM periyodunun %15'i = 7.5 µs)
+      -> yazılım akımı alt MOSFET'in iletim süresinin ortasında örnekler; bir fazın ölçülebilmesi için alt MOSFET en az ~13 µs iletimde kalmalı (doluluk <= %73); üç şönt olduğundan yazılım her an penceresi yeterli olan iki fazı kullanır, üçüncüyü hesaplar
+      aşırı akım karşılaştırıcısı (+) bacağını izler; 35 A eşiği = 148.4 mV = sıfır akım kodu + 85 DAC adımı (1 adım = 0.41 A)
+      kalibrasyonsuz eşik hatası +-7.5 A'e kadar (karşılaştırıcı ofseti -9/+3 mV, DAC +-5 adım, dirençler %1) -> YAZILIM AÇILIŞTA KALİBRE ETMELİ: motor dururken DAC taranır, karşılaştırıcının döndüğü kod sıfır akım kodudur
+  [TAMAM ] kalibre edilmiş aşırı akım eşiği 35 +-1.2 A: çalışma tepe akımının (30 A) üstünde, ölçüm aralığının (38.6 A) içinde
+  [TAMAM ] şönt endüktansı (<= 5 nH [Bourns CSS2H-2512K]): alt MOSFET 30 A'i devralırken (+) bacağında 327 mV'a kadar iğne, 1.9 µs'de sönümlenir -> yazılım karşılaştırıcıyı her anahtarlamadan sonra 3 µs körlemeli (yoksa yanlış aşırı akım kesmesi olur)   (sınır: körleme süresi <= 3 µs)
   3.5 Gerilim bölücüler ve ADC girişleri  [ST DS12589 Rev 6: TT_a bacakları en çok 4,0 V]
   [TAMAM ] bara ölçümü: 40 V -> 1.95 V, 58.9 V -> 2.87 V, ADC tam skala 67.6 V   (sınır: 3,3 V)
   [TAMAM ] bara ölçümü TVS darbesinde (77.4 V): PA0 bacağında 3.78 V   (sınır: 4,0 V mutlak (PA0 = TT_a, kıskaç yok))
@@ -158,22 +169,26 @@ SONUÇ: 0 hata, 1 uyarı
   [TAMAM ] 171 parça, 455 bacak / 467 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
   [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
   [TAMAM ] baskı yazılarının okunurluğu (94 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 9 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
-      ağ sınıfı Default: 1126 yol parçası, en dar 0.25 mm (GND)
-      ağ sınıfı Power: 103 yol parçası, en dar 0.40 mm (VBUS)
-      ağ sınıfı Supply: 407 yol parçası, en dar 0.25 mm (+3V3)
-      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
-      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+  [TAMAM ] akım ölçüm hatları (Kelvin): ölçüm uçları 3 şöntte de pedlerin iç kenarından, ortadan alınmış [Bourns CSS2H-2512 ped çizimi]; iki hat çift olarak yan yana gidiyor
+      faz U: 77 / 80 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.5 mm, aradaki alan 45 mm2
+      faz V: 105 / 108 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.6 mm, aradaki alan 61 mm2
+      faz W: 115 / 116 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.5 mm, aradaki alan 64 mm2
+      ağ sınıfı Default: 1199 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 108 yol parçası, en dar 0.40 mm (VBUS)
+      ağ sınıfı Supply: 416 yol parçası, en dar 0.25 mm (+3V3)
       bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 519 mm2
-      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
-      bakır dolgu LDO_TAB (+3V3, F.Cu): 47 mm2
-      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
-      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
-      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 519 mm2
       bakır dolgu VINF_TOP (/Güç/VIN_F, F.Cu): 48 mm2
+      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
+      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 52 mm2
+      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
       bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
       bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
-      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
-      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 519 mm2
-      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 231 mm2
-      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5200 mm2
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
       bakır dolgu VIN (/Güç/VIN, B.Cu): 123 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5198 mm2
+      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 233 mm2

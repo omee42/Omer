@@ -319,12 +319,56 @@ def blocks():
         g1, o1 = gain_off(ra * t[0], rb * t[1], rg_ * t[2], rf * t[3])
         gs.append(g1); os_.append(o1)
     fs = (3.3 - o0 - 0.1) / (g0 * rs)
-    check(abs(g0 - 20.1) < 0.2 and abs(o0 - 1.65) < 0.02, f"kazanç {g0:.2f}, sıfır akım çıkışı {o0:.3f} V, ölçek {1e3*g0*rs:.1f} mV/A, tam skala +-{fs:.0f} A")
+    check(abs(g0 - 20.1) < 0.2 and abs(o0 - 1.65) < 0.02, f"kazanç {g0:.2f}, sıfır akım çıkışı {o0:.3f} V, ölçek {1e3*g0*rs:.1f} mV/A, ölçüm aralığı +-{fs:.1f} A")
     check(max(abs(g / g0 - 1) for g in gs) <= 0.04, f"%1 dirençlerle kazanç hatası en çok +-{100*max(abs(g/g0-1) for g in gs):.1f} % (şönt %1 ayrıca)")
     oerr = max(abs(o - o0) for o in os_)
-    check(oerr <= 0.15, f"%1 dirençlerle sıfır noktası kayması en çok +-{1e3*oerr:.0f} mV = +-{oerr/(g0*rs):.1f} A - yazılım her çalıştırmada sıfırlar",
+    v_os = 3e-3 * (1 + rf / rg_)                                 # op-amp input offset, all voltage/temperature [table 74]
+    zerr = oerr + v_os
+    check(zerr <= 0.15, f"sıfır noktası kayması en çok +-{1e3*zerr:.0f} mV = +-{zerr/(g0*rs):.1f} A (%1 dirençler +-{1e3*oerr:.0f} mV, "
+          f"op-amp giriş ofseti +-3 mV x {1 + rf/rg_:.1f} = +-{1e3*v_os:.0f} mV [DS12589 tablo 74]) - yazılım her çalıştırmada sıfırlar",
           "ölçüm aralığının %10'u")
-    check(fs >= I_PEAK * 1.2, f"tam skala {fs:.0f} A >= tepe akım {I_PEAK:.0f} A x 1,2")
+    drift = 10e-6 * 60 * (1 + rf / rg_)
+    say(f"      sıfırlamadan sonra kalan: ofsetin sıcaklıkla kayması 10 µV/°C (tipik) x 60 °C x {1 + rf/rg_:.1f} = {1e3*drift:.0f} mV = {drift/(g0*rs):.1f} A")
+    check(fs >= I_PEAK * 1.2, f"ölçüm aralığı +-{fs:.1f} A >= tepe akım {I_PEAK:.0f} A x 1,2 (çıkış 0,1 ... 3,2 V arasında doğrusal)")
+    fs_w = fs - zerr / (g0 * rs)
+    check(fs_w >= I_PEAK * 1.1, f"sıfır noktası en kötü yöne kaymış kartta bile aralık +-{fs_w:.1f} A >= tepe akım {I_PEAK:.0f} A x 1,1")
+    # limits of the amplifier inside the processor  [ST DS12589 Rev 6, table 74]
+    i_fb = 3.2 / (rf + rg_)
+    check(i_fb <= 500e-6, f"op-amp çıkış yükü: geri besleme ağı en çok {1e6*i_fb:.0f} µA çeker", "500 µA [DS12589 tablo 74]")
+    kc, ped = rb / (ra + rb) * rs, 3.3 * ra / (ra + rb)          # volts per ampere and zero level at the + pin
+    check(ped - kc * fs >= 0 and ped + kc * fs <= 3.3,
+          f"op-amp (+) girişi: sıfır akımda {1e3*ped:.1f} mV, amper başına {1e3*kc:.3f} mV -> ölçüm aralığının tamamında "
+          f"{1e3*(ped-kc*fs):.0f} ... {1e3*(ped+kc*fs):.0f} mV: bacak hiç eksiye inmez", "0 ... VDDA [tablo 74]")
+    say(f"      (-) girişi GND'ye değil şöntün GND ucuna (Kelvin) bağlı: şönt ile işlemci arasındaki toprak kayması çıkışa "
+        f"{g0 - rf/rg_:.1f} katıyla geçer (şönt gerilimi {g0:.1f} katıyla) -> 10 mV kayma = {10e-3*(g0-rf/rg_)/(g0*rs):.2f} A hata")
+    t_in, t_fb = ra * rb / (ra + rb) * val("C27"), rf * val("C28")
+    t_amp = (1 + rf / rg_) / (2 * math.pi * 7e6)
+    t_set = 4.6 * (t_in + t_fb + t_amp)
+    check(t_set <= 0.15 / F_PWM,
+          f"süzgeçler: giriş {1e6*t_in:.2f} µs ({1e-3/(2*math.pi*t_in):.0f} kHz), geri besleme {1e6*t_fb:.2f} µs "
+          f"({1e-3/(2*math.pi*t_fb):.0f} kHz), op-amp en az {7e3/(1+rf/rg_):.0f} kHz (GBW >= 7 MHz / {1+rf/rg_:.1f}) -> "
+          f"alt MOSFET iletime girdikten sonra ölçüm %1'e en geç {1e6*t_set:.1f} µs'de oturur",
+          f"PWM periyodunun %15'i = {0.15e6/F_PWM:.1f} µs")
+    say(f"      -> yazılım akımı alt MOSFET'in iletim süresinin ortasında örnekler; bir fazın ölçülebilmesi için alt MOSFET en az "
+        f"~{2*(1e6*t_set+0.5):.0f} µs iletimde kalmalı (doluluk <= %{100*(1-2*(t_set+0.5e-6)*F_PWM):.0f}); üç şönt olduğundan "
+        f"yazılım her an penceresi yeterli olan iki fazı kullanır, üçüncüyü hesaplar")
+    # hardware over-current: the comparator watches the + pin (not the amplified signal)  [DS12589 tables 71 and 73]
+    i_trip, lsb, l_sh = 35.0, 3.3 / 4096, 5e-9
+    say(f"      aşırı akım karşılaştırıcısı (+) bacağını izler; {i_trip:.0f} A eşiği = {1e3*(ped+kc*i_trip):.1f} mV = sıfır akım "
+        f"kodu + {kc*i_trip/lsb:.0f} DAC adımı (1 adım = {lsb/kc:.2f} A)")
+    raw = (9e-3 + 5 * lsb + 0.02 * ped) / kc
+    cal = 2 * lsb / kc + 0.01 * i_trip
+    say(f"      kalibrasyonsuz eşik hatası +-{raw:.1f} A'e kadar (karşılaştırıcı ofseti -9/+3 mV, DAC +-5 adım, dirençler %1) "
+        f"-> YAZILIM AÇILIŞTA KALİBRE ETMELİ: motor dururken DAC taranır, karşılaştırıcının döndüğü kod sıfır akım kodudur")
+    check(i_trip - cal >= I_PEAK + 2 and i_trip + cal <= fs,
+          f"kalibre edilmiş aşırı akım eşiği {i_trip:.0f} +-{cal:.1f} A: çalışma tepe akımının ({I_PEAK:.0f} A) üstünde, "
+          f"ölçüm aralığının ({fs:.1f} A) içinde")
+    v_kick = l_sh * I_PEAK / t_in
+    t_blank = t_in * math.log(v_kick / (0.5 * kc * (i_trip - I_PEAK)))
+    check(t_blank <= 3e-6,
+          f"şönt endüktansı (<= 5 nH [Bourns CSS2H-2512K]): alt MOSFET {I_PEAK:.0f} A'i devralırken (+) bacağında "
+          f"{1e3*v_kick:.0f} mV'a kadar iğne, {1e6*t_blank:.1f} µs'de sönümlenir -> yazılım karşılaştırıcıyı her anahtarlamadan "
+          f"sonra 3 µs körlemeli (yoksa yanlış aşırı akım kesmesi olur)", "körleme süresi <= 3 µs")
 
     # ---- dividers into the ADC  [DS ST DS12589 Rev 6]
     say("  3.5 Gerilim bölücüler ve ADC girişleri  [ST DS12589 Rev 6: TT_a bacakları en çok 4,0 V]")

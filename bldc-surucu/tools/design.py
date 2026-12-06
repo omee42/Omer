@@ -9,7 +9,7 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "C"
+REV = "D"
 DATE = "2026-12-06"
 
 # ---------------------------------------------------------------- footprints
@@ -219,7 +219,7 @@ P("D4", "KIRMIZI", "Device:LED", LED0603, {"1": "GND", "2": "LED_FLT_A"},
 R("R12", "680R", "LED_FLT", "LED_FLT_A", ("MCU",) + g(3, 1), (31.6, 3.0, 0))
 
 # ====================================================================== 4. current sense (internal op-amps)
-block("CS", "4. AKIM ÖLÇME  3 x 2 mOhm şönt, kazanç 20.1, ofset 1.65 V  ->  +-41 A tam skala", 12, 202, 190, 106)
+block("CS", "4. AKIM ÖLÇME  3 x 2 mOhm şönt, kazanç 20.1, ofset 1.65 V  ->  +-38.6 A ölçüm aralığı", 12, 202, 190, 106)
 cs_pcb = {  # phase: positions of (Ra, Rb, Cp, Rg, Rf, Cf)
     "U": [(16.4, 34.6), (12.0, 34.6), (12.0, 36.9), (16.4, 36.9), (12.0, 39.2), (16.4, 39.2)],
     "V": [(20.8, 40.0), (25.2, 40.0), (25.2, 42.3), (20.8, 42.3), (20.8, 44.6), (25.2, 44.6)],
@@ -270,13 +270,15 @@ for k, ph in enumerate("UVW"):
     # input pull-downs keep the bridge off while the MCU is in reset
     R(f"R{rb+5}", "10k", f"PWM_{ph}H", "GND", (bn,) + g(0, 4), (x0 + 11.55, 49.0, 180))
     R(f"R{rb+6}", "10k", f"PWM_{ph}L", "GND", (bn,) + g(0, 5), (x0 + 11.55, 50.7, 180))
-    # shunt with Kelvin taps (net ties)
+    # shunt with Kelvin taps (net ties). The taps leave the INNER edge of each shunt pad, in the middle, and
+    # run out from under the resistor as a close pair - the pad layout of the Bourns CSS2H-2512 data sheet.
+    # The shunt pads themselves are resized to that data sheet's land pattern in gen_pcb.tune_footprint().
     P(f"R{rb+7}", "2m", "Device:R", R2512, {"1": SH, "2": "GND"},
       (bn,) + g(3, 8) + (90,), (x0 - 1.6, 57.0, 90), mpn="Bourns CSS2H-2512K-2L00F (2 mOhm, 5 W)  /  Vishay WSLP25122L000FEA (3 W)", tol="1%")
     P(f"NT{2*k+1}", "NetTie", "Device:NetTie_2", NETTIE, {"1": SH, "2": f"IS{ph}_P"},
-      (bn,) + g(2, 8) + (0,), (x0 - 3.6, 59.96, 180), note="Kelvin ucu")
+      (bn,) + g(2, 8) + (0,), (x0 - 1.6, 58.30, 90), note="Kelvin ucu")
     P(f"NT{2*k+2}", "NetTie", "Device:NetTie_2", NETTIE, {"1": "GND", "2": f"IS{ph}_N"},
-      (bn,) + g(2, 9) + (0,), (x0 - 3.6, 54.04, 180), note="Kelvin ucu")
+      (bn,) + g(2, 9) + (0,), (x0 - 1.6, 55.70, 270), note="Kelvin ucu")
     # local DC-bus decoupling right at the high-side drain
     C(f"C{cb+3}", "2u2/100V", "VBUS", "GND", (bn,) + g(1, 7), (x0 + 15.9, 60.2, 90), fp=C1210)
     C(f"C{cb+4}", "100n/100V", "VBUS", "GND", (bn,) + g(1, 8), (x0 + 15.9, 55.4, 270), fp=C0805)

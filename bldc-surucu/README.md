@@ -1,4 +1,4 @@
-# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev C)
+# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev D)
 
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
@@ -9,7 +9,10 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
 `uretim/resimler/1_ust_bakir_serigrafi.png`.
 
-> **Durum:** Rev C — Rev B'ye **ters besleme koruması (ideal diyot)** eklendi (bkz.
+> **Durum:** Rev D — akım ölçümü baştan denetlendi: devre ve hesaplar doğru, **kartta ölçüm (Kelvin) hatlarının
+> çıkışı ve güzergâhı düzeltildi**, şemaya op-amp çizimi ve hesabı eklendi (bkz.
+> [Akım ölçümü](#akım-ölçümü-nasıl-çalışır-neye-güvenilir) ve [Rev D](#rev-d-akım-ölçüm-hatları)).
+> Rev C: Rev B'ye **ters besleme koruması (ideal diyot)** eklendi (bkz.
 > [Rev C](#rev-c-ters-besleme-koruması)). Rev B: satılacak ürün gözüyle denetlenip düzeltilmiş tasarım (bkz.
 > [Rev B denetimi](#rev-b-ürünleştirme-denetimi)). Şema–PCB bağlantı listesi, tasarım kuralları (DRC) ve
 > parça zorlanmaları yazılımla doğrulandı (`uretim/denetim_raporu.txt`); kart henüz **üretilip denenmedi**
@@ -25,7 +28,7 @@ görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakı
 | Güç | 500 W sürekli; faz akımı 15 A sürekli, 30 A tepe (soğutuculu) |
 | Güç katı | 6 × IPP045N10N3 G (100 V, 4,5 mΩ, TO-220), 3 × LM5109B yarım köprü sürücü |
 | Kontrolcü | STM32G431RBT6 (dahili 3 op-amp + karşılaştırıcı), pin dizilimi ST **B-G431B-ESC1** ile aynı |
-| Akım ölçümü | Her fazın alt kolunda 2 mΩ / 5 W şönt, Kelvin bağlantı, kazanç 20,1, ±39 A tam skala |
+| Akım ölçümü | Her fazın alt kolunda 2 mΩ / 5 W şönt, Kelvin bağlantı, kazanç 20,1 → 40,2 mV/A, ölçüm aralığı ±38,6 A |
 | Konum algılama | BEMF bölücüleri (39k / 2k2) + 3 şönt → sensörsüz FOC veya 6 adım |
 | Kumanda girişleri | Kuru kontak / NPN (GND'ye çekince aktif); klemensler **GND'ye kısa devreye ve yanlışlıkla verilen +30 V'a dayanır** |
 | Hız ayarı | 10 kΩ pot (J7) → ADC; ayrıca START ve YÖN girişleri (J8), kart üstü START/STOP butonu |
@@ -84,8 +87,9 @@ Ayrıntılı anlatım (komütasyon, kalkış, korumalar, duruş, çalışma sır
    (4R7 + ES1D + 1 µF) ile üretilir. Sürücü girişlerindeki 10 kΩ dirençler MCU resetteyken köprüyü kapalı tutar.
    **Ölü zaman (dead-time) yazılımda TIM1 ile verilir** — LM5109B'de çapraz iletim kilidi yoktur.
 3. **Akım ölçümü:** Şönt gerilimi Kelvin uçlarından (NT1–NT6) alınır, MCU'nun dahili op-amp'ları ile
-   20,1 kat yükseltilir ve 1,65 V ofsetlenir. Aynı sinyal dahili karşılaştırıcılara gider; aşırı akımda
-   PWM donanımsal olarak kesilir.
+   20,1 kat yükseltilir ve 1,65 V ofsetlenir. Op-amp'ın (+) giriş bacağı aynı zamanda dahili karşılaştırıcıya
+   bağlıdır; aşırı akımda PWM donanımsal olarak kesilir. Ayrıntı, hesap ve yazılımdan beklenenler:
+   [Akım ölçümü](#akım-ölçümü-nasıl-çalışır-neye-güvenilir).
 4. **Sensörsüz konum:** Faz gerilimleri 39k/2k2 bölücülerle ADC'ye gelir (BAT54S ile 0–3,3 V'a kenetli).
 5. **Hız ayarı:** Pot gerilimi PB12'den okunur, yazılım bunu hız referansına çevirir. Pot beslemesi bir diyot
    ve dirençten geçtiği için pot üst ucu ≈ 3,0 V'tur (yazılım tam hızı 2,7 V'ta kabul etmelidir).
@@ -192,17 +196,92 @@ Donanımın yazılımdan beklediği ayarlar (kartın sağlamlığı bunlara bağ
 |---|---|---|
 | Ölü zaman (TIM1) | ≥ 500 ns | LM5109B'de çapraz iletim kilidi yok; 10 Ω kapı direnciyle kapanma ≈ 300 ns |
 | En büyük PWM doluluk oranı | ≤ %96, tamamlayıcı (complementary) PWM | üst kol bootstrap kondansatörü her periyotta tazelenmeli |
-| Aşırı akım (karşılaştırıcı → TIM1 break) | ≤ 35 A | ölçüm tam skalası ±39 A |
+| Aşırı akım (karşılaştırıcı → TIM1 break) | 35 A; eşik **açılışta kalibre edilir**, karşılaştırıcı her anahtarlamadan sonra 3 µs körlenir | kalibrasyonsuz eşik ±7,5 A'e kadar sapar; körleme olmazsa şönt endüktansının iğnesi yanlış kesme yaptırır (bkz. [Akım ölçümü](#akım-ölçümü-nasıl-çalışır-neye-güvenilir)) |
 | Aşırı gerilim: PWM'i kes | 52 V | TVS 53,3 V'ta iletime geçer; sürekli iletimde yanar |
 | Düşük gerilim: çalışma | < 22 V | 12 V regülatörü 18–20 V'ta kapanır |
 | Bara gerilimi ölçeği | 39k / 2k0 → 3,3 V = 67,6 V | (BEMF bölücüleri 39k / 2k2) |
-| Akım ölçeği | 2 mΩ × 20,1 = 40,2 mV/A, sıfır = 1,65 V | sıfır noktası her çalıştırmada ölçülüp düşülmeli (dirençler %1) |
+| Akım ölçeği | 2 mΩ × 20,1 = 40,2 mV/A, sıfır = 1,65 V, aralık ±38,6 A | sıfır noktası her çalıştırmada ölçülüp düşülmeli (dirençler %1); örnekleme alt MOSFET iletimdeyken |
 | Pot tam skala | 2,7 V | pot üst ucu ≈ 3,0 V |
 | Duruş | serbest duruş + akım sınırlı kısa devre freni | fren direnci yok; kondansatörler yalnız ≈ 2 J enerji alabilir |
 | Aşırı sıcaklık | NTC_ADC > 2,4 V (≈ 80 °C) uyarı, > 2,7 V (≈ 100 °C) dur | NTC MOSFET sırasının yanında |
 | START girişi | seviye olarak okunur: 0 = kontak kapalı = çalış | kablo kopunca motor durur; kart üstü buton aynı girişe paralel, basılı tutulurken çalıştırır |
 | PB4 (UART RX) | açılışta `UCPD1_DBDIS` kurulmalı, iç yukarı çekme açılmalı | PA10 (PWM) yüksekken işlemcinin içindeki 5,1 kΩ direnç PB4'ü GND'ye çeker (DS12589 not 6) |
 | PC13 (TIM1_CH1N) | çıkış hızı “düşük” | bacak en çok 3 mA verir (DS12589 not 2); devrede 0,36 mA çekiliyor |
+
+## Akım ölçümü: nasıl çalışır, neye güvenilir
+
+![Faz U akım ölçümü (şema sayfası 4)](uretim/resimler/akim_olcumu.png)
+
+Üç fazda aynı devre vardır (şema sayfaları 4, 5, 6 – "C · Faz akımı ölçümü"). Op-amp ayrı bir parça değildir,
+işlemcinin (U1) içindedir; şemada kesik çizgili kutunun içine yalnızca anlaşılsın diye çizilmiştir.
+
+| Aşama | Ne yapar | Sayı |
+|---|---|---|
+| Şönt R37 / R47 / R57 (2 mΩ) | Alt MOSFET'in kaynağı ile GND arasındadır; içinden geçen akımı gerilime çevirir | 15 A → 30 mV, 30 A → 60 mV |
+| Kelvin uçları NT1–NT6 | Gerilim, akım taşımayan iki ince yolla şönt pedlerinin **iç kenarından** alınır; iki yol kart boyunca **yan yana** gider | lehim ve bakır direnci ölçüme karışmaz |
+| Kaydırma R14 (40k2 → 3,3 V) | Akım sıfırken (+) girişi 80 mV'a taşır. Böylece ters yönlü akımda bacak eksiye inmez ve çıkış aralığın ortasında durur | 80,1 mV |
+| Yükseltme (U1 içindeki op-amp + R13, R15, R16) | Farkı 20,1 kat yükseltir | **çıkış = 1,650 V + 40,2 mV/A × I** |
+| Süzgeç C27 (470 pF), C28 (22 pF) | Anahtarlama iğnelerini bastırır | ≈ 350 kHz; ölçüm en geç 6,2 µs'de oturur |
+| ADC (12 bit) | Op-amp çıkışını okur: U = PA2 (ADC1_IN3), V = PA6 (ADC2_IN3), W = PB1 (ADC1_IN12) | 1 adım = 0,02 A, aralık ±38,6 A |
+| Karşılaştırıcı COMP1 / 2 / 4 | Op-amp'ın (+) bacağını bir DAC eşiğiyle karşılaştırır; aşılınca TIM1 "break" altı PWM'i yazılımı beklemeden kapatır | 1,951 mV/A; 35 A = 148,4 mV |
+
+**Akımın yönü:** I > 0, akım alt MOSFET'ten şönt üzerinden GND'ye akarken (çıkış 1,65 V'un üstüne çıkar).
+Köprüden motora giden akım, alt MOSFET iletimdeyken şöntten ters yönde geçer ve çıkışı 1,65 V'un altına indirir.
+
+**Neden alt kolda ve neden üç şönt?** Şöntün bir ucu GND'de olduğu için 40 V'luk ortak mod gerilimi yoktur;
+pahalı yalıtımlı ya da yüksek gerilimli akım yükselteci gerekmez. Bedeli: bir fazın akımı şöntten yalnızca o
+fazın **alt MOSFET'i iletimdeyken** geçer, bu yüzden ADC, PWM'e eşzamanlı olarak tam o anda örneklemelidir.
+Üç faz akımının toplamı sıfır olduğundan her an iki ölçüm yeter; üç şönt olması, yazılımın her an "penceresi"
+en uzun iki fazı seçebilmesini sağlar. ST'nin B-G431B-ESC1 kartı da aynı yöntemi (üç alt kol şöntü, işlemcinin
+içindeki op-amp ve karşılaştırıcılar) ve aynı bacakları kullanır.
+
+### Hangi sayı nereden geliyor?
+
+| | Durum |
+|---|---|
+| Kazanç 20,1 · sıfır 1,650 V · ölçek 40,2 mV/A · aralık ±38,6 A | **Hesap** (direnç değerlerinden), `check_design.py` her üretimde yeniden hesaplar |
+| Op-amp giriş aralığı (0 … VDDA), çıkış salınımı (0,1 … 3,2 V), yük (155 µA ≤ 500 µA), bant genişliği (≥ 340 kHz) | **Veri sayfası** (ST DS12589 Rev 6, tablo 74) ile karşılaştırıldı |
+| Bacaklar: OPAMP1/2/3 giriş-çıkışları, COMP1/2/4 girişleri, ADC kanalları | **Veri sayfası** bacak tablosu ile karşılaştırıldı; yanlış bağlantı denemesi (`test_check.py`) yakalanıyor |
+| Kazanç hatası ≤ ±%2 (%1 dirençler; şöntün %1'i ayrıca). Sıfır kayması ≤ ±3,2 A: dirençler ±1,6 A + op-amp giriş ofseti (±3 mV) ±1,5 A | **Hesap** (en kötü 16 birleşim + veri sayfası sınırı); sıfır kayması açılışta ölçülüp düşülür, geriye sıcaklıkla ≈ 0,3 A kayma kalır. En kötü kartta bile aralık ±35,4 A |
+| Kartta ölçüm uçlarının yeri ve iki hattın yan yana gitmesi | **Otomatik denetim** (`check_pcb.py`), şönt üreticisinin ped çizimine göre |
+| Aşırı akım eşiğinin doğruluğu | Kalibrasyonsuz ±7,5 A'e kadar sapar (karşılaştırıcı ofseti −9/+3 mV, DAC ±5 adım) → **yazılım açılışta kalibre etmelidir**; kalibre edilince 35 ± 1,2 A |
+| Şönt endüktansının (≤ 5 nH) anahtarlama anındaki iğnesi: (+) bacağında 0,33 V'a kadar, 1,9 µs'de söner | **Hesap, en kötü durum** → karşılaştırıcı 3 µs körlenmeli; gerçek değer prototipte osiloskopla ölçülmeli |
+| Gerçek kazanç (şönt + lehim + dirençler), gürültü, ısınınca sıfır kayması | **Prototipte ölçülecek**: bilinen bir DC akımla tek nokta kazanç ölçümü yeterlidir |
+
+### Yazılımın yapması gerekenler (donanım bunlara göre kuruldu)
+
+1. Op-amp'lar dış dirençli ("standalone") kipte, girişler VINP0 / VINM0 (PA1/PA3, PA7/PA5, PB0/PB2), çıkış bacakta.
+2. ADC, TIM1 ile tetiklenir ve akımı **alt MOSFET iletimdeyken**, anahtarlamadan en az 6,2 µs sonra örnekler
+   (20 kHz'te periyot 50 µs). U ve W aynı ADC'dedir (ADC1); art arda örneklenir, V ADC2'dedir.
+3. Açılışta, PWM kapalıyken her kanalın sıfır noktası ölçülüp saklanır (beklenen 1,650 V ± 65 mV).
+4. Aşırı akım eşiği açılışta kalibre edilir: DAC taranır, karşılaştırıcının döndüğü kod "sıfır akım kodu"dur;
+   eşik = sıfır akım kodu + 2,42 adım × amper (35 A için + 85 adım).
+5. Karşılaştırıcı çıkışı her anahtarlamadan sonra 3 µs körlenir (TIM1 körleme girişi ya da "break" süzgeci).
+6. Bu yöntem **faz ucunun toprağa kısa devresini görmez** (akım şöntten geçmez); o arızada yalnızca sigorta korur.
+
+## Rev D: akım ölçüm hatları
+
+Akım ölçümü "anlaşılmıyor, yanlış olabilir" eleştirisi üzerine baştan, bağımsız olarak denetlendi.
+
+**Doğru çıkanlar:** devre (kaydırmalı fark yükselteci), direnç değerleri, kazanç / sıfır / ölçek hesabı, işlemci
+bacakları, op-amp ve karşılaştırıcı sınırları, akımın yönü. Şemada ve malzeme listesinde **değişiklik yoktur**.
+
+**Düzeltilenler:**
+
+| # | Bulgu | Sonucu ne olurdu | Rev D'de |
+|---|---|---|---|
+| 1 | Kartta ölçüm uçları şönt pedlerinin **yanından** alınmıştı; şönt üreticisi (Bourns CSS2H-2512 veri sayfası) pedlerin **iç kenarından, ortadan** alınmasını ister | Pedin bakırı ve lehim ölçüme karışır (kazanç hatası), şönt endüktansının iğnesi büyür | NT1–NT6 pedlerin iç kenarına taşındı; uçlar şöntün altından çift olarak çıkıyor |
+| 1b | Şönt pedleri genel "2512" ölçüsündeydi (1,2 × 3,35 mm, aralık 4,7 mm); üretici 1,80 × 3,40 mm, aralık 3,40 mm çizer | 30 A taşıyan lehim yüzeyi gereğinden küçük kalır | Pedler üreticinin ölçüsüne getirildi (lehim yüzeyi ≈ %50 büyüdü) |
+| 2 | Bir şöntün iki ölçüm hattı kartta **ayrı güzergâhlardan** gidiyordu (aralarında kalan alan U: 3 cm², V: 15 cm², W: 26 cm²) | Aradaki alan, yanındaki motor akımlarının manyetik alanını toplar: ölçüme PWM frekansında gürültü biner | Yönlendirici bu altı hattı önce ve **çift olarak** çiziyor (yan yana, aynı katmanda, anahtarlamalı regülatörden uzak); aradaki alan artık U: 0,45 cm², V: 0,61 cm², W: 0,64 cm²; `check_pcb.py` her üretimde denetliyor |
+| 3 | Şemada op-amp çizilmemişti; dirençler yalnızca etiketlere gidiyordu | Devre okunamıyordu | Her faz sayfasına op-amp, bacak adları, formüller ve akım yönü eklendi |
+| 4 | Belgede bir yerde "±41 A", başka yerde "±39 A" yazıyordu | Tutarsızlık | Doğrusu ±38,6 A (çıkış 0,1 … 3,2 V); her yerde düzeltildi |
+| 5 | "Aşırı akım ≤ 35 A" ifadesi eşiğin doğruluğunu söylemiyordu | Kalibrasyonsuz eşik 27–43 A arasında bir yerde olabilirdi (yanlış kesme ya da geç kesme) | Kalibrasyon ve körleme şartı hesaplandı, yazılım şartlarına eklendi |
+
+![Ölçüm hatları: önce ve sonra](dokuman/akim_olcum_hatlari.png)
+
+- Kart yeniden yönlendirildi; **Rev C Gerber / PCB dosyaları kullanılmamalıdır.**
+- Bu değişiklikler kartı "kesin çalışır" yapmaz: akım ölçümünün gerçek kazancı, gürültüsü ve aşırı akım kesmesi
+  ilk prototipte ölçülmelidir (bkz. [Satıştan önce](#satıştan-önce-yapılması-gerekenler)).
 
 ## Rev C: ters besleme koruması
 
@@ -282,7 +361,7 @@ seçilmedi: kesme kapasiteleri 300 A (bıçak sigortada 1000 A) ve kondansatör 
 
 | Değişiklik | Kazanç | Neden risksiz |
 |---|---|---|
-| Akım ölçüm dirençleri (12 adet) %0,1 → %1 | kart başına ≈ 1 USD | Sıfır noktası kayması (en çok ±1,6 A) yazılımın her açılışta yaptığı sıfırlamayla gider; kazanç hatası ±%2 (şöntün kendisi %1) |
+| Akım ölçüm dirençleri (12 adet) %0,1 → %1 | kart başına ≈ 1 USD | Dirençlerden gelen sıfır noktası kayması (en çok ±1,6 A) yazılımın her açılışta yaptığı sıfırlamayla gider; kazanç hatası ±%2 (şöntün kendisi %1) |
 | MOSFET için onaylı ikinci kaynak: TI `CSD19535KCS` (100 V, 3,6 mΩ, Qg 78 nC) | fiyat / tedarik esnekliği | Asıl parçadan (4,5 mΩ, 88 nC) daha iyi değerler, aynı kılıf ve bacak sırası |
 | Şönt için ikinci kaynak: Vishay `WSLP25122L000FEA` | tedarik esnekliği | Aynı değer, tolerans ve kılıf; 3 W (30 A tepe akımda 1,8 W) |
 
@@ -298,7 +377,9 @@ tutmaz. Asıl maliyet düşüşü adetten gelir (5 adet yerine 100 adet: kart ba
 Aşağıdakiler masa başında doğrulanamaz; **en az 5 prototip** üzerinde ölçülmeden ürün satılmamalıdır:
 
 1. **Elektriksel doğrulama:** 12 V / 3,3 V hatları, kapı dalga şekilleri ve ölü zaman (osiloskop), faz düğümünde
-   gerilim sıçraması (100 V'luk MOSFET'te ≤ 80 V olmalı), akım ölçüm ölçeği, aşırı akım kesmesinin çalışması.
+   gerilim sıçraması (100 V'luk MOSFET'te ≤ 80 V olmalı), **akım ölçümü** (bilinen bir DC akımla her fazın ölçeği:
+   beklenen 40,2 mV/A ± %3; op-amp çıkışındaki gürültü; anahtarlama iğnesinin 3 µs'lik körleme içinde söndüğü),
+   aşırı akım kesmesinin kalibre edilmiş eşikte (35 ± 1,2 A) çalışması.
 2. **Isıl deneme:** tam yükte 1 saat; MOSFET kılıfı, şöntler, sigorta, bara kondansatörleri ve U3 sıcaklıkları
    (soğutucu ve kutu son haliyle). Bara kondansatörü ömrü kılıf sıcaklığına bağlıdır.
 3. **Hata denemeleri:** faz–faz kısa devre, motor kilitli, besleme kesilip geri gelmesi, **besleme ters bağlama
@@ -340,6 +421,7 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 | Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 24 bağlantı hatasının 24'ü yakalandı (`test_check.py`) |
 | Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |
 | Baskı yazılarının okunurluğu: ped / delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde olmama (`check_pcb.py`) | 94 yazı, 0 hata |
+| Akım ölçüm hatları: ölçüm uçları şönt pedlerinin iç kenarında ve ortada, iki hat yan yana (`check_pcb.py`) | 3 faz, 0 hata (bkz. `uretim/denetim_raporu.txt`) |
 | Parça zorlanması: 58 kondansatör (gerilim), 59 direnç (güç, gerilim), şöntler | 0 hata |
 | Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta, ters besleme koruması (Q7 ısısı, 100 V sınırları) | 0 hata, 1 uyarı (36 V'ta sigorta yükü %82) |
 | KiCad DRC (proje kurallarıyla) | 0 ihlal, 0 bağlanmamış ped |
@@ -364,11 +446,12 @@ tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + 
 | `design.py` | Tek kaynak: her parçanın değeri, kılıfı, pin→ağ eşlemesi ve PCB konumu |
 | `gen_sch.py` | KiCad şemasını çizer (sayfa düzeni buradadır) ve bağlantıları `design.py` ile, ardından KiCad'in kendi bağlantı listesiyle karşılaştırır |
 | `gen_pcb.py` | Parçaları yerleştirir, güç bakırlarını (giriş, VBUS, faz, şönt, GND düzlemi) çizer |
-| `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz) |
+| `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz); şöntlerin ölçüm hatlarını önce ve çift olarak (yan yana) çizer |
 | `finish_pcb.py` | Besleme / kapı yollarını kalınlaştırma, GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
 | `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları, çalışma mantığı ↔ devre uyumu (bacak numaraları veri sayfalarıyla, her işlev zinciri bağlantı listesinde) → `uretim/denetim_raporu.txt` |
 | `test_check.py` | Denetimin denetimi: tasarıma (yalnız bellekte) 24 bağlantı hatası verir, `check_design.py` hepsini yakalamalıdır |
-| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, her baskı yazısının dizilmiş kartta okunur olduğunu denetler, en dar yolları raporlar |
+| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, her baskı yazısının dizilmiş kartta okunur olduğunu denetler, şöntlerin ölçüm uçlarının pedlerin iç kenarından alındığını ve iki hattın yan yana gittiğini denetler, en dar yolları raporlar |
+| `kelvin_resmi.py` | Bir ya da birkaç kartta şöntlerin ölçüm hatlarını çizer (`dokuman/akim_olcum_hatlari.png`) |
 | `gorunum3b/` | 3 boyutlu görünüm: `sahne.py` (parça modelleri + kart dokuları → tek HTML), `goruntuleyici.js` (kitaplıksız WebGL görüntüleyici), `cek.js` (PNG görüntüler), `uret.sh` |
 | `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları; denetimlerden biri başarısızsa durur |
 

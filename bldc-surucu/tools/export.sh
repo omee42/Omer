@@ -12,6 +12,8 @@ rm -rf "$OUT"; mkdir -p "$OUT/gerber" "$OUT/resimler"
 # one PDF with all pages + one PNG preview per page (sema-1.png = overview ... sema-7.png)
 kicad-cli sch export pdf -o "$OUT/sema.pdf" "$K/$N.kicad_sch" >/dev/null
 pdftoppm -r 150 -png "$OUT/sema.pdf" "$OUT/resimler/sema"
+# the current-measurement stage of phase U, cut out of page 4 (used by the README and by the Word document)
+pdftoppm -f 4 -l 4 -r 220 -x 1188 -y 868 -W 1278 -H 569 -png -singlefile "$OUT/sema.pdf" "$OUT/resimler/akim_olcumu"
 
 # --- gerbers + drill (4 layers)
 kicad-cli pcb export gerbers -o "$OUT/gerber/" \

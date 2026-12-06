@@ -6,7 +6,7 @@
   (title_block
     (title "İşlemci (STM32G431RBT6)")
     (date "2026-12-06")
-    (rev "C")
+    (rev "D")
     (company "omee42")
     (comment 1 "PWM üretir, akım / gerilim / BEMF ölçer, kumanda girişlerini okur")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
