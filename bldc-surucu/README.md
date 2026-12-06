@@ -3,7 +3,11 @@
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
 
-![Kartın üst yüzü](uretim/resimler/1_ust_bakir_serigrafi.png)
+![Kartın dizilmiş hali (3B çizim)](dokuman/3b_gorunum/3b_genel.png)
+
+Üstteki görüntü kartın dizilmiş halinin 3 boyutlu çizimidir; başka açılar ve fareyle / parmakla döndürülebilen
+görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
+`uretim/resimler/1_ust_bakir_serigrafi.png`.
 
 > **Durum:** Rev C — Rev B'ye **ters besleme koruması (ideal diyot)** eklendi (bkz.
 > [Rev C](#rev-c-ters-besleme-koruması)). Rev B: satılacak ürün gözüyle denetlenip düzeltilmiş tasarım (bkz.
@@ -63,6 +67,7 @@ uretim/    Üretim ve dokümantasyon çıktıları
   dizgi_konumlari.csv          dizgi (pick-and-place) koordinatları
   resimler/                    PNG önizlemeler
 dokuman/   calisma_mantigi.docx: kartın çalışma mantığı (Word); blok şeması ve belgeyi üreten betikler
+  3b_gorunum/                  kartın 3 boyutlu görünümü: kart_3b.html (döndürülebilir) ve 8 PNG görüntü
 tools/     Tasarımı üreten betikler (aşağıda)
 ```
 
@@ -136,6 +141,37 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 - C1–C4 elektrolitiklerde kutup: **+ uç klemens tarafında** (serigrafide + işareti).
 - Küçük dirençlerin/kondansatörlerin referansları serigrafide yoktur; `pcb_katmanlar.pdf` 5. sayfadaki
   montaj çizimini ve `dizgi_konumlari.csv` dosyasını kullanın.
+- Serigrafideki her yazı parçasının **yanında** durur, altında değil; dizilmiş kartta hepsi okunur
+  (`check_pcb.py` bunu her üretimde denetler).
+
+## 3 boyutlu görünüm
+
+`dokuman/3b_gorunum/kart_3b.html` dosyası kartın dizilmiş halini 3 boyutlu gösterir: tarayıcıda açılır, fareyle
+ya da parmakla döndürülür, yakınlaştırılır; bir parçaya tıklayınca referansı ve değeri yazar, "Parçalar"
+düğmesi çıplak kartı gösterir. Dosya tek başına çalışır: içinde hazır bir 3B kitaplığı yoktur, internete
+bağlanmaz. Aynı klasördeki PNG'ler hazır açılardan alınmış görüntülerdir (genel, üstten, alttan, arkadan,
+güç girişi, sürücü katı, denetleyici, çıplak kart).
+
+| | |
+|---|---|
+| ![Üstten](dokuman/3b_gorunum/3b_ustten.png) | ![Alttan](dokuman/3b_gorunum/3b_alttan.png) |
+| ![Güç girişi: J1, F1, Q7, U7](dokuman/3b_gorunum/3b_guc_girisi.png) | ![Sürücü katı](dokuman/3b_gorunum/3b_surucu_kati.png) |
+
+Neyin birebir, neyin yaklaşık olduğu:
+
+- **Birebir:** kart ölçüsü ve delikler, her parçanın yeri ve yönü, pedler, yollar, bakır alanlar, lehim maskesi
+  açıklıkları ve serigrafi — hepsi üretim dosyalarını (Gerber) üreten aynı KiCad dosyasından çizilir.
+- **Kılıf ölçüsünde doğru, ayrıntıda genel:** parça gövdeleri KiCad'in 3B kitaplığındaki (CC BY-SA 4.0) kılıf
+  modelleridir; üzerlerinde üretici yazısı / parça kodu yoktur, renkleri seçilen markaya göre değişebilir
+  (ör. elektrolitik kondansatör, klemens).
+- **Elle çizilen:** F1 sigorta yuvası ve takılı 20 A sigorta (kitaplıkta modeli yok; ayak izi ve standart ATO
+  ölçülerinden kutu olarak çizildi). U2 için, açık pedi olmayan aynı gövdeli SOIC-8 modeli kullanıldı.
+- **Üretim seçimine bağlı:** kart rengi (yeşil maske, beyaz yazı) ve ped kaplaması (kalay / HASL görünümü).
+- **Çizilmeyen:** lehim, MOSFET soğutucusu ve vidaları, kablolar. MOSFET bacakları kesilmemiş boydadır.
+
+Yeniden üretmek için: `tools/gorunum3b/uret.sh <KiCad 3B model klasörü>` (kicad-packages3d paketindeki
+`3dmodels` klasörü; depoda yoktur). Betik `sahne.py` ile sahneyi ve kart dokularını üretir, `cek.js` ile
+başsız tarayıcıda PNG'leri alır.
 
 ## İlk çalıştırma (yazılım yüklemeden önce)
 
@@ -194,6 +230,22 @@ bağlantıda açık kalır. 65–75 V sınıfı ideal diyot denetleyicileri (ör
   100 V'luktur. Pay azdır: **besleme 48 V'u geçmemelidir** (zaten TVS nedeniyle sınır buydu).
 - Q7 ters akımı da kestiği için frenleme enerjisi kaynağa dönemez (trafolu/doğrultuculu beslemede zaten
   dönemiyordu); bara kondansatörlerinin ≈ 2 J sınırı aynen geçerlidir.
+
+### Rev C serigrafi düzeltmesi
+
+Kartın 3 boyutlu görünümü çizilirken serigrafide kusurlar görüldü: alt yüzdeki başlık yazısı C1–C3'ün lehim
+pedlerinin üstüne geliyordu (üretici bu kısımları keser, yazı eksik basılırdı); üst yüzde U1, Q7, R37/R47/R57
+referansları kendi parçalarının, U2 referansı L1'in altında kalıyordu; C1 referansı Rev C'de eklenen Q7'nin
+pedine denk gelmişti; "+40V", "GND" ve U / V / W yazıları klemens gövdelerinin kenarına, Q1–Q6 referansları
+MOSFET'lerin altına ve kart kenarına taşıyordu. KiCad'in serigrafi kuralları projede kapalı olduğu için
+(kitaplık kılıfları bu kuralları onlarca kez tetikliyor) bunlar DRC'de görünmemişti.
+
+- Bütün bu yazılar parçaların yanındaki boş yerlere taşındı; "GND" yazısına yer açmak için D16 2,5 mm
+  kaydırıldı ve kart yeniden yönlendirildi (şema değişmedi).
+- `check_pcb.py`'ye baskı yazısı denetimi eklendi: 94 yazının hiçbiri ped / delik üstünde, parça altında,
+  parça çizgisinde, kart kenarında ya da başka bir yazının üstünde olamaz; biri olursa çıktı üretimi durur.
+- Bu düzeltmeden önce alınmış Rev C Gerber / PCB dosyaları **kullanılmamalıdır**; geçerli olanlar bu depodaki
+  `uretim/` ve `kicad/` klasörleridir.
 
 ## Rev B: ürünleştirme denetimi
 
@@ -287,10 +339,11 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 | Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
 | Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 24 bağlantı hatasının 24'ü yakalandı (`test_check.py`) |
 | Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |
+| Baskı yazılarının okunurluğu: ped / delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde olmama (`check_pcb.py`) | 94 yazı, 0 hata |
 | Parça zorlanması: 58 kondansatör (gerilim), 59 direnç (güç, gerilim), şöntler | 0 hata |
 | Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta, ters besleme koruması (Q7 ısısı, 100 V sınırları) | 0 hata, 1 uyarı (36 V'ta sigorta yükü %82) |
 | KiCad DRC (proje kurallarıyla) | 0 ihlal, 0 bağlanmamış ped |
-| Kılıf (courtyard) çakışması | 0 |
+| Kılıf (courtyard) çakışması (gerçek çevre çizgileriyle) | 0 |
 
 Sonuçların tamamı: `uretim/denetim_raporu.txt`.
 
@@ -315,7 +368,8 @@ tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + 
 | `finish_pcb.py` | Besleme / kapı yollarını kalınlaştırma, GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
 | `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları, çalışma mantığı ↔ devre uyumu (bacak numaraları veri sayfalarıyla, her işlev zinciri bağlantı listesinde) → `uretim/denetim_raporu.txt` |
 | `test_check.py` | Denetimin denetimi: tasarıma (yalnız bellekte) 24 bağlantı hatası verir, `check_design.py` hepsini yakalamalıdır |
-| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, en dar yolları raporlar |
+| `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, her baskı yazısının dizilmiş kartta okunur olduğunu denetler, en dar yolları raporlar |
+| `gorunum3b/` | 3 boyutlu görünüm: `sahne.py` (parça modelleri + kart dokuları → tek HTML), `goruntuleyici.js` (kitaplıksız WebGL görüntüleyici), `cek.js` (PNG görüntüler), `uret.sh` |
 | `gen_bom.py`, `export.sh` | BOM, Gerber, delik, PDF ve PNG çıktıları; denetimlerden biri başarısızsa durur |
 
 Gereksinim: KiCad 7 (`kicad-cli` ve `pcbnew` Python modülü), numpy, poppler-utils, zip.

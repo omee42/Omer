@@ -4,6 +4,7 @@
   * every pad carries exactly the net KiCad derives for that symbol pin from the schematic (names included)
   * every part of design.py is on the board once, with the designed footprint and value, linked to its symbol
   * every printed legend at a terminal (+40V, GND, U/V/W, POT, START ...) stands next to the pad that carries that net
+  * every printed text is readable on the assembled board: not on a pad or hole, not under a part, not over the edge
   * copper facts worth reading before ordering: narrowest track per net class, filled area of the power pours
 Usage: check_pcb.py [report file to append to]      exit code 1 on any mismatch
 """
@@ -61,6 +62,69 @@ def silk_labels(board, fps, errs):
             f"her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor" + "".join("\n      " + e for e in bad))
 
 
+def silk_printable(board, fps, errs):
+    """Every printed text can be read on the assembled board.  KiCad's own silkscreen rules are switched off in the
+    project (the library footprints trip them by the dozen), so the texts this design places are checked here:
+    a text on a pad or mounting hole is clipped by the fab, a text inside a part's outline is hidden by the part."""
+    FromMM = pcbnew.FromMM
+    texts = []
+    for d in board.GetDrawings():
+        if d.GetClass() == "PCB_TEXT" and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            texts.append((d.GetText(), d))
+    for ref, fp in fps.items():
+        r = fp.Reference()
+        if r.IsVisible() and r.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            texts.append((ref, r))
+    bodies = []                                           # courtyard shrunk to roughly the part's body
+    for ref, fp in fps.items():
+        cy = pcbnew.SHAPE_POLY_SET(fp.GetCourtyard(pcbnew.F_CrtYd))
+        if cy.OutlineCount():
+            cy.Inflate(-FromMM(0.2), 8)
+            bodies.append((ref, cy))
+    lines = []                                            # the parts' own silkscreen outlines
+    for ref, fp in fps.items():
+        for g in fp.GraphicalItems():
+            if g.GetClass() != "FP_TEXT" and g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+                lines.append((ref, g.GetLayer(), g.GetEffectiveShape(g.GetLayer()), g.GetBoundingBox()))
+    vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
+    edge = board.GetBoardEdgesBoundingBox()
+    edge.Inflate(-FromMM(0.35))
+    bad, on_via = [], 0
+    shapes = []
+    for text, t in texts:
+        top = t.GetLayer() == pcbnew.F_SilkS
+        side = "üst" if top else "alt"
+        cu, mask = (pcbnew.F_Cu, pcbnew.F_Mask) if top else (pcbnew.B_Cu, pcbnew.B_Mask)
+        shape, box = t.GetEffectiveShape(t.GetLayer()), t.GetBoundingBox()
+        where = f"'{text}' ({side} yüz, x={ToMM(t.GetPosition().x):.1f} y={ToMM(t.GetPosition().y):.1f})"
+        if not edge.Contains(box):
+            bad.append(f"baskı yazısı {where}: kart kenarına taşıyor")
+        hit = sorted({f"{ref}/{pad.GetNumber() or 'delik'}" for ref, fp in fps.items() for pad in fp.Pads()
+                      if pad.IsOnLayer(mask) and shape.Collide(pad.GetEffectiveShape(cu), FromMM(0.1))})
+        if hit:
+            bad.append(f"baskı yazısı {where}: ped üstüne geliyor, kesik basılır ({', '.join(hit)})")
+        if top:
+            hit = sorted(ref for ref, cy in bodies if cy.Collide(shape, 0))
+            if hit:
+                bad.append(f"baskı yazısı {where}: parçanın altında kalıyor ({', '.join(hit)})")
+        hit = sorted({ref for ref, layer, s2, b2 in lines
+                      if layer == t.GetLayer() and box.Intersects(b2) and shape.Collide(s2, FromMM(0.05))})
+        if hit:
+            bad.append(f"baskı yazısı {where}: parça çizgisinin üstünde ({', '.join(hit)})")
+        for text2, t2, shape2 in shapes:
+            if t2.GetLayer() == t.GetLayer() and box.Intersects(t2.GetBoundingBox()) and shape.Collide(shape2, FromMM(0.1)):
+                bad.append(f"baskı yazısı {where}: '{text2}' yazısıyla üst üste")
+        shapes.append((text, t, shape))
+        if any(box.Contains(v.GetPosition()) and shape.Collide(v.GetEffectiveShape(cu), -(v.GetWidth() - v.GetDrillValue()) // 2)
+               for v in vias):
+            on_via += 1
+    errs.extend(bad)
+    return (f"  [{'TAMAM ' if not bad else 'HATA  '}] baskı yazılarının okunurluğu ({len(texts)} yazı): hiçbiri ped ya da delik "
+            f"üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil"
+            + (f"; {on_via} yazı kapalı (maskeli) geçiş deliği üstünden geçiyor" if on_via else "")
+            + "".join("\n      " + e for e in bad))
+
+
 def main():
     out, errs = [], []
     board = pcbnew.LoadBoard(G.PCB)
@@ -101,6 +165,7 @@ def main():
     out.append(f"  [{'TAMAM ' if not errs else 'HATA  '}] {len(D.PARTS)} parça, {len(want)} bacak / {pads} ped: "
                f"kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı" + "".join("\n      " + e for e in errs))
     out.append(silk_labels(board, fps, errs))
+    out.append(silk_printable(board, fps, errs))
     # narrowest track per net class
     cls = {}
     for net in board.GetNetInfo().NetsByNetcode().values():

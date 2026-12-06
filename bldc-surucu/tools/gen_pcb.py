@@ -298,7 +298,8 @@ def power_copper(B):
 
 
 def overlaps(board):
-    """report courtyard bounding-box overlaps so placement can be tuned"""
+    """report courtyard overlaps so placement can be tuned (the real outlines, as KiCad's DRC compares them:
+    a round capacitor's courtyard is a circle, not its bounding box)"""
     boxes = []
     for fp in board.GetFootprints():
         side = "B" if fp.IsFlipped() else "F"
@@ -306,17 +307,21 @@ def overlaps(board):
         if cy.OutlineCount() == 0:
             continue
         bb = cy.BBox()
-        boxes.append((fp.GetReference(), side, ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())))
+        boxes.append((fp.GetReference(), side, ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom()),
+                      pcbnew.SHAPE_POLY_SET(cy)))
     n = 0
     for i, a in enumerate(boxes):
         if a[2] < 0 or a[3] < 0 or a[4] > W or a[5] > H + 3.2:
-            print("  off-board:", a[0], [round(v, 2) for v in a[2:]])
+            print("  off-board:", a[0], [round(v, 2) for v in a[2:6]])
         for b in boxes[i + 1:]:
             if a[1] == b[1] and a[2] < b[4] and b[2] < a[4] and a[3] < b[5] and b[3] < a[5]:
                 ox = min(a[4], b[4]) - max(a[2], b[2]); oy = min(a[5], b[5]) - max(a[3], b[3])
-                if min(ox, oy) > 0.02:
+                common = pcbnew.SHAPE_POLY_SET(a[6])
+                common.BooleanIntersection(b[6], pcbnew.SHAPE_POLY_SET.PM_FAST)
+                area = common.Area() / 1e12
+                if min(ox, oy) > 0.02 and area > 0.01:
                     n += 1
-                    print(f"  overlap: {a[0]} / {b[0]}  ({ox:.2f} x {oy:.2f} mm)")
+                    print(f"  overlap: {a[0]} / {b[0]}  ({area:.2f} mm2 inside a {ox:.2f} x {oy:.2f} mm box)")
     print("courtyard overlaps:", n)
 
 

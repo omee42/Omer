@@ -14,22 +14,23 @@ FS, BS = pcbnew.F_SilkS, pcbnew.B_SilkS
 # set to "ignore" in the project file (the scripted DRC report lists them regardless)
 IGNORED = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "silk_over_copper", "silk_edge_clearance")
 
-# reference designators that get a hand-picked silkscreen position (x, y, rotation)
+# reference designators that get a hand-picked silkscreen position (x, y, rotation).  Every position stands
+# beside its part, never on it: check_pcb.py fails the export if a text lies on a pad, under a part or on a line.
 REFPOS = {
-    "J1": (46.6, 3.2, 0), "Q7": (D.QX, 5.0, 0), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
+    "J1": (46.6, 3.2, 0), "Q7": (D.QX + 5.9, 13.4, 90), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
     "J4": (D.X0["W"] + 13.4, 10.4, 0),
-    "F1": (48.9, 19.5, 90), "D1": (62.5, 33.6, 0), "U2": (63.6, 52.6, 0), "L1": (57.5, 65.6, 0),
-    "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (25.0, 26.0, 0),
-    "C1": (D.X0["U"] - 8.0, 10.6, 0), "C2": (D.X0["V"] - 8.0, 10.6, 0), "C3": (D.X0["W"] - 8.0, 10.6, 0),
+    "F1": (48.9, 19.5, 90), "D1": (62.5, 33.1, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
+    "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (17.5, 26.0, 90),
+    "C1": (D.X0["U"] - 6.5, 32.7, 0), "C2": (D.X0["V"] - 8.0, 10.6, 0), "C3": (D.X0["W"] - 8.0, 10.6, 0),
     "C4": (D.X0["W"] + 19.5, 10.6, 0),
 }
 for _ph, _x0 in D.X0.items():
     _k = "UVW".index(_ph)
-    REFPOS[f"Q{2*_k+1}"] = (_x0 + 15.24, 66.85, 0)
-    REFPOS[f"Q{2*_k+2}"] = (_x0 + 2.54, 66.85, 0)
+    REFPOS[f"Q{2*_k+1}"] = (_x0 + 13.6, 61.9, 0)
+    REFPOS[f"Q{2*_k+2}"] = (_x0 + 2.54, 61.9, 0)
     REFPOS[f"U{4+_k}"] = (_x0 + 16.85, 46.4, 0)
-    REFPOS[f"D{5+_k}"] = (_x0 + 18.6, 39.3, 0)
-    REFPOS[f"R{37+10*_k}"] = (_x0 - 1.6, 57.0, 90)
+    REFPOS[f"D{5+_k}"] = (_x0 + 18.6, 43.9, 0)
+    REFPOS[f"R{37+10*_k}"] = (_x0 + 1.0, 57.0, 90)
 
 
 def silkscreen(B, board):
@@ -61,10 +62,10 @@ def silkscreen(B, board):
     t("BLDC SURUCU", 41.0, 9.4, 1.05)
     t("500W 40V 3F", 41.0, 11.4, 1.05)
     t(f"REV {D.REV}", 41.0, 13.4, 1.05)
-    t("+40V", 52.0, 12.35, 1.0, thick=0.18)
-    t("GND", 57.08, 12.35, 1.0, thick=0.18)
+    t("+40V", 52.0, 13.05, 0.9, thick=0.16)
+    t("GND", 57.08, 13.0, 0.9, thick=0.16)
     for ph, x0 in D.X0.items():
-        t(ph, x0 + 6.0, 13.6, 2.4, thick=0.4)
+        t(ph, x0 + 6.0, 14.8, 2.4, thick=0.4)
     for x, s in ((10.0, "PWR"), (19.0, "DURUM"), (28.0, "HATA")):
         t(s, x + 0.8, 5.3, 0.8)
     t("J6 SWD", 5.4, 2.5, 0.7)
@@ -82,8 +83,9 @@ def silkscreen(B, board):
         t(s, 19.0 + 2.54 * i, 59.5, 0.65)
 
     # ---- bottom side (no components there): large legends
-    t("BLDC MOTOR SURUCU  500W / 40V DC / 3 FAZ / SENSORSUZ", 105.0, 28.0, 1.8, layer=BS, thick=0.28)
-    t(f"STM32G431RBT6 + 3 x LM5109B + 6 x IPP045N10N3G     REV {D.REV}  {D.DATE}", 105.0, 32.0, 1.3, layer=BS)
+    # (below the capacitor pads: a legend across a pad is cut away by the solder-mask opening)
+    t("BLDC MOTOR SURUCU  500W / 40V DC / 3 FAZ / SENSORSUZ", 105.0, 31.9, 1.8, layer=BS, thick=0.28)
+    t(f"STM32G431RBT6 + 3 x LM5109B + 6 x IPP045N10N3G     REV {D.REV}  {D.DATE}", 105.0, 35.7, 1.3, layer=BS)
     t("DIKKAT: MOSFET SOGUTUCU YUZEYLERI CANLIDIR - IZOLASYON PEDI KULLANIN", 105.0, 59.5, 1.3, layer=BS,
       thick=0.2)
     t("+40V", 52.0, 13.0, 1.4, layer=BS, thick=0.22)

@@ -124,7 +124,7 @@ P("D15", "BAT46W", "Device:D_Schottky", SOD123, {"K": "VIN_F", "A": "RP_GND"},
   ("PWR",) + g(2, 5) + (0,), (UX + 1.4, 9.6, 270), mpn="BAT46W (100 V Schottky, SOD-123)",
   note="Ters beslemede U7'nin GND bacağını giriş gerilimine bağlar")
 P("D16", "BAT46W", "Device:D_Schottky", SOD123, {"K": "GND", "A": "RP_GND"},
-  ("PWR",) + g(3, 5) + (0,), (xu - 17.5, 13.7, 0), mpn="BAT46W (100 V Schottky, SOD-123)",
+  ("PWR",) + g(3, 5) + (0,), (xu - 15.0, 14.75, 0), mpn="BAT46W (100 V Schottky, SOD-123)",
   note="Ters beslemede U7'yi kart GND'sinden ayırır")
 P("D17", "BAT46W", "Device:D_Schottky", SOD123, {"K": "VBUS", "A": "GND"},
   ("PWR",) + g(3, 3) + (0,), (xu - 4.5, 36.0, 0), mpn="BAT46W (100 V Schottky, SOD-123)",
