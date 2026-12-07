@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "Faz V: kapı sürücü, yarım köprü, ölçümler")
-    (date "2026-12-06")
-    (rev "D")
+    (date "2026-12-07")
+    (rev "E")
     (company "omee42")
     (comment 1 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -1397,6 +1397,229 @@
         )
       )
     )
+    (symbol "Diode:BAV99"
+      (pin_names hide)
+      (in_bom yes)
+      (on_board yes)
+      (property "Reference" "D"
+        (at 0 5.08 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "BAV99"
+        (at 0 2.54 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+        (at 0 -12.7 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          hide
+        )
+      )
+      (property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/BAV99_SER.pdf"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          hide
+        )
+      )
+      (property "ki_keywords" "diode"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          hide
+        )
+      )
+      (property "ki_description" "BAV99 High-speed switching diodes, SOT-23"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          hide
+        )
+      )
+      (property "ki_fp_filters" "SOT?23*"
+        (at 0 0 0)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+          hide
+        )
+      )
+      (symbol "BAV99_0_1"
+        (polyline
+          (pts
+            (xy -5.08 0)
+            (xy 5.08 0)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "BAV99_1_1"
+        (polyline
+          (pts
+            (xy 0 0)
+            (xy 0 -2.54)
+          )
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -1.27 -1.27)
+            (xy -1.27 1.27)
+            (xy -1.27 1.27)
+          )
+          (stroke
+            (width 0.2032)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 3.81 1.27)
+            (xy 3.81 -1.27)
+            (xy 3.81 -1.27)
+          )
+          (stroke
+            (width 0.2032)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy -3.81 1.27)
+            (xy -1.27 0)
+            (xy -3.81 -1.27)
+            (xy -3.81 1.27)
+            (xy -3.81 1.27)
+            (xy -3.81 1.27)
+          )
+          (stroke
+            (width 0.2032)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (polyline
+          (pts
+            (xy 1.27 1.27)
+            (xy 3.81 0)
+            (xy 1.27 -1.27)
+            (xy 1.27 1.27)
+            (xy 1.27 1.27)
+            (xy 1.27 1.27)
+          )
+          (stroke
+            (width 0.2032)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+        (circle
+          (center 0 0)
+          (radius 0.254)
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type outline)
+          )
+        )
+        (pin passive line
+          (at -7.62 0 0)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 7.62 0 180)
+          (length 2.54)
+          (name "A"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "2"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+        (pin passive line
+          (at 0 -5.08 90)
+          (length 2.54)
+          (name "K"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "3"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+    )
     (symbol "Driver_FET:LM5109BMA"
       (in_bom yes)
       (on_board yes)
@@ -2443,8 +2666,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "e9c654cb-c094-5e2c-9ad4-411ac1793d92")
-    (property "Reference" "#PWR063"
+    (uuid "0401a077-594c-52f2-b754-344ed9767a74")
+    (property "Reference" "#PWR066"
       (at 45.72 71.12 0)
       (effects
         (font
@@ -2481,12 +2704,12 @@
       )
     )
     (pin "1"
-      (uuid "0894b70a-1d2e-5319-adf0-0e2da25f8558")
+      (uuid "fcf284ba-b4cd-5d59-a99f-12885cdd437c")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR063")
+          (reference "#PWR066")
           (unit 1)
         )
       )
@@ -2567,8 +2790,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "494c2702-8b9b-59c2-a7f8-7079777c3d5f")
-    (property "Reference" "#PWR064"
+    (uuid "559e377b-026a-596b-adbe-54362c01f98d")
+    (property "Reference" "#PWR067"
       (at 58.42 88.9 0)
       (effects
         (font
@@ -2605,12 +2828,12 @@
       )
     )
     (pin "1"
-      (uuid "e09490ef-203c-52b3-9eca-b5df4f7203d0")
+      (uuid "1145e99a-5eff-524c-b23d-fc1ac4b9b20d")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR064")
+          (reference "#PWR067")
           (unit 1)
         )
       )
@@ -2623,8 +2846,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "58015604-a9bc-5a0b-96b6-e1e4a3257f0a")
-    (property "Reference" "#PWR065"
+    (uuid "a9c988ea-6a97-59d0-9366-19f5a40471c7")
+    (property "Reference" "#PWR068"
       (at 73.66 68.58 0)
       (effects
         (font
@@ -2661,12 +2884,12 @@
       )
     )
     (pin "1"
-      (uuid "ea87390f-7646-5b2a-9bf2-c490b5438cac")
+      (uuid "71feeadb-8831-548f-b5af-1c101e8c40db")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR065")
+          (reference "#PWR068")
           (unit 1)
         )
       )
@@ -2756,8 +2979,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "0401a077-594c-52f2-b754-344ed9767a74")
-    (property "Reference" "#PWR066"
+    (uuid "43e4fcb6-7cf1-51bc-a89a-01c7f3a5c55c")
+    (property "Reference" "#PWR069"
       (at 45.72 48.26 0)
       (effects
         (font
@@ -2794,12 +3017,12 @@
       )
     )
     (pin "1"
-      (uuid "fcf284ba-b4cd-5d59-a99f-12885cdd437c")
+      (uuid "936a01ff-6cc1-5bd7-80c2-5615ed903d49")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR066")
+          (reference "#PWR069")
           (unit 1)
         )
       )
@@ -2889,8 +3112,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "559e377b-026a-596b-adbe-54362c01f98d")
-    (property "Reference" "#PWR067"
+    (uuid "33be2be0-0e10-59a1-8be3-08c9036a13fa")
+    (property "Reference" "#PWR070"
       (at 55.88 48.26 0)
       (effects
         (font
@@ -2927,12 +3150,12 @@
       )
     )
     (pin "1"
-      (uuid "1145e99a-5eff-524c-b23d-fc1ac4b9b20d")
+      (uuid "b60a8709-4c17-596e-a780-700df5f4f45a")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR067")
+          (reference "#PWR070")
           (unit 1)
         )
       )
@@ -3011,8 +3234,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "a9c988ea-6a97-59d0-9366-19f5a40471c7")
-    (property "Reference" "#PWR068"
+    (uuid "b26d5239-af94-5501-aca2-21cb30d171f4")
+    (property "Reference" "#PWR071"
       (at 66.04 35.56 0)
       (effects
         (font
@@ -3048,12 +3271,12 @@
       )
     )
     (pin "1"
-      (uuid "71feeadb-8831-548f-b5af-1c101e8c40db")
+      (uuid "afa5ae11-aa4b-5864-a9f9-f292f8a1240c")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR068")
+          (reference "#PWR071")
           (unit 1)
         )
       )
@@ -3679,8 +3902,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "43e4fcb6-7cf1-51bc-a89a-01c7f3a5c55c")
-    (property "Reference" "#PWR069"
+    (uuid "98b4e3df-5702-5cea-9e46-cc47c5c3c79a")
+    (property "Reference" "#PWR072"
       (at 149.86 35.56 0)
       (effects
         (font
@@ -3716,12 +3939,12 @@
       )
     )
     (pin "1"
-      (uuid "936a01ff-6cc1-5bd7-80c2-5615ed903d49")
+      (uuid "adb136be-d5e4-5e24-96f4-7fcec222fb80")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR069")
+          (reference "#PWR072")
           (unit 1)
         )
       )
@@ -3811,8 +4034,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "33be2be0-0e10-59a1-8be3-08c9036a13fa")
-    (property "Reference" "#PWR070"
+    (uuid "088f03d5-aec6-5588-820c-fed8c0a72a53")
+    (property "Reference" "#PWR073"
       (at 166.37 48.26 0)
       (effects
         (font
@@ -3849,12 +4072,12 @@
       )
     )
     (pin "1"
-      (uuid "b60a8709-4c17-596e-a780-700df5f4f45a")
+      (uuid "665d4320-e882-501d-8e09-8cee14ef2970")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR070")
+          (reference "#PWR073")
           (unit 1)
         )
       )
@@ -3944,8 +4167,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "b26d5239-af94-5501-aca2-21cb30d171f4")
-    (property "Reference" "#PWR071"
+    (uuid "48eb0b69-8303-5006-9fd2-6cf8bd6e58c1")
+    (property "Reference" "#PWR074"
       (at 182.88 48.26 0)
       (effects
         (font
@@ -3982,12 +4205,12 @@
       )
     )
     (pin "1"
-      (uuid "afa5ae11-aa4b-5864-a9f9-f292f8a1240c")
+      (uuid "6af8b613-2912-5fdb-adac-93ef7351e825")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR071")
+          (reference "#PWR074")
           (unit 1)
         )
       )
@@ -4101,6 +4324,247 @@
     )
     (uuid "9ac1e4a8-5288-52f9-9350-e82c54d0d5b6")
   )
+  (symbol
+    (lib_id "Device:R")
+    (at 201.93 83.82 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp yes)
+    (uuid "e0adc03e-c6bb-527f-9ea4-05f9f3df2454")
+    (property "Reference" "R49"
+      (at 199.39 82.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "4R7"
+      (at 199.39 85.09 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "Resistor_SMD:R_1206_3216Metric"
+      (at 201.93 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 201.93 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "5%"
+      (at 201.93 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Takılmaz" "TAKILMAZ (boş yer) - prototipte ölçülen çınlamaya göre takılır, yazan değer başlangıç önerisidir"
+      (at 201.93 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "1822cf4c-e663-5f22-8adf-e25c85adb08e")
+    )
+    (pin "2"
+      (uuid "0b7518ca-c3cb-5acc-b32d-699d8c57d1db")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "R49")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:C")
+    (at 201.93 95.25 0)
+    (unit 1)
+    (in_bom no)
+    (on_board yes)
+    (dnp yes)
+    (uuid "ac176575-1b4e-52f4-9adf-dcf1427f8aaf")
+    (property "Reference" "C55"
+      (at 198.628 93.98 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "1n/100V"
+      (at 198.628 96.52 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tip" "C0G"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Takılmaz" "TAKILMAZ (boş yer) - prototipte ölçülen çınlamaya göre takılır, yazan değer başlangıç önerisidir"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Anma gerilimi (V)" "100"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "fdbb5880-ed91-50cc-b009-73534ee7234f")
+    )
+    (pin "2"
+      (uuid "50304b1a-78fc-5ce6-ab1e-66bc7718240a")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "C55")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 201.93 99.06 0)
+    (unit 1)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "0e008ddc-0667-5f8c-a077-b290c2418f60")
+    (property "Reference" "#PWR075"
+      (at 201.93 99.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Value" "GND"
+      (at 201.93 95.25 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Footprint" ""
+      (at 201.93 99.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 201.93 99.06 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "63dac3a3-ccb6-541f-bead-2dc786d2cc84")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "#PWR075")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (label "SNB_V"
+    (at 201.93 88.9 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left bottom)
+    )
+    (uuid "6a51966c-039c-5ea6-b846-9dc44624db7d")
+  )
+  (text "Snubber:\nTAKILMAZ\n(boş yer)"
+    (at 205.105 79.248 0)
+    (effects
+      (font
+        (size 1.1 1.1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "a17f989c-3a28-5b87-a53a-0628696b9683")
+  )
   (text "C · Faz akımı ölçümü"
     (at 154.94 111.125 0)
     (effects
@@ -4192,14 +4656,14 @@
   )
   (symbol
     (lib_id "Device:NetTie_2")
-    (at 167.64 121.92 0)
+    (at 161.29 121.92 0)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "5c04aebf-6726-5887-b6c7-e413a8ae923e")
     (property "Reference" "NT3"
-      (at 167.005 124.206 0)
+      (at 160.655 124.206 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4208,7 +4672,7 @@
       )
     )
     (property "Value" "NetTie"
-      (at 168.275 124.206 0)
+      (at 161.925 124.206 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4217,7 +4681,7 @@
       )
     )
     (property "Footprint" "NetTie:NetTie-2_SMD_Pad0.5mm"
-      (at 167.64 121.92 0)
+      (at 161.29 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4226,7 +4690,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 167.64 121.92 0)
+      (at 161.29 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4235,7 +4699,7 @@
       )
     )
     (property "Not" "Kelvin ucu"
-      (at 167.64 121.92 0)
+      (at 161.29 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4260,14 +4724,14 @@
   )
   (symbol
     (lib_id "Device:NetTie_2")
-    (at 167.64 142.24 0)
+    (at 161.29 142.24 0)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "5a8d0fa3-9229-5e66-88dd-d90101ffb0b4")
     (property "Reference" "NT4"
-      (at 167.005 144.526 0)
+      (at 160.655 144.526 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4276,7 +4740,7 @@
       )
     )
     (property "Value" "NetTie"
-      (at 168.275 144.526 0)
+      (at 161.925 144.526 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4285,7 +4749,7 @@
       )
     )
     (property "Footprint" "NetTie:NetTie-2_SMD_Pad0.5mm"
-      (at 167.64 142.24 0)
+      (at 161.29 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4294,7 +4758,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 167.64 142.24 0)
+      (at 161.29 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4303,7 +4767,7 @@
       )
     )
     (property "Not" "Kelvin ucu"
-      (at 167.64 142.24 0)
+      (at 161.29 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4327,7 +4791,7 @@
     )
   )
   (label "SH_V"
-    (at 152.4 121.92 0)
+    (at 151.13 121.92 0)
     (fields_autoplaced)
     (effects
       (font
@@ -4335,7 +4799,7 @@
       )
       (justify left bottom)
     )
-    (uuid "e7c5fc38-b93a-5f1b-a8b1-efcdcffceb6a")
+    (uuid "a89bcd78-bad7-5184-a19a-635d9e5fcde2")
   )
   (symbol
     (lib_id "power:GND")
@@ -4344,8 +4808,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "98b4e3df-5702-5cea-9e46-cc47c5c3c79a")
-    (property "Reference" "#PWR072"
+    (uuid "dc908b5c-a783-5f8b-ac0b-4471cb09bc89")
+    (property "Reference" "#PWR076"
       (at 142.24 137.16 0)
       (effects
         (font
@@ -4382,12 +4846,12 @@
       )
     )
     (pin "1"
-      (uuid "adb136be-d5e4-5e24-96f4-7fcec222fb80")
+      (uuid "653ebdd5-0abc-5b2f-a457-2c569ac1462c")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR072")
+          (reference "#PWR076")
           (unit 1)
         )
       )
@@ -4395,14 +4859,14 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 185.42 121.92 90)
+    (at 176.53 121.92 90)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "37e4b16c-7369-5266-8a6c-bc01adaea711")
     (property "Reference" "R17"
-      (at 184.785 124.714 90)
+      (at 175.895 124.714 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4410,8 +4874,8 @@
         (justify left)
       )
     )
-    (property "Value" "1k"
-      (at 186.055 124.714 90)
+    (property "Value" "499R"
+      (at 177.165 124.714 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4420,7 +4884,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-      (at 185.42 121.92 0)
+      (at 176.53 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4429,7 +4893,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 185.42 121.92 0)
+      (at 176.53 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4438,7 +4902,7 @@
       )
     )
     (property "Tolerans" "1%"
-      (at 185.42 121.92 0)
+      (at 176.53 121.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4463,14 +4927,14 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 185.42 142.24 90)
+    (at 176.53 142.24 90)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "75b09b4a-bbe0-51e9-989c-049743eff567")
     (property "Reference" "R19"
-      (at 184.785 145.034 90)
+      (at 175.895 145.034 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4479,7 +4943,7 @@
       )
     )
     (property "Value" "1k"
-      (at 186.055 145.034 90)
+      (at 177.165 145.034 90)
       (effects
         (font
           (size 1.27 1.27)
@@ -4488,7 +4952,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-      (at 185.42 142.24 0)
+      (at 176.53 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4497,7 +4961,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 185.42 142.24 0)
+      (at 176.53 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4506,7 +4970,7 @@
       )
     )
     (property "Tolerans" "1%"
-      (at 185.42 142.24 0)
+      (at 176.53 142.24 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4529,8 +4993,76 @@
       )
     )
   )
+  (symbol
+    (lib_id "Device:R")
+    (at 194.31 121.92 90)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ba0cfdec-d9f1-52fc-8952-eeba3cab3ef4")
+    (property "Reference" "R26"
+      (at 193.675 124.714 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "499R"
+      (at 194.945 124.714 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+      (at 194.31 121.92 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 194.31 121.92 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Tolerans" "1%"
+      (at 194.31 121.92 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "00cfc72d-407f-540c-b6df-b26573b09052")
+    )
+    (pin "2"
+      (uuid "12ec5683-3276-5aba-bc3f-41aad7e18c23")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "R26")
+          (unit 1)
+        )
+      )
+    )
+  )
   (label "ISV_P"
-    (at 171.45 121.92 0)
+    (at 165.1 121.92 0)
     (fields_autoplaced)
     (effects
       (font
@@ -4538,10 +5070,10 @@
       )
       (justify left bottom)
     )
-    (uuid "9df713dc-b351-58b8-9b82-e7da6f13dabf")
+    (uuid "470d98ba-73e4-5e58-9ad6-e4f383c9da8f")
   )
   (label "ISV_N"
-    (at 171.45 142.24 0)
+    (at 165.1 142.24 0)
     (fields_autoplaced)
     (effects
       (font
@@ -4549,7 +5081,197 @@
       )
       (justify left bottom)
     )
-    (uuid "01330ace-c010-53fe-9193-31985beca4e5")
+    (uuid "03249935-d9a0-517e-aa23-661671fae82a")
+  )
+  (symbol
+    (lib_id "Diode:BAV99")
+    (at 185.42 129.54 180)
+    (unit 1)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "461ca6bd-c194-5651-97f1-0b194c26349d")
+    (property "Reference" "D19"
+      (at 185.42 133.35 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Value" "BAV199"
+      (at 185.42 135.636 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+      (at 185.42 129.54 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" "~"
+      (at 185.42 129.54 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "MPN" "BAV199 (düşük kaçaklı çift diyot, SOT-23)  -  Infineon / Nexperia / onsemi"
+      (at 185.42 129.54 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Not" "Şönt koparsa işlemci girişini +-1,1 V'ta tutar. BAV99 / BAT54S ile DEĞİŞTİRMEYİN (kaçak akım ölçümü bozar)"
+      (at 185.42 129.54 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "aac3414d-bf9c-5456-85a7-fe606af44410")
+    )
+    (pin "2"
+      (uuid "f721713f-c0a0-5800-bf9d-f9b43baca2ef")
+    )
+    (pin "3"
+      (uuid "633cebd9-b5a8-53de-aac9-a5537af22451")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "D19")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 193.04 132.08 0)
+    (unit 1)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "fae99e7b-278e-52df-89b0-08b2e9b1ba06")
+    (property "Reference" "#PWR077"
+      (at 193.04 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Value" "GND"
+      (at 193.04 128.27 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Footprint" ""
+      (at 193.04 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 193.04 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "b327e807-33b2-54c5-ac62-853356585100")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "#PWR077")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 177.8 132.08 0)
+    (unit 1)
+    (in_bom no)
+    (on_board no)
+    (dnp no)
+    (uuid "5844004d-5e77-5be9-ae52-b8a3cefa7f98")
+    (property "Reference" "#PWR078"
+      (at 177.8 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Value" "GND"
+      (at 177.8 128.27 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Footprint" ""
+      (at 177.8 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (property "Datasheet" ""
+      (at 177.8 132.08 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        hide
+      )
+    )
+    (pin "1"
+      (uuid "322c0831-a9a9-5fdc-9773-bc9bbe66203d")
+    )
+    (instances
+      (project "bldc_surucu_500w"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
+          (reference "#PWR078")
+          (unit 1)
+        )
+      )
+    )
   )
   (global_label "OPV_P"
     (shape output)
@@ -4595,14 +5317,14 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 193.04 113.03 0)
+    (at 203.2 113.03 0)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "13406958-6927-52fc-a28e-f0eb897651e2")
     (property "Reference" "R18"
-      (at 195.58 111.76 0)
+      (at 205.74 111.76 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4611,7 +5333,7 @@
       )
     )
     (property "Value" "40k2"
-      (at 195.58 114.3 0)
+      (at 205.74 114.3 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4620,7 +5342,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-      (at 193.04 113.03 0)
+      (at 203.2 113.03 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4629,7 +5351,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 193.04 113.03 0)
+      (at 203.2 113.03 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4638,7 +5360,7 @@
       )
     )
     (property "Tolerans" "1%"
-      (at 193.04 113.03 0)
+      (at 203.2 113.03 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4663,14 +5385,14 @@
   )
   (symbol
     (lib_id "power:+3.3VA")
-    (at 193.04 107.95 0)
+    (at 203.2 107.95 0)
     (unit 1)
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "088f03d5-aec6-5588-820c-fed8c0a72a53")
-    (property "Reference" "#PWR073"
-      (at 193.04 107.95 0)
+    (uuid "2bb602a4-082f-5176-8867-c753710d93c0")
+    (property "Reference" "#PWR079"
+      (at 203.2 107.95 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4679,7 +5401,7 @@
       )
     )
     (property "Value" "+3.3VA"
-      (at 193.04 104.14 0)
+      (at 203.2 104.14 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4687,7 +5409,7 @@
       )
     )
     (property "Footprint" ""
-      (at 193.04 107.95 0)
+      (at 203.2 107.95 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4696,7 +5418,7 @@
       )
     )
     (property "Datasheet" ""
-      (at 193.04 107.95 0)
+      (at 203.2 107.95 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4705,12 +5427,12 @@
       )
     )
     (pin "1"
-      (uuid "665d4320-e882-501d-8e09-8cee14ef2970")
+      (uuid "fb30c8fb-6dda-5143-b3cd-c980a52b616a")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR073")
+          (reference "#PWR079")
           (unit 1)
         )
       )
@@ -4718,14 +5440,14 @@
   )
   (symbol
     (lib_id "Device:C")
-    (at 203.2 128.27 0)
+    (at 212.09 128.27 0)
     (unit 1)
     (in_bom yes)
     (on_board yes)
     (dnp no)
     (uuid "294ba103-5559-5a0a-ab7e-2ae89791b8ef")
     (property "Reference" "C31"
-      (at 206.502 127 0)
+      (at 215.392 127 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4734,7 +5456,7 @@
       )
     )
     (property "Value" "470p"
-      (at 206.502 129.54 0)
+      (at 215.392 129.54 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4743,7 +5465,7 @@
       )
     )
     (property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-      (at 203.2 128.27 0)
+      (at 212.09 128.27 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4752,7 +5474,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 203.2 128.27 0)
+      (at 212.09 128.27 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4761,7 +5483,7 @@
       )
     )
     (property "Anma gerilimi (V)" "50"
-      (at 203.2 128.27 0)
+      (at 212.09 128.27 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4770,7 +5492,7 @@
       )
     )
     (property "Tip" "C0G"
-      (at 203.2 128.27 0)
+      (at 212.09 128.27 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4795,14 +5517,14 @@
   )
   (symbol
     (lib_id "power:GND")
-    (at 203.2 132.08 0)
+    (at 212.09 132.08 0)
     (unit 1)
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "48eb0b69-8303-5006-9fd2-6cf8bd6e58c1")
-    (property "Reference" "#PWR074"
-      (at 203.2 132.08 0)
+    (uuid "56c31ddc-29ca-59f4-b83c-0949d5fde303")
+    (property "Reference" "#PWR080"
+      (at 212.09 132.08 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4811,7 +5533,7 @@
       )
     )
     (property "Value" "GND"
-      (at 203.2 128.27 0)
+      (at 212.09 128.27 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4820,7 +5542,7 @@
       )
     )
     (property "Footprint" ""
-      (at 203.2 132.08 0)
+      (at 212.09 132.08 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4829,7 +5551,7 @@
       )
     )
     (property "Datasheet" ""
-      (at 203.2 132.08 0)
+      (at 212.09 132.08 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -4838,12 +5560,12 @@
       )
     )
     (pin "1"
-      (uuid "6af8b613-2912-5fdb-adac-93ef7351e825")
+      (uuid "6bf0db2e-a7d4-5818-8807-6bf28cb19773")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR074")
+          (reference "#PWR080")
           (unit 1)
         )
       )
@@ -5236,6 +5958,17 @@
     )
     (uuid "1c360f66-99c5-58a1-ad49-8a705095af61")
   )
+  (text "D19 + 2 x 499 Ω: şönt\nkoparsa (+) girişini\n±1,25 V'ta tutar\n(işlemci korunur)"
+    (at 153.67 127.762 0)
+    (effects
+      (font
+        (size 1.1 1.1)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "af28969c-1399-5418-ab20-5ef28e6c2811")
+  )
   (text "Akım ölçümü hesabı"
     (at 106.68 167.132 0)
     (effects
@@ -5248,7 +5981,7 @@
     )
     (uuid "3ab6802c-a93b-5172-8c46-59080744259f")
   )
-  (text "Op-amp çıkışı = 1,650 V + 40,2 mV/A × I\n(I > 0: akım alt MOSFET'ten şönt üzerinden GND'ye akarken)\nKazanç = 40k2/(1k+40k2) × (1 + 19k6/1k) = 20,1\nÖlçek = 2 mΩ × 20,1 = 40,2 mV/A\nSıfır = 3,3 V × 1k/(1k+40k2) × 20,6 = 1,650 V\nAralık = ±38,6 A (çıkış 0,1 … 3,2 V arasında doğrusal)\nR18: sıfır akımı aralığın ortasına taşır -> iki yönlü ölçüm\nC31, C32: ≈350 kHz süzgeç. Ölçüm alt MOSFET iletimdeyken alınır."
+  (text "Op-amp çıkışı = 1,647 V + 40,2 mV/A × I\n(I > 0: akım alt MOSFET'ten şönt üzerinden GND'ye akarken)\nKazanç = 40k2/(998+40k2) × (1 + 19k6/1k) = 20,1\nÖlçek = 2 mΩ × 20,1 = 40,2 mV/A\nSıfır = 3,3 V × 998/(998+40k2) × 20,6 = 1,647 V\nAralık = ±38,6 A (çıkış 0,1 … 3,2 V arasında doğrusal)\nR18: sıfır akımı aralığın ortasına taşır -> iki yönlü ölçüm\nC31, C32: ≈350 kHz süzgeç. Ölçüm alt MOSFET iletimdeyken alınır."
     (at 106.68 171.958 0)
     (effects
       (font
@@ -5257,7 +5990,7 @@
       )
       (justify left top)
     )
-    (uuid "bfd66fa8-6bf2-566d-a696-7a5a93a8a055")
+    (uuid "9cda3d69-b8a3-5e90-8591-cbff0a7763d8")
   )
   (text "D · Faz gerilimi (BEMF) ölçümü"
     (at 193.04 54.61 0)
@@ -5502,8 +6235,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "0e008ddc-0667-5f8c-a077-b290c2418f60")
-    (property "Reference" "#PWR075"
+    (uuid "cb956ea3-1d7a-5c67-97d0-f222f33b6ca3")
+    (property "Reference" "#PWR081"
       (at 229.87 104.14 0)
       (effects
         (font
@@ -5540,12 +6273,12 @@
       )
     )
     (pin "1"
-      (uuid "63dac3a3-ccb6-541f-bead-2dc786d2cc84")
+      (uuid "898f79a5-294a-51ec-b7fd-a6dcf81c9a7e")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR075")
+          (reference "#PWR081")
           (unit 1)
         )
       )
@@ -5627,8 +6360,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "dc908b5c-a783-5f8b-ac0b-4471cb09bc89")
-    (property "Reference" "#PWR076"
+    (uuid "cc195b24-e867-5685-aa1a-cefc20dd42d4")
+    (property "Reference" "#PWR082"
       (at 238.76 88.9 0)
       (effects
         (font
@@ -5665,12 +6398,12 @@
       )
     )
     (pin "1"
-      (uuid "653ebdd5-0abc-5b2f-a457-2c569ac1462c")
+      (uuid "761afc0f-de29-5c1b-9357-ae3f4451e7f6")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR076")
+          (reference "#PWR082")
           (unit 1)
         )
       )
@@ -5683,8 +6416,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "fae99e7b-278e-52df-89b0-08b2e9b1ba06")
-    (property "Reference" "#PWR077"
+    (uuid "a14539d6-1bda-514f-b91c-fcf6b50eda6c")
+    (property "Reference" "#PWR083"
       (at 259.08 83.82 0)
       (effects
         (font
@@ -5720,12 +6453,12 @@
       )
     )
     (pin "1"
-      (uuid "b327e807-33b2-54c5-ac62-853356585100")
+      (uuid "3d914682-cd26-532a-86f9-45212e995812")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/138137aa-d453-5811-a915-8d412a54cc2e"
-          (reference "#PWR077")
+          (reference "#PWR083")
           (unit 1)
         )
       )
@@ -6426,13 +7159,13 @@
   (wire
     (pts
       (xy 149.86 121.92)
-      (xy 152.4 121.92)
+      (xy 151.13 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "44d0b433-13da-5e79-ab7b-eafd46cc3e3a")
+    (uuid "efcfa6a7-db44-5ca4-bd9d-b980279b447e")
   )
   (wire
     (pts
@@ -6459,35 +7192,79 @@
   (wire
     (pts
       (xy 149.86 142.24)
-      (xy 165.1 142.24)
+      (xy 158.75 142.24)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "ee8df9e9-2bf3-5b53-8e56-d64d37f33d7d")
+    (uuid "ab1ceba2-d09f-5e6a-9536-6f9330a1499c")
   )
   (wire
     (pts
-      (xy 152.4 121.92)
+      (xy 151.13 121.92)
+      (xy 158.75 121.92)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "6748a221-40cb-5d65-82ea-0df6d7a0ba80")
+  )
+  (wire
+    (pts
+      (xy 154.94 76.2)
+      (xy 201.93 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "d1f10ae6-6c14-55ae-b1ff-c7dadbbc0954")
+  )
+  (wire
+    (pts
+      (xy 163.83 121.92)
       (xy 165.1 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "96f1188f-7193-5a38-b9f0-96e78ea996e5")
+    (uuid "10cb6437-193e-51bd-8a82-43fb9620027e")
   )
   (wire
     (pts
-      (xy 154.94 76.2)
-      (xy 215.9 76.2)
+      (xy 163.83 142.24)
+      (xy 165.1 142.24)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "c5cd1c78-457e-5311-8843-2c6122a5b948")
+    (uuid "e5e0e632-cc92-54d6-9201-fbdffd572ba7")
+  )
+  (wire
+    (pts
+      (xy 165.1 121.92)
+      (xy 172.72 121.92)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "9704c4ef-5d66-5535-9df4-8e454359760a")
+  )
+  (wire
+    (pts
+      (xy 165.1 142.24)
+      (xy 172.72 142.24)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "3b8a4885-d80a-5e11-9716-30757f8a9bce")
   )
   (wire
     (pts
@@ -6513,47 +7290,36 @@
   )
   (wire
     (pts
-      (xy 170.18 121.92)
-      (xy 171.45 121.92)
+      (xy 177.8 129.54)
+      (xy 177.8 132.08)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "63760b18-a8d6-5b33-96ca-d17dd160f6af")
+    (uuid "37120e7b-2d62-5023-8891-93eef1d9334a")
   )
   (wire
     (pts
-      (xy 170.18 142.24)
-      (xy 171.45 142.24)
+      (xy 180.34 121.92)
+      (xy 185.42 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "da0ddc52-ac85-5e09-bf64-a948ee58f4a6")
+    (uuid "5fa1b669-2d6d-545b-ba12-ea353b6ad753")
   )
   (wire
     (pts
-      (xy 171.45 121.92)
-      (xy 181.61 121.92)
+      (xy 180.34 142.24)
+      (xy 193.04 142.24)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "130ca4f4-7388-5ede-bcee-dd0d2c22229d")
-  )
-  (wire
-    (pts
-      (xy 171.45 142.24)
-      (xy 181.61 142.24)
-    )
-    (stroke
-      (width 0)
-      (type default)
-    )
-    (uuid "137c5242-b077-540c-83f0-28aeddfe1b07")
+    (uuid "cb9cf0a2-c9d7-5120-aead-6ae72a83494f")
   )
   (wire
     (pts
@@ -6568,58 +7334,36 @@
   )
   (wire
     (pts
-      (xy 189.23 121.92)
-      (xy 193.04 121.92)
+      (xy 185.42 121.92)
+      (xy 185.42 124.46)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "823f29b6-fc9c-5352-bc2b-6dce7a10aeb4")
+    (uuid "08f0ea37-3167-59ba-8670-166448cd71a8")
   )
   (wire
     (pts
-      (xy 189.23 142.24)
-      (xy 193.04 142.24)
+      (xy 185.42 121.92)
+      (xy 190.5 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "999e9f24-9c5c-50d3-9d5a-2554632aa220")
+    (uuid "904ea049-736d-5d7e-a66b-05a43f3013ef")
   )
   (wire
     (pts
-      (xy 193.04 107.95)
-      (xy 193.04 109.22)
+      (xy 193.04 129.54)
+      (xy 193.04 132.08)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "53fcfbac-ca25-5c1a-9ec4-f0e6b6728355")
-  )
-  (wire
-    (pts
-      (xy 193.04 116.84)
-      (xy 193.04 121.92)
-    )
-    (stroke
-      (width 0)
-      (type default)
-    )
-    (uuid "18917c9e-44d9-5395-8f24-83d3e299b014")
-  )
-  (wire
-    (pts
-      (xy 193.04 121.92)
-      (xy 203.2 121.92)
-    )
-    (stroke
-      (width 0)
-      (type default)
-    )
-    (uuid "ac9dcea6-6d48-5713-9c78-85f333a7b816")
+    (uuid "d99d0d9a-5768-5e85-81c5-1eaf2ee3197b")
   )
   (wire
     (pts
@@ -6689,25 +7433,91 @@
   )
   (wire
     (pts
+      (xy 198.12 121.92)
       (xy 203.2 121.92)
-      (xy 203.2 124.46)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "467368e2-aa5c-5ddf-8ef6-32cf1195cc7d")
+    (uuid "c516739d-99d4-589f-bde5-df4eb3ab76f7")
+  )
+  (wire
+    (pts
+      (xy 201.93 76.2)
+      (xy 201.93 80.01)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "b2262fa0-2de5-5967-b731-6d13f345fd39")
+  )
+  (wire
+    (pts
+      (xy 201.93 76.2)
+      (xy 215.9 76.2)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "79aa757b-35ea-56b0-8596-4b12e9e5fb83")
+  )
+  (wire
+    (pts
+      (xy 201.93 87.63)
+      (xy 201.93 88.9)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "b24735e6-736b-57d2-bf26-2caf46a3f8a3")
+  )
+  (wire
+    (pts
+      (xy 201.93 88.9)
+      (xy 201.93 91.44)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "88571432-aec2-5da7-bc8f-c3093d4d8ddb")
+  )
+  (wire
+    (pts
+      (xy 203.2 107.95)
+      (xy 203.2 109.22)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "1921c8be-c1bb-56fc-aaed-6e5944f80544")
+  )
+  (wire
+    (pts
+      (xy 203.2 116.84)
+      (xy 203.2 121.92)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "5a921235-a429-5baa-bece-fb9bbff1902b")
   )
   (wire
     (pts
       (xy 203.2 121.92)
-      (xy 220.98 121.92)
+      (xy 212.09 121.92)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "29e87315-2bdb-54bc-866a-eb46fc4cd74d")
+    (uuid "955e7182-e329-55c9-95a3-03077a18e409")
   )
   (wire
     (pts
@@ -6752,6 +7562,28 @@
       (type default)
     )
     (uuid "82981be3-b2e5-5e5d-a77b-c16ee2cd61ef")
+  )
+  (wire
+    (pts
+      (xy 212.09 121.92)
+      (xy 212.09 124.46)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "dd2d8dd3-3625-5028-bc78-399ab260f273")
+  )
+  (wire
+    (pts
+      (xy 212.09 121.92)
+      (xy 220.98 121.92)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "8eaa3b96-d354-5fee-b6fd-c4e29f8ebda8")
   )
   (wire
     (pts
@@ -7026,10 +7858,10 @@
     (uuid "bdbe62b7-953c-5547-8f08-ff1541721bcd")
   )
   (junction
-    (at 193.04 121.92)
+    (at 185.42 121.92)
     (diameter 0)
     (color 0 0 0 0)
-    (uuid "2a8a9c66-4068-512b-9bbe-356337c78dfd")
+    (uuid "0c0ea933-903b-5a3a-91d8-339189a5c1e6")
   )
   (junction
     (at 193.04 142.24)
@@ -7044,6 +7876,12 @@
     (uuid "c7108664-b4ce-58cf-b513-aec8f4938ae8")
   )
   (junction
+    (at 201.93 76.2)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid "7b7fe302-c289-5903-abb8-bf505f846f36")
+  )
+  (junction
     (at 203.2 121.92)
     (diameter 0)
     (color 0 0 0 0)
@@ -7054,6 +7892,12 @@
     (diameter 0)
     (color 0 0 0 0)
     (uuid "6cb0f81f-31bb-5b35-abf0-caba7878c9b9")
+  )
+  (junction
+    (at 212.09 121.92)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid "b0237e2d-f327-5acb-846b-4838b8a2840a")
   )
   (junction
     (at 215.9 76.2)

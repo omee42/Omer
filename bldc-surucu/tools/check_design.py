@@ -122,7 +122,7 @@ def vnet(net):
     """(highest continuous voltage, highest fault voltage) of a net against GND"""
     if net == "GND" or net.startswith(("SH_", "IS")):
         return (0.2, 0.5)
-    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS") or net.startswith("PH_"):
+    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS") or net.startswith(("PH_", "SNB_")):
         return (V_SUP_MAX, V_FAULT)
     if net == "RP_GND":                     # one Schottky drop above GND (D16)
         return (0.5, 0.5)
@@ -212,6 +212,9 @@ def stress():
         if "BSTD_" in (a + b) and "+12V" in (a, b):                          # bootstrap resistor: refill charge
             pw = (117e-9 * F_PWM) ** 2 * r * 20
             cont = fault = math.sqrt(pw * r)
+        if a.startswith("SNB_") or b.startswith("SNB_"):                     # snubber resistor (pads only): C x V2 x f
+            cs = [q for q in D.PARTS if q["sym"] == "Device:C" and {a, b} & set(q["pins"].values()) - {"GND"} and "dnp" in q["fields"]]
+            cont = fault = math.sqrt(val(cs[0]["ref"]) * V_FAULT ** 2 * F_PWM * r)
         if ref == "R70":                # carries only the supply current of U7: 0.3 mA, about 3.5 mA with reversed input
             cont, fault = 0.3e-3 * r, 4e-3 * r
         if ref in ("R65", "R67"):       # pull-up: contact closed, or the node pulled below ground is not a design case
@@ -305,7 +308,8 @@ def blocks():
 
     # ---- current sense
     say("  3.4 Akım ölçümü (STM32G431 dahili op-amp, harici kazanç dirençleri %1)")
-    ra, rb, rg_, rf = (val(x) for x in ("R13", "R14", "R15", "R16"))
+    ra1, ra2, rb, rg_, rf = (val(x) for x in ("R13", "R25", "R14", "R15", "R16"))
+    ra = ra1 + ra2                    # the input resistor is split in two, the clamp diode sits in the middle
     rs = val("R37")
 
     def gain_off(ra, rb, rg_, rf, vref=3.3):
@@ -371,6 +375,42 @@ def blocks():
           f"sonra 3 µs körlemeli (yoksa yanlış aşırı akım kesmesi olur)", "körleme süresi <= 3 µs")
 
     # ---- dividers into the ADC  [DS ST DS12589 Rev 6]
+    # ---- a shunt that goes open circuit: what reaches the processor pin  [DS12589 table 13/14; Infineon BAV199]
+    say("      Şönt açık devre olursa (soğuk lehim, kopma): ölçüm noktasını artık şönt GND'de tutmaz")
+    vf, if_max, v_pin_max, i_inj = 1.25, 0.200, 4.0, 5e-3          # BAV199: VF <= 1.25 V at 150 mA, IF <= 200 mA
+    v_src = V_FAULT                                                 # worst: low-side FET shorted as well, bus at its fault level
+    i_cl = (v_src - 1.1) / ra1
+    check(vf <= v_pin_max and i_cl <= if_max,
+          f"(+) girişi kıskacı: şönt ucu {v_src:.0f} V'a çıksa bile D18-D20 (BAV199) bacağı <= {vf:.2f} V'ta tutar; diyot akımı "
+          f"{1e3*i_cl:.0f} mA", f"bacak mutlak en çok {v_pin_max:.1f} V (yukarı yönde kıskaç diyodu yok), diyot {1e3*if_max:.0f} mA")
+    i_neg = (vf - 0.3) / ra2
+    check(i_neg <= i_inj, f"şönt ucu eksiye giderse (serbest dolaşım akımı): diyot düğümü -{vf:.2f} V'ta kalır, bacağın kendi "
+          f"diyodundan en çok {1e3*i_neg:.1f} mA geçer", f"bacağa eksi yönde en çok {1e3*i_inj:.0f} mA")
+    i_sf = (12.6 - 1.1) / ra1
+    say(f"      (yalnız şönt koparsa nokta en çok ~12 V'a çıkar: R13/R17/R21 üzerinde {1e3*i_sf:.0f} mA, {i_sf**2*ra1:.2f} W - "
+        f"karşılaştırıcı birkaç µs'de PWM'i kestiği için kısa sürer; alt MOSFET de kısa devre ise direnç yanar, kart zaten arızalıdır)")
+    # leakage of the clamp in normal operation: the diode node sits between the shunt voltage and the pin voltage
+    t_hot = 85.0
+    i_s = 5e-9 * 16 ** ((t_hot - 25) / 125)                         # data sheet maximum line: 5 nA at 25 C, 80 nA at 150 C
+    vt = 8.617e-5 * (t_hot + 273.15)
+    def leak_err(i_a):
+        vx = (i_a * rs + ped + kc * i_a) / 2
+        i_d = i_s * (math.exp(vx / vt) - 1) + i_s                   # one diode slightly forward, the other reverse
+        return i_d * ra1 * rb / (ra + rb) / kc
+    e_fs, e_rated = leak_err(fs), leak_err(I_PEAK)
+    check(e_fs <= 0.3, f"kıskaç diyodunun kaçağı ölçümü bozmaz: {t_hot:.0f} °C'de ve veri sayfasının EN BÜYÜK kaçak değeriyle hata "
+          f"{I_PEAK:.0f} A'de {e_rated:.2f} A, {fs:.1f} A'de {e_fs:.2f} A (tipik kaçak bunun çok altındadır)",
+          "0,3 A; BAV99 / BAT54S gibi sıradan diyotla bu hata amperler mertebesinde olur")
+    v_sh0 = 3.3 * 10e3 / (rb + ra + 10e3)
+    say(f"      şönt daha açılışta bağlı değilse: köprü kapalıyken (+) girişi {v_sh0:.2f} V'a çıkar, op-amp çıkışı 3,3 V'a dayanır "
+        f"(olması gereken {o0:.2f} V) -> YAZILIM sıfır ölçümü {o0:.2f} V +-0,2 V dışındaysa çalışmayı reddetmeli; "
+        f"böylece kopuk şöntle hiç anahtarlama yapılmaz")
+    # ---- RC snubber pads (not fitted): what the suggested values would dissipate
+    r_sn, c_sn = val("R39"), val("C45")
+    p_sn = c_sn * V_FAULT ** 2 * F_PWM
+    check(p_sn <= 0.6 * 0.25, f"snubber (TAKILMAZ, yalnız yeri var): önerilen başlangıç değeri {r_sn:.1f} ohm + {1e9*c_sn:.0f} nF takılırsa "
+          f"direnç gücü C x V² x f = {1e3*p_sn:.0f} mW (bara {V_FAULT} V'ta)", "1206 direncin %60'ı = 150 mW")
+    say("      gerekip gerekmediği ve değerleri prototipte ölçülür: faz ucundaki sıçrama 20 V'u (3.3'teki varsayım) aşarsa takılır")
     say("  3.5 Gerilim bölücüler ve ADC girişleri  [ST DS12589 Rev 6: TT_a bacakları en çok 4,0 V]")
     kb = val("R2") / (val("R1") + val("R2"))
     check(V_FAULT * kb <= 3.3, f"bara ölçümü: {V_NOM:.0f} V -> {V_NOM*kb:.2f} V, {V_FAULT} V -> {V_FAULT*kb:.2f} V, ADC tam skala {3.3/kb:.1f} V", "3,3 V")
@@ -550,13 +590,14 @@ def function():
         ok = (len(d) == 1 and net(d[0], "K") == net(u, "HB") and link("+12V", f"BSTD_{ph}", "R")
               and link(net(u, "HB"), phn, "C") and net(u, "VDD") == "+12V" and net(u, "VSS") == "GND")
         check(ok, f"faz {ph} bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında")
-        ok = (link(sh, f"IS{ph}_P") and link("GND", f"IS{ph}_N") and link(f"IS{ph}_P", f"OP{ph}_P", "R")
+        ok = (link(sh, f"IS{ph}_P") and link("GND", f"IS{ph}_N") and link(f"IS{ph}_P", f"OP{ph}_C", "R") and link(f"OP{ph}_C", f"OP{ph}_P", "R")
+              and BY[f"D{18+k}"]["value"] == "BAV199" and BY[f"D{18+k}"]["pins"] == {"1": "GND", "2": "GND", "3": f"OP{ph}_C"}
               and link(f"IS{ph}_N", f"OP{ph}_N", "R") and link("+3.3VA", f"OP{ph}_P", "R")
               and link(f"OP{ph}_OUT", f"OP{ph}_N", "R")
               and at(f"OP{ph}_P", f"OPAMP{n}_VINP") and at(f"OP{ph}_N", f"OPAMP{n}_VINM")
               and at(f"OP{ph}_OUT", f"OPAMP{n}_VOUT") and at(f"OP{ph}_P", comp))
         check(ok, f"faz {ph} akım: şöntün iki ucundan Kelvin uçları -> OPAMP{n} (+ girişi şönt tarafı: alt koldan GND'ye akan akım "
-                  f"çıkışı YÜKSELTİR); aynı bacak {comp} (donanımsal aşırı akım)")
+                  f"çıkışı YÜKSELTİR); aynı bacak {comp} (donanımsal aşırı akım); giriş direncinin ortasında BAV199 kıskacı")
         adc = MCU_PIN[mcu[f"BEMF_{ph}"]][1]
         ok = (link(phn, f"BEMF_{ph}", "R") and link(f"BEMF_{ph}", "BEMF_DIV", "R") and adc.startswith("ADC")
               and net(f"D{8+k}", "COM") == f"BEMF_{ph}" and net(f"D{8+k}", "A") == "GND" and net(f"D{8+k}", "K") == "+3V3")

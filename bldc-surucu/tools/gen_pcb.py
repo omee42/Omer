@@ -229,6 +229,8 @@ def place():
             fp.Flip(P(x, y), False)
         for k, v in part["fields"].items():
             fp.SetProperty(gen_sch.FIELDNAMES.get(k, k), v)
+        if "dnp" in part["fields"]:              # pads only: not in the placement file, not in the parts list
+            fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_EXCLUDE_FROM_BOM)
     for i, (x, y) in enumerate(D.MOUNT_HOLES):
         fp = pcbnew.FootprintLoad(os.path.join(FPDIR, "MountingHole.pretty"), "MountingHole_3.2mm_M3")
         fp.SetReference(f"H{i+1}")
@@ -306,7 +308,11 @@ def power_copper(B):
         B.zone("GND", F, rectpts(x0 - 3.2, 44.6, x0 + 1.0, 54.8), prio=4, name=f"GND_SHUNT_{ph}")
         for vx in (x0 - 2.4, x0 - 1.1, x0 + 0.2):
             for vy in (45.6, 47.2, 48.8, 50.4, 52.0):
-                B.via("GND", vx, vy)
+                if (vx, vy) != (x0 + 0.2, 52.0):         # that corner carries the ground pad of the snubber capacitor
+                    B.via("GND", vx, vy)
+        # snubber (not populated): its middle node lies on the edge of the phase pour, where the router sees only
+        # foreign copper - the 0.6 mm link between the two pads is drawn here; the pour is cut back around it
+        B.track(f"SNB_{ph}", F, [(x0 + 1.9, 52.0), (x0 + 3.55, 52.0)], 0.5)
         # high-side drain + its ceramic decoupling capacitor share a top-layer island
         B.zone("VBUS", F, [(x0 + 14.45, fy - 3.25), (x0 + 17.35, fy - 3.25), (x0 + 17.35, fy - 1.85),
                            (x0 + 16.3, fy - 1.3), (x0 + 16.3, fy + 2.0), (x0 + 14.3, fy + 2.0),

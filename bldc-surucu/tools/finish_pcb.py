@@ -154,6 +154,8 @@ def widen(board):
                 if n2 == name or item is t or not box.Intersects(b2):
                     continue
                 clr = 0.32 if (name.startswith(power) or n2.startswith(power)) else 0.22
+                if item.GetClass() == "PCB_TRACK":      # a neighbour may itself have been widened a moment ago
+                    s2 = item.GetEffectiveShape(t.GetLayer())
                 if shape.Collide(s2, FromMM(clr)):
                     ok = False
                     break

@@ -320,6 +320,8 @@ def main():
 
     modeller, malzemeler, parcalar, eksik = {}, {}, [], []
     for fp in sorted(kart.GetFootprints(), key=lambda f: f.GetReference()):
+        if fp.GetAttributes() & pcbnew.FP_EXCLUDE_FROM_POS_FILES and fp.GetAttributes() & pcbnew.FP_EXCLUDE_FROM_BOM:
+            continue                    # takılmayan parça (yalnız pedleri var): kartta görünmez
         for m in fp.Models():
             ad = re.sub(r"^\$\{[^}]*\}/", "", m.m_Filename)
             ad = re.sub(r"\.(wrl|step|stp)$", "", ad)

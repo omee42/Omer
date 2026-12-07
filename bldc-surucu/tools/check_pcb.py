@@ -18,6 +18,7 @@ import gen_pcb as G
 import gen_sch
 
 ToMM = pcbnew.ToMM
+FromMM = pcbnew.FromMM
 
 
 # What the printed legends promise: text -> (connector / LED, net of the pad next to that text; None = only the part).
@@ -203,6 +204,46 @@ def kelvin(board, fps, errs):
             + "".join("\n      " + e for e in bad) + "\n" + "\n".join(facts))
 
 
+def phase_copper(board, errs):
+    """Width of the three phase pours on the top layer. The motor current runs along these strips from the MOSFETs
+    to the terminal; a pad of another net inside a strip (the snubber's middle node) cuts a notch into it. The
+    narrowest place is measured on the filled copper and rated with the IPC-2221 formula for outer layers, as if
+    the whole strip were that narrow (a short notch runs cooler than that: the wide copper next to it carries
+    the heat away)."""
+    LIMIT, I_RMS, T_MAX = 5.0, 15.0, 20.0
+    bad, facts = [], []
+    for z in board.Zones():
+        if z.GetZoneName() not in ("PH_U", "PH_V", "PH_W") or z.GetLayer() != pcbnew.F_Cu:
+            continue
+        poly, bb = z.GetFilledPolysList(pcbnew.F_Cu), z.GetBoundingBox()
+        rows, y = [], 12.0                               # below the terminal, above the MOSFET row
+        while y <= D.FET_Y - 6.0:
+            n, x = 0, ToMM(bb.GetLeft())
+            while x <= ToMM(bb.GetRight()):
+                n += poly.Contains(pcbnew.VECTOR2I(FromMM(x), FromMM(y)))
+                x += 0.05
+            rows.append((n * 0.05, y)); y += 0.2
+        w, at = min(rows)
+        full = sorted(r[0] for r in rows)[len(rows) // 2]
+        length = 0.2 * sum(1 for r in rows if r[0] < full - 0.5)
+        rise = {}
+        for oz in (2, 1):
+            area = (w / 0.0254) * (oz * 1.37)            # mil2
+            rise[oz] = (I_RMS / (0.048 * area ** 0.725)) ** (1 / 0.44)
+        facts.append(f"faz {z.GetZoneName()[-1]}: şerit {full:.1f} mm, en dar yer {w:.1f} mm (y = {at:.1f} mm, "
+                     f"{length:.1f} mm boyunca); şeridin tamamı bu kadar dar olsaydı {I_RMS:.0f} A'de ısınma "
+                     f"2 oz bakırda {rise[2]:.0f} °C, 1 oz bakırda {rise[1]:.0f} °C")
+        if w < LIMIT or rise[2] > T_MAX:
+            bad.append(f"{z.GetZoneName()}: faz bakırı {w:.1f} mm'ye daralıyor (sınır {LIMIT:.0f} mm, 2 oz'da {T_MAX:.0f} °C)")
+    if len(facts) != 3:
+        bad.append("üç faz dolgusu bulunamadı")
+    errs += bad
+    head = (f"  [{'TAMAM ' if not bad else 'HATA  '}] faz akımı yolları (üst yüz dolguları): en dar yerde bile "
+            f">= {LIMIT:.0f} mm; daralma snubber yerinin orta ucundan gelir, kısa olduğu için ısınmaya etkisi küçüktür"
+            if not bad else "  [HATA  ] faz akımı yolları: " + "; ".join(bad))
+    return "\n".join([head] + ["      " + f for f in facts])
+
+
 def main():
     out, errs = [], []
     board = pcbnew.LoadBoard(G.PCB)
@@ -245,6 +286,7 @@ def main():
     out.append(silk_labels(board, fps, errs))
     out.append(silk_printable(board, fps, errs))
     out.append(kelvin(board, fps, errs))
+    out.append(phase_copper(board, errs))
     # narrowest track per net class
     cls = {}
     for net in board.GetNetInfo().NetsByNetcode().values():

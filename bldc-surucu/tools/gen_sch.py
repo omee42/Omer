@@ -22,7 +22,7 @@ POWER = {"GND": "power:GND", "+3V3": "power:+3V3", "+12V": "power:+12V", "+3.3VA
          "VBUS": "power:VBUS"}
 U = 1.27
 BYREF = {p["ref"]: p for p in D.PARTS}
-FIELDNAMES = {"mpn": "MPN", "note": "Not", "tol": "Tolerans", "vr": "Anma gerilimi (V)", "diel": "Tip"}
+FIELDNAMES = {"mpn": "MPN", "note": "Not", "tol": "Tolerans", "vr": "Anma gerilimi (V)", "diel": "Tip", "dnp": "Takılmaz"}
 
 
 def uid(*a):
@@ -141,7 +141,8 @@ class Page:
         sym = S("symbol", S("lib_id", p["sym"]), S("at", mm(x), mm(y), rot))
         if mirror:
             sym.append(S("mirror", Sym(mirror)))
-        sym += [S("unit", 1), S("in_bom", Sym("yes")), S("on_board", Sym("yes")), S("dnp", Sym("no")),
+        sym += [S("unit", 1), S("in_bom", Sym("no" if "dnp" in p["fields"] else "yes")), S("on_board", Sym("yes")),
+                S("dnp", Sym("yes" if "dnp" in p["fields"] else "no")),
                 S("uuid", uid("sym", ref))]
         if name in TWO and not (refat or valat):
             vert0, side, above = TWO[name]
@@ -683,23 +684,35 @@ def page_phase(k):
     W(j2["1"], j2["2"])
     note(g, 128, 44, "Üst MOSFET: faz ucunu\n+40 V'a bağlar")
     note(g, 128, 68, "Alt MOSFET: faz ucunu\nşönt üzerinden GND'ye bağlar")
+    # RC snubber, pads only
+    r39 = P(r(9), 159, 66, lab="l"); c45 = P(c(5), 159, 75, lab="l")
+    W((159, yp), r39.a); W(r39.b, c45.a); g.gnd(c45.b, 0)
+    g.label(f"SNB_{ph}", (159, 70), 0)
+    note(g, 161.5, 62.4, "Snubber:\nTAKILMAZ\n(boş yer)", 1.1)
 
     # ---- shunt and current-sense network
     head(g, 122, 87.5, "C · Faz akımı ölçümü")
     r37 = P(r(7), 118, 101, lab="l")
     W(q2["S"], r37.a)
     ypp, yn = 96, 112
-    nt1 = P(f"NT{2*k+1}", 132, ypp, lab="b"); nt2 = P(f"NT{2*k+2}", 132, yn, lab="b")
-    W((118, ypp), nt1.a); g.label(f"SH_{ph}", (120, ypp))
+    nt1 = P(f"NT{2*k+1}", 127, ypp, lab="b"); nt2 = P(f"NT{2*k+2}", 127, yn, lab="b")
+    W((118, ypp), nt1.a); g.label(f"SH_{ph}", (119, ypp))
     W(r37.b, (118, yn), nt2.a)
     W((118, 106), (112, 106)); g.gnd((112, 106))
-    r13 = P(s(0), 146, ypp, 90, lab="b"); r15 = P(s(2), 146, yn, 90, lab="b")
+    # the 1 k input resistor is split in two (2 x 499 ohm) with a low-leakage clamp diode in the middle
+    r13 = P(s(0), 139, ypp, 90, lab="b"); r15 = P(s(2), 139, yn, 90, lab="b")
+    r25 = P(f"R{25+k}", 153, ypp, 90, lab="b")
     W(nt1.b, r13.a); W(nt2.b, r15.a)
-    g.label(f"IS{ph}_P", (135, ypp)); g.label(f"IS{ph}_N", (135, yn))
-    W(r13.b, (174, ypp)); g.glabel(f"OP{ph}_P", (174, ypp), 0, "output")
+    g.label(f"IS{ph}_P", (130, ypp)); g.label(f"IS{ph}_N", (130, yn))
+    W(r13.b, r25.a)
+    d18 = P(f"D{18+k}", 146, 102, 180, refat=(0, 3.0, "c"), valat=(0, 4.8, "c"))
+    W(d18["3"], (146, ypp))
+    W(d18["1"], (d18["1"][0], 104)); g.gnd((d18["1"][0], 104), 0)
+    W(d18["2"], (d18["2"][0], 104)); g.gnd((d18["2"][0], 104), 0)
+    W(r25.b, (174, ypp)); g.glabel(f"OP{ph}_P", (174, ypp), 0, "output")
     W(r15.b, (174, yn)); g.glabel(f"OP{ph}_N", (174, yn), 0, "bidirectional")
-    r14 = P(s(1), 152, 89); W(r14.b, (152, ypp)); g.pwr("+3.3VA", r14.a, 1)
-    c27 = P(f"C{27+4*k}", 160, 101); W((160, ypp), c27.a); g.gnd(c27.b, 0)
+    r14 = P(s(1), 160, 89); W(r14.b, (160, ypp)); g.pwr("+3.3VA", r14.a, 1)
+    c27 = P(f"C{27+4*k}", 167, 101); W((167, ypp), c27.a); g.gnd(c27.b, 0)
     r16 = P(s(3), 160, 120, 270, lab="t"); c28 = P(f"C{28+4*k}", 160, 126, 270, lab="b")
     W((152, yn), (152, 120), r16.b); W((154, 120), (154, 126), c28.b)
     W(c28.a, (166, 126), (166, 120)); W(r16.a, (174, 120)); g.glabel(f"OP{ph}_OUT", (174, 120), 0, "input")
@@ -719,12 +732,13 @@ def page_phase(k):
     note(g, 190.2, ypp - 2.6, pin[0], 1.0); note(g, 190.2, yn - 2.6, pin[1], 1.0); note(g, 190.2, 117.4, pin[2], 1.0)
     note(g, 173.5, 122.2, f"(+) bacağı aynı zamanda {comp} girişidir: akım\neşiği aşılınca PWM donanımca kesilir\n(aşırı akım koruması)", 1.2)
     note(g, 122, 116.5, "Kelvin bağlantı: iki ölçüm ucu\nşönt pedlerinin iç kenarından\nalınır, kartta yan yana gider")
+    note(g, 121, 100.6, f"D{18+k} + 2 x 499 Ω: şönt\nkoparsa (+) girişini\n±1,25 V'ta tutar\n(işlemci korunur)", 1.1)
     head(g, 84, 131.6, "Akım ölçümü hesabı")
-    note(g, 84, 135.4, "Op-amp çıkışı = 1,650 V + 40,2 mV/A × I\n"
+    note(g, 84, 135.4, "Op-amp çıkışı = 1,647 V + 40,2 mV/A × I\n"
                        "(I > 0: akım alt MOSFET'ten şönt üzerinden GND'ye akarken)\n"
-                       "Kazanç = 40k2/(1k+40k2) × (1 + 19k6/1k) = 20,1\n"
+                       "Kazanç = 40k2/(998+40k2) × (1 + 19k6/1k) = 20,1\n"
                        "Ölçek = 2 mΩ × 20,1 = 40,2 mV/A\n"
-                       "Sıfır = 3,3 V × 1k/(1k+40k2) × 20,6 = 1,650 V\n"
+                       "Sıfır = 3,3 V × 998/(998+40k2) × 20,6 = 1,647 V\n"
                        "Aralık = ±38,6 A (çıkış 0,1 … 3,2 V arasında doğrusal)\n"
                        f"{s(1)}: sıfır akımı aralığın ortasına taşır -> iki yönlü ölçüm\n"
                        f"C{27+4*k}, C{28+4*k}: ≈350 kHz süzgeç. Ölçüm alt MOSFET iletimdeyken alınır.", 1.25)

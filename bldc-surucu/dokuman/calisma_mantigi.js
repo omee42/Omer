@@ -1,4 +1,4 @@
-// Builds calisma_mantigi.docx (operating principle of the board, Rev D).
+// Builds calisma_mantigi.docx (operating principle of the board, Rev E).
 // The figures quoted here come from uretim/denetim_raporu.txt - update both when the design changes.
 // usage: node blok_semasi.js && node calisma_mantigi.js
 const fs = require('fs');
@@ -57,7 +57,7 @@ const body = [
   new Paragraph({ children: [new TextRun({ text: 'BLDC Motor Sürücü Kartı', font: FONT, size: 44, bold: true })], spacing: { after: 60 } }),
   new Paragraph({ children: [new TextRun({ text: 'Çalışma Mantığı', font: FONT, size: 36, bold: true, color: '2F5496' })], spacing: { after: 100 } }),
   new Paragraph({
-    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev D  ·  6 Aralık 2026', font: FONT, size: 22, color: '595959' })],
+    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev E  ·  7 Aralık 2026', font: FONT, size: 22, color: '595959' })],
     border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '2F5496', space: 6 } }, spacing: { after: 200 },
   }),
   note('**Bu belgenin durumu.** Belge, kartın hangi mantıkla çalışacak şekilde tasarlandığını anlatır. Kart henüz üretilip denenmemiştir ve işlemci yazılımı henüz yazılmamıştır.\n'
@@ -109,6 +109,7 @@ const body = [
   H2('4.1 Yarım köprü'),
   P('Her faz ucu iki MOSFET’in ortasına bağlıdır. Üst MOSFET iletimdeyken faz ucu +40 V’a, alt MOSFET iletimdeyken 2 mΩ’luk şönt üzerinden GND’ye bağlanır. İkisi de kapalıyken faz ucu boştadır.'),
   P('Aynı fazın üst ve alt MOSFET’i aynı anda iletime geçerse bara kısa devre olur. LM5109B sürücüde buna karşı bir kilit yoktur; bu güvenlik yazılımdadır: işlemcinin zamanlayıcısı (TIM1) bir MOSFET’i kapatıp diğerini açmadan önce en az **500 ns ölü zaman** bırakır. 10 Ω kapı direnciyle MOSFET’in kapanması yaklaşık 300 ns sürdüğü için bu pay yeterlidir.'),
+  P('**Snubber yeri (Rev E):** her fazda, faz ucundan GND’ye bir direnç ve bir kondansatör için kartta boş yer vardır (R39 + C45, R49 + C55, R59 + C65). Bu parçalar **takılmaz**. Tasarım, anahtarlama anında faz ucundaki gerilim sıçramasını 20 V kabul eder; bu değer prototipte osiloskopla ölçülür. Sıçrama daha büyük çıkarsa ya da EMC deneyinde çınlama sorun olursa parçalar, ölçülen çınlama frekansına göre hesaplanan değerlerle takılır; kartın yeniden çizilmesi gerekmez.'),
   H2('4.2 Altı adımlı komütasyon'),
   P('Her an iki sargıdan akım geçer, üçüncüsü boştadır. Rotor 60 elektriksel derece döndükçe bir sonraki adıma geçilir; altı adım bir elektriksel turu tamamlar.'),
   table([1238, 2100, 2100, 2100, 2100], ['Adım', '+40 V’a bağlanan (PWM)', 'GND’ye bağlanan', 'Boşta olan (BEMF ölçülür)', 'Akım yolu'], [
@@ -136,7 +137,7 @@ const body = [
   P('Her fazın alt MOSFET’i ile GND arasında 2 mΩ’luk bir şönt vardır; 15 A akımda üzerinde yalnızca 30 mV düşer. Bu küçük gerilim, işlemcinin içindeki bir op-amp ile yükseltilip ADC’ye verilir. Op-amp ayrı bir parça değildir; şemada (sayfa 4, 5, 6) kesik çizgili kutunun içine yalnızca devre okunabilsin diye çizilmiştir. Üç fazda aynı devre vardır.'),
   new Paragraph({
     alignment: AlignmentType.CENTER, spacing: { before: 120, after: 60 },
-    children: [new ImageRun({ type: 'png', data: fs.readFileSync(path.join(__dirname, '..', 'uretim', 'resimler', 'akim_olcumu.png')), transformation: { width: 640, height: 285 },
+    children: [new ImageRun({ type: 'png', data: fs.readFileSync(path.join(__dirname, '..', 'uretim', 'resimler', 'akim_olcumu.png')), transformation: { width: 640, height: 276 },
       altText: { title: 'Akım ölçümü', description: 'Faz U akım ölçüm devresi: şönt, Kelvin uçları, kaydırma direnci, işlemcinin içindeki op-amp', name: 'akim' } })],
   }),
   P('Şekil 2 – Faz U akım ölçümü (şema sayfası 4)', { align: AlignmentType.CENTER, size: 19, color: '595959', after: 200 }),
@@ -145,14 +146,23 @@ const body = [
     ['Şönt (R37, R47, R57)', 'İçinden geçen akımı gerilime çevirir.', '2 mΩ: 15 A → 30 mV'],
     ['Kelvin uçları (NT1–NT6)', 'Gerilim, akım taşımayan iki ince yolla şönt pedlerinin iç kenarından alınır; iki yol kartta yan yana gider. Böylece lehim ve bakır direnci ile çevredeki manyetik alan ölçüme karışmaz.', '—'],
     ['Kaydırma direnci (R14, 40,2 kΩ → 3,3 V)', 'Akım sıfırken op-amp girişini 80 mV’a taşır. Bu sayede akım ters yönde akarken giriş eksiye inmez ve çıkış ölçüm aralığının ortasında durur: akım iki yönde ölçülebilir.', '80,1 mV'],
-    ['Op-amp + R13, R15, R16', 'Şönt gerilimini 20,1 kat yükseltir.', 'çıkış = 1,650 V + 40,2 mV/A × I'],
+    ['Giriş koruması (R13 + R25, 2 × 499 Ω; ortalarında D18, BAV199)', 'Şönt koparsa işlemci bacağına giden gerilimi sınırlar (aşağıda). Normal çalışmada yalnızca 998 Ω’luk giriş direncidir.', '± 1,25 V (bacak sınırı 4,0 V)'],
+    ['Op-amp + R15, R16', 'Şönt gerilimini 20,1 kat yükseltir.', 'çıkış = 1,647 V + 40,2 mV/A × I'],
     ['Süzgeç (C27, C28)', 'Anahtarlama anındaki iğneleri bastırır.', '≈ 350 kHz'],
     ['ADC', 'Op-amp çıkışını sayıya çevirir (PA2, PA6, PB1).', '1 adım = 0,02 A; aralık ± 38,6 A'],
   ]),
   gap(),
   P('**Akımın yönü:** alt MOSFET’ten şönt üzerinden GND’ye akan akım çıkışı 1,65 V’un üstüne çıkarır. Köprüden motora giden akım, alt MOSFET iletimdeyken şöntten ters yönde geçer ve çıkışı 1,65 V’un altına indirir.'),
   P('**Ölçüm anı:** bir fazın akımı şöntten yalnızca o fazın alt MOSFET’i iletimdeyken geçer. Bu yüzden yazılım akımı gelişigüzel değil, PWM’e eşzamanlı olarak, alt MOSFET iletime girdikten en az 6,2 µs sonra örnekler. Üç faz akımının toplamı sıfır olduğu için her an iki ölçüm yeter; üç şönt bulunması, yazılımın her an ölçüm süresi en uzun olan iki fazı seçebilmesini sağlar.'),
-  P('**Sıfır noktası:** dirençlerin %1’lik toleransı sıfır noktasını en çok ± 1,6 A, op-amp’ın kendi giriş hatası (± 3 mV) ± 1,5 A kaydırabilir; toplam en çok ± 3,2 A. Yazılım her çalıştırmadan önce, PWM kapalıyken sıfırı ölçer ve düşer; en kötü kartta bile ölçüm aralığı ± 35,4 A kalır.'),
+  P('**Sıfır noktası:** dirençlerin %1’lik toleransı sıfır noktasını en çok ± 1,6 A, op-amp’ın kendi giriş hatası (± 3 mV) ± 1,5 A kaydırabilir; toplam en çok ± 3,1 A. Yazılım her çalıştırmadan önce, PWM kapalıyken sıfırı ölçer ve düşer; en kötü kartta bile ölçüm aralığı ± 35,5 A kalır.'),
+  H2('Şönt koparsa (Rev E’de eklendi)'),
+  P('Normalde ölçüm noktasını GND’ye yakın tutan şöntün kendisidir. Şönt açık devre olursa (soğuk lehim, çatlak) bu nokta, alt MOSFET iletime girince yaklaşık 12 V’a, MOSFET de kısa devre ise bara gerilimine çıkar. İşlemcinin bu bacakları en çok 4,0 V’a dayanır ve içlerinde beslemeye doğru koruma diyodu yoktur; önlem alınmasa işlemci de yanardı.'),
+  P('Bu yüzden giriş direnci ikiye bölündü (2 × 499 Ω) ve ortasına GND’ye ters paralel bağlı bir çift diyot (BAV199) kondu. Diyotlar orta noktayı ± 1,25 V’ta tutar; işlemci bacağı en çok 1,25 V görür, eksi yönde bacaktan akan akım en çok 1,9 mA’dir (sınır 5 mA). Normal çalışmada giriş gerilimi 0,2 V’un altındadır, diyotlar iletmez; toplam direnç değişmediği için kazanç aynıdır.'),
+  B('Diyot **BAV199** (düşük kaçaklı) olmalıdır. İşaret amper başına 2 mV olduğundan sıradan bir diyodun (BAV99, BAT54S) kaçak akımı ölçümü bozar. BAV199 ile hata, veri sayfasının en kötü değeriyle 85 °C’de 0,2 A’in altındadır.'),
+  B('Yazılım açılışta sıfır noktasını ölçer; **1,65 V ± 0,2 V dışındaysa çalışmayı reddeder.** Şönt bağlı değilse op-amp çıkışı 3,3 V’a dayanır; böylece kopuk şöntle hiç anahtarlama yapılmaz.'),
+  B('Üretimde, enerji vermeden önce her alt MOSFET’in kaynak ucu ile GND arası ölçülür (0,1 Ω’un altında olmalı).'),
+  note('**Sınır:** bu koruma işlemciyi korur. Şönt çalışma sırasında koparsa kapı sürücüsü ya da MOSFET yine zarar görebilir.'),
+  gap(),
   H2('Aşırı akım koruması'),
   P('Ölçülen akım iki işte kullanılır. Birincisi **akım sınırlama**: yazılım akım belirlenen sınırı aşınca doluluk oranını kısar (kalkışta ve ani yüklenmede). İkincisi **aşırı akım koruması**: op-amp’ın (+) giriş bacağı aynı zamanda işlemcinin içindeki bir karşılaştırıcıya bağlıdır. Akım eşiği geçtiğinde karşılaştırıcı, yazılımı beklemeden zamanlayıcının “fren” girişi üzerinden altı PWM çıkışını kapatır.'),
   P('Karşılaştırıcı yükseltilmiş işareti değil, giriş bacağındaki küçük gerilimi izler: akım sıfırken 80 mV, amper başına 1,95 mV; 35 A için 148 mV. Bu kadar küçük bir gerilimde karşılaştırıcının kendi hatası (– 9 … + 3 mV) ve eşik üretecinin hatası önem kazanır: **kalibre edilmezse eşik ± 7,5 A’e kadar sapabilir.** Bu yüzden yazılım açılışta, motor dururken eşiği tarar ve karşılaştırıcının döndüğü noktayı “sıfır akım” olarak kaydeder; eşik bu noktanın üstüne kurulur (35 A için 85 adım). Kalibre edilmiş eşik 35 ± 1,2 A’dir.'),
@@ -240,7 +250,8 @@ const body = [
     ['Aşırı akım eşiği (karşılaştırıcı)', '35 A = sıfır akım kodu + 85 DAC adımı; açılışta kalibre edilir', 'Kalibrasyonsuz eşik ± 7,5 A’e kadar sapar'],
     ['Karşılaştırıcı körleme süresi', '3 µs (her anahtarlamadan sonra)', 'Şönt endüktansının iğnesi yanlış kesme yaptırmasın'],
     ['Akım örnekleme anı', 'Alt MOSFET iletimdeyken, anahtarlamadan ≥ 6,2 µs sonra', 'Akım şöntten yalnızca o sırada geçer; süzgeçlerin oturma süresi'],
-    ['Akım ölçeği', '40,2 mV / A, sıfır 1,650 V, aralık ± 38,6 A', 'Sıfır noktası her çalıştırmada ölçülmeli'],
+    ['Akım ölçeği', '40,2 mV / A, sıfır 1,647 V, aralık ± 38,6 A', 'Sıfır noktası her çalıştırmada ölçülmeli'],
+    ['Açılışta sıfır noktası denetimi', '1,65 V ± 0,2 V dışındaysa çalışma (hata ver)', 'Şönt bağlı değilse çıkış 3,3 V’a dayanır; kopuk şöntle anahtarlama yapılmaz'],
     ['Bara gerilimi ölçeği', '39 kΩ / 2,0 kΩ (3,3 V = 67,6 V)', 'Rev B’de değişti'],
     ['Faz gerilimi ölçeği', '39 kΩ / 2,2 kΩ (PB5 = 0 iken)', 'Bara ölçeğinden farklı; yazılım ölçekler'],
     ['Aşırı gerilim / düşük gerilim', '52 V / 22 V', 'TVS 53,3 V’ta iletime başlar'],
@@ -261,12 +272,12 @@ const body = [
     ['Ters besleme koruması', 'Q7’nin yönü, U7’nin altı bacağı, D15–D17 yönleri; Q7’nin giriş tarafında ters gerilimde iletecek parça bulunmadığı', 'Uyumlu'],
     ['Her faz için 5 işlev zinciri (3 faz)', 'PWM → sürücü, sürücü → MOSFET → şönt, bootstrap, akım ölçümü ve yönü, BEMF bölücü ve kıskaç', 'Uyumlu'],
     ['Ölçümler ve kumanda girişleri', 'Bara gerilimi, NTC, pot, START, YÖN, düğme, LED’ler, UART, SWD', 'Uyumlu'],
-    ['Kart (PCB) ↔ şema', '171 parça, 467 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
+    ['Kart (PCB) ↔ şema', '183 parça, 494 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
     ['Kart üzerindeki yazılar ↔ pedler', 'İki yüzdeki 45 klemens / konnektör yazısı (+40V, GND, U, V, W, POT, START, YÖN …)', 'Uyumlu'],
-    ['Denetimin kendisi', 'Kasıtlı 24 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, ters takılmış Q7, yer değiştirmiş uçlar …) verildi', '24 / 24 yakalandı'],
+    ['Denetimin kendisi', 'Kasıtlı 27 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, ters takılmış Q7, yer değiştirmiş uçlar …) verildi', '27 / 27 yakalandı'],
   ]),
   gap(),
-  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
+  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
   P('Bu denetim bağlantıların ve değerlerin doğruluğunu gösterir; kartın gerçekte çalıştığını göstermez. Isınma, gürültü, kalkış davranışı, ters bağlantı koruması ve elektromanyetik uyumluluk ancak prototip üzerinde ölçülerek doğrulanabilir.'),
 
   H1('14. Bağlantı klemensleri', true),
@@ -287,7 +298,7 @@ const numbering = { config: [
 ] };
 
 const doc = new Document({
-  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev D)',
+  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev E)',
   styles: {
     default: {
       document: { run: { font: FONT, size: 22 } },
@@ -299,7 +310,7 @@ const doc = new Document({
   sections: [{
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev D        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
+      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev E        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
       new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '7F7F7F' })] })] }) },
     children: body,
   }],

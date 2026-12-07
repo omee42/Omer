@@ -9,8 +9,8 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "D"
-DATE = "2026-12-06"
+REV = "E"
+DATE = "2026-12-07"
 
 # ---------------------------------------------------------------- footprints
 R0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -220,20 +220,28 @@ R("R12", "680R", "LED_FLT", "LED_FLT_A", ("MCU",) + g(3, 1), (31.6, 3.0, 0))
 
 # ====================================================================== 4. current sense (internal op-amps)
 block("CS", "4. AKIM ÖLÇME  3 x 2 mOhm şönt, kazanç 20.1, ofset 1.65 V  ->  +-38.6 A ölçüm aralığı", 12, 202, 190, 106)
-cs_pcb = {  # phase: positions of (Ra, Rb, Cp, Rg, Rf, Cf)
-    "U": [(16.4, 34.6), (12.0, 34.6), (12.0, 36.9), (16.4, 36.9), (12.0, 39.2), (16.4, 39.2)],
-    "V": [(20.8, 40.0), (25.2, 40.0), (25.2, 42.3), (20.8, 42.3), (20.8, 44.6), (25.2, 44.6)],
-    "W": [(29.6, 40.0), (34.0, 40.0), (34.0, 42.3), (29.6, 42.3), (29.6, 44.6), (34.0, 44.6)],
-}
+# One cell per phase, three columns 4.4 mm apart (mirrored for phase U so that the amplifier pins stay nearest):
+#   column 1: Ra (Kelvin + -> clamp node), Rg (Kelvin - -> inverting input), Rf (feedback)
+#   column 2: Rn (clamp node -> + input), clamp diode, Cf (feedback capacitor)
+#   column 3: Rb (offset resistor to 3.3 VA), Cp (input filter)
+# Ra + Rn are the 1 k input resistor split in two; the low-leakage double diode between them keeps the processor
+# pin within about +-1.1 V if a shunt ever goes open circuit (the pin has no clamp to its supply: 4.0 V at most).
+CS_CELL = {"U": (16.4, 34.6, -1), "V": (21.8, 39.2, 1), "W": (35.0, 39.2, 1)}       # x of column 1, y of row 1, direction
 n = 13
 for k, ph in enumerate("UVW"):
-    pp = cs_pcb[ph]
-    R(f"R{n}", "1k", f"IS{ph}_P", f"OP{ph}_P", ("CS",) + g(0, k * 3), pp[0] + (0,), tol="1%")
-    R(f"R{n+1}", "40k2", "+3.3VA", f"OP{ph}_P", ("CS",) + g(1, k * 3), pp[1] + (0,), tol="1%")
-    C(f"C{n+14}", "470p", f"OP{ph}_P", "GND", ("CS",) + g(2, k * 3), pp[2] + (0,))
-    R(f"R{n+2}", "1k", f"IS{ph}_N", f"OP{ph}_N", ("CS",) + g(0, k * 3 + 1), pp[3] + (0,), tol="1%")
-    R(f"R{n+3}", "19k6", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(1, k * 3 + 1), pp[4] + (0,), tol="1%")
-    C(f"C{n+15}", "22p", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(2, k * 3 + 1), pp[5] + (0,))
+    cx, cy, sd = CS_CELL[ph]
+    r0 = 0 if sd > 0 else 180            # pad 1 on the outer side of column 1
+    c1, c2, c3 = (cx, round(cx + 4.4 * sd, 2), round(cx + 8.8 * sd, 2))
+    R(f"R{n}", "499R", f"IS{ph}_P", f"OP{ph}_C", ("CS",) + g(0, k * 3), (c1, cy, r0), tol="1%")
+    R(f"R{25+k}", "499R", f"OP{ph}_C", f"OP{ph}_P", ("CS",) + g(0, k * 3), (c2, cy, r0), tol="1%")
+    P(f"D{18+k}", "BAV199", "Diode:BAV99", SOT23, {"1": "GND", "2": "GND", "3": f"OP{ph}_C"},
+      ("CS", 0, 0, 0), (c2, cy + 2.9, 90), mpn="BAV199 (düşük kaçaklı çift diyot, SOT-23)  -  Infineon / Nexperia / onsemi",
+      note="Şönt koparsa işlemci girişini +-1,1 V'ta tutar. BAV99 / BAT54S ile DEĞİŞTİRMEYİN (kaçak akım ölçümü bozar)")
+    R(f"R{n+1}", "40k2", "+3.3VA", f"OP{ph}_P", ("CS",) + g(1, k * 3), (c3, cy, (r0 + 180) % 360), tol="1%")
+    C(f"C{n+14}", "470p", f"OP{ph}_P", "GND", ("CS",) + g(2, k * 3), (c3, cy + 2.3, r0))
+    R(f"R{n+2}", "1k", f"IS{ph}_N", f"OP{ph}_N", ("CS",) + g(0, k * 3 + 1), (c1, cy + 2.3, r0), tol="1%")
+    R(f"R{n+3}", "19k6", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(1, k * 3 + 1), (c1, cy + 4.6, r0), tol="1%")
+    C(f"C{n+15}", "22p", f"OP{ph}_OUT", f"OP{ph}_N", ("CS",) + g(2, k * 3 + 1), (c2, cy + 5.9, (r0 + 180) % 360))
     n += 4
 
 # ====================================================================== 5. three half bridges
@@ -282,6 +290,11 @@ for k, ph in enumerate("UVW"):
     # local DC-bus decoupling right at the high-side drain
     C(f"C{cb+3}", "2u2/100V", "VBUS", "GND", (bn,) + g(1, 7), (x0 + 15.9, 60.2, 90), fp=C1210)
     C(f"C{cb+4}", "100n/100V", "VBUS", "GND", (bn,) + g(1, 8), (x0 + 15.9, 55.4, 270), fp=C0805)
+    # RC snubber from the phase node to ground, next to the shunt's ground vias: PADS ONLY, not fitted.
+    # Whether it is needed and its values follow from the ringing measured on the prototype (see README).
+    DNP = "TAKILMAZ (boş yer) - prototipte ölçülen çınlamaya göre takılır, yazan değer başlangıç önerisidir"
+    R(f"R{rb+9}", "4R7", PHN, f"SNB_{ph}", (bn,) + g(3, 6), (x0 + 5.0125, 52.0, 180), fp=R1206, tol="5%", dnp=DNP)
+    C(f"C{cb+5}", "1n/100V", f"SNB_{ph}", "GND", (bn,) + g(3, 7), (x0 + 0.95, 52.0, 180), fp=C0805, diel="C0G", dnp=DNP)
     # BEMF divider upper leg
     R(f"R{rb+8}", "39k", PHN, f"BEMF_{ph}", (bn,) + g(0, 9), (x0 + 12.0, 37.0, 90), fp=R1206, tol="1%")
 

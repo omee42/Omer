@@ -1,4 +1,4 @@
-TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev D, 2026-12-06)
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev E, 2026-12-07)
 Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
 
 1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
@@ -14,7 +14,7 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] besleme hattı RP_GND: kaynağı D16 (U7'nin GND'si; ters beslemede D15 ile girişi izler), 5 bacak
   [TAMAM ] besleme hattı +12V: kaynağı L1 (U2 düşürücü çıkışı), 19 bacak
   [TAMAM ] besleme hattı +3.3VA: kaynağı FB1 ferrit, 8 bacak
-  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 95 bacak
+  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 104 bacak
   [TAMAM ] U7 RP_GND: yakınında 1 seramik kondansatör (C79)
   [TAMAM ] U2 VBUS: yakınında 2 seramik kondansatör (C6, C7)
   [TAMAM ] U3 +12V: yakınında 2 seramik kondansatör (C10, C14)
@@ -23,15 +23,15 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] U4 +12V: yakınında 2 seramik kondansatör (C41, C42)
   [TAMAM ] U5 +12V: yakınında 2 seramik kondansatör (C51, C52)
   [TAMAM ] U6 +12V: yakınında 2 seramik kondansatör (C61, C62)
-  171 parça, 91 bağlantı incelendi
+  183 parça, 97 bağlantı incelendi
 
 2. PARÇA ZORLANMALARI
   Koşullar: besleme sürekli en çok 48 V, arıza anında bara en çok 58.9 V (TVS), darbe 77.4 V; kumanda klemensine yanlış gerilim 30 V
-  [TAMAM ] 58 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
+  [TAMAM ] 61 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
       en çok zorlananlar: C4 (1000uF/63V) %76; C3 (1000uF/63V) %76; C2 (1000uF/63V) %76; C1 (1000uF/63V) %76; C61 (1u/25V) %50
   [TAMAM ] baradaki seramiklerin anma gerilimi darbe geriliminin (77.4 V) üstünde
   [TAMAM ] 63 V elektrolitiklerin darbe dayanımı 1,25 x 63 = 78.8 V >= 77.4 V (kısa süreli)
-  [TAMAM ] 59 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
+  [TAMAM ] 65 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
   [TAMAM ] dirençlerin tamamında gerilim <= kılıf çalışma geriliminin %80'i
       en çok ısınanlar: R69 (220R, 0603) 41 mW = %41; R58 (39k, 1206) 89 mW = %36; R48 (39k, 1206) 89 mW = %36; R38 (39k, 1206) 89 mW = %36; R1 (39k, 1206) 89 mW = %36
   [TAMAM ] şönt 2 mOhm: 15 A sürekli 0.30 W, 30 A tepe 1.80 W   (sınır: 3 W'lık eşdeğer parçanın %60'ı = 1,8 W; asıl parça 5 W)
@@ -62,21 +62,29 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
       gereken soğutucu: <= 5.2 °C/W (jonksiyon 110 °C, ortam 60 °C, izolasyon pedi 1,5 °C/W)
       soğutucusuz (62 °C/W): jonksiyon 153 °C -> 15 A sürekli için SOĞUTUCU ŞART
   3.4 Akım ölçümü (STM32G431 dahili op-amp, harici kazanç dirençleri %1)
-  [TAMAM ] kazanç 20.10, sıfır akım çıkışı 1.650 V, ölçek 40.2 mV/A, ölçüm aralığı +-38.6 A
+  [TAMAM ] kazanç 20.10, sıfır akım çıkışı 1.647 V, ölçek 40.2 mV/A, ölçüm aralığı +-38.6 A
   [TAMAM ] %1 dirençlerle kazanç hatası en çok +-2.0 % (şönt %1 ayrıca)
-  [TAMAM ] sıfır noktası kayması en çok +-127 mV = +-3.2 A (%1 dirençler +-65 mV, op-amp giriş ofseti +-3 mV x 20.6 = +-62 mV [DS12589 tablo 74]) - yazılım her çalıştırmada sıfırlar   (sınır: ölçüm aralığının %10'u)
+  [TAMAM ] sıfır noktası kayması en çok +-127 mV = +-3.1 A (%1 dirençler +-65 mV, op-amp giriş ofseti +-3 mV x 20.6 = +-62 mV [DS12589 tablo 74]) - yazılım her çalıştırmada sıfırlar   (sınır: ölçüm aralığının %10'u)
       sıfırlamadan sonra kalan: ofsetin sıcaklıkla kayması 10 µV/°C (tipik) x 60 °C x 20.6 = 12 mV = 0.3 A
   [TAMAM ] ölçüm aralığı +-38.6 A >= tepe akım 30 A x 1,2 (çıkış 0,1 ... 3,2 V arasında doğrusal)
-  [TAMAM ] sıfır noktası en kötü yöne kaymış kartta bile aralık +-35.4 A >= tepe akım 30 A x 1,1
+  [TAMAM ] sıfır noktası en kötü yöne kaymış kartta bile aralık +-35.5 A >= tepe akım 30 A x 1,1
   [TAMAM ] op-amp çıkış yükü: geri besleme ağı en çok 155 µA çeker   (sınır: 500 µA [DS12589 tablo 74])
-  [TAMAM ] op-amp (+) girişi: sıfır akımda 80.1 mV, amper başına 1.951 mV -> ölçüm aralığının tamamında 5 ... 155 mV: bacak hiç eksiye inmez   (sınır: 0 ... VDDA [tablo 74])
+  [TAMAM ] op-amp (+) girişi: sıfır akımda 79.9 mV, amper başına 1.952 mV -> ölçüm aralığının tamamında 5 ... 155 mV: bacak hiç eksiye inmez   (sınır: 0 ... VDDA [tablo 74])
       (-) girişi GND'ye değil şöntün GND ucuna (Kelvin) bağlı: şönt ile işlemci arasındaki toprak kayması çıkışa 0.5 katıyla geçer (şönt gerilimi 20.1 katıyla) -> 10 mV kayma = 0.12 A hata
-  [TAMAM ] süzgeçler: giriş 0.46 µs (347 kHz), geri besleme 0.43 µs (369 kHz), op-amp en az 340 kHz (GBW >= 7 MHz / 20.6) -> alt MOSFET iletime girdikten sonra ölçüm %1'e en geç 6.2 µs'de oturur   (sınır: PWM periyodunun %15'i = 7.5 µs)
+  [TAMAM ] süzgeçler: giriş 0.46 µs (348 kHz), geri besleme 0.43 µs (369 kHz), op-amp en az 340 kHz (GBW >= 7 MHz / 20.6) -> alt MOSFET iletime girdikten sonra ölçüm %1'e en geç 6.2 µs'de oturur   (sınır: PWM periyodunun %15'i = 7.5 µs)
       -> yazılım akımı alt MOSFET'in iletim süresinin ortasında örnekler; bir fazın ölçülebilmesi için alt MOSFET en az ~13 µs iletimde kalmalı (doluluk <= %73); üç şönt olduğundan yazılım her an penceresi yeterli olan iki fazı kullanır, üçüncüyü hesaplar
-      aşırı akım karşılaştırıcısı (+) bacağını izler; 35 A eşiği = 148.4 mV = sıfır akım kodu + 85 DAC adımı (1 adım = 0.41 A)
+      aşırı akım karşılaştırıcısı (+) bacağını izler; 35 A eşiği = 148.2 mV = sıfır akım kodu + 85 DAC adımı (1 adım = 0.41 A)
       kalibrasyonsuz eşik hatası +-7.5 A'e kadar (karşılaştırıcı ofseti -9/+3 mV, DAC +-5 adım, dirençler %1) -> YAZILIM AÇILIŞTA KALİBRE ETMELİ: motor dururken DAC taranır, karşılaştırıcının döndüğü kod sıfır akım kodudur
   [TAMAM ] kalibre edilmiş aşırı akım eşiği 35 +-1.2 A: çalışma tepe akımının (30 A) üstünde, ölçüm aralığının (38.6 A) içinde
-  [TAMAM ] şönt endüktansı (<= 5 nH [Bourns CSS2H-2512K]): alt MOSFET 30 A'i devralırken (+) bacağında 327 mV'a kadar iğne, 1.9 µs'de sönümlenir -> yazılım karşılaştırıcıyı her anahtarlamadan sonra 3 µs körlemeli (yoksa yanlış aşırı akım kesmesi olur)   (sınır: körleme süresi <= 3 µs)
+  [TAMAM ] şönt endüktansı (<= 5 nH [Bourns CSS2H-2512K]): alt MOSFET 30 A'i devralırken (+) bacağında 328 mV'a kadar iğne, 1.9 µs'de sönümlenir -> yazılım karşılaştırıcıyı her anahtarlamadan sonra 3 µs körlemeli (yoksa yanlış aşırı akım kesmesi olur)   (sınır: körleme süresi <= 3 µs)
+      Şönt açık devre olursa (soğuk lehim, kopma): ölçüm noktasını artık şönt GND'de tutmaz
+  [TAMAM ] (+) girişi kıskacı: şönt ucu 59 V'a çıksa bile D18-D20 (BAV199) bacağı <= 1.25 V'ta tutar; diyot akımı 116 mA   (sınır: bacak mutlak en çok 4.0 V (yukarı yönde kıskaç diyodu yok), diyot 200 mA)
+  [TAMAM ] şönt ucu eksiye giderse (serbest dolaşım akımı): diyot düğümü -1.25 V'ta kalır, bacağın kendi diyodundan en çok 1.9 mA geçer   (sınır: bacağa eksi yönde en çok 5 mA)
+      (yalnız şönt koparsa nokta en çok ~12 V'a çıkar: R13/R17/R21 üzerinde 23 mA, 0.27 W - karşılaştırıcı birkaç µs'de PWM'i kestiği için kısa sürer; alt MOSFET de kısa devre ise direnç yanar, kart zaten arızalıdır)
+  [TAMAM ] kıskaç diyodunun kaçağı ölçümü bozmaz: 85 °C'de ve veri sayfasının EN BÜYÜK kaçak değeriyle hata 30 A'de 0.12 A, 38.6 A'de 0.20 A (tipik kaçak bunun çok altındadır)   (sınır: 0,3 A; BAV99 / BAT54S gibi sıradan diyotla bu hata amperler mertebesinde olur)
+      şönt daha açılışta bağlı değilse: köprü kapalıyken (+) girişi 0.64 V'a çıkar, op-amp çıkışı 3,3 V'a dayanır (olması gereken 1.65 V) -> YAZILIM sıfır ölçümü 1.65 V +-0,2 V dışındaysa çalışmayı reddetmeli; böylece kopuk şöntle hiç anahtarlama yapılmaz
+  [TAMAM ] snubber (TAKILMAZ, yalnız yeri var): önerilen başlangıç değeri 4.7 ohm + 1 nF takılırsa direnç gücü C x V² x f = 69 mW (bara 58.9 V'ta)   (sınır: 1206 direncin %60'ı = 150 mW)
+      gerekip gerekmediği ve değerleri prototipte ölçülür: faz ucundaki sıçrama 20 V'u (3.3'teki varsayım) aşarsa takılır
   3.5 Gerilim bölücüler ve ADC girişleri  [ST DS12589 Rev 6: TT_a bacakları en çok 4,0 V]
   [TAMAM ] bara ölçümü: 40 V -> 1.95 V, 58.9 V -> 2.87 V, ADC tam skala 67.6 V   (sınır: 3,3 V)
   [TAMAM ] bara ölçümü TVS darbesinde (77.4 V): PA0 bacağında 3.78 V   (sınır: 4,0 V mutlak (PA0 = TT_a, kıskaç yok))
@@ -136,17 +144,17 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] faz U PWM: TIM1_CH1 (PA8) -> U4.HI, TIM1_CH1N (PC13) -> U4.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
   [TAMAM ] faz U köprü: U4.HO -> kapı direnci -> Q1 (VBUS -> faz), U4.LO -> kapı direnci -> Q2 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J2 = faz
   [TAMAM ] faz U bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
-  [TAMAM ] faz U akım: şöntün iki ucundan Kelvin uçları -> OPAMP1 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP1_INP (donanımsal aşırı akım)
+  [TAMAM ] faz U akım: şöntün iki ucundan Kelvin uçları -> OPAMP1 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP1_INP (donanımsal aşırı akım); giriş direncinin ortasında BAV199 kıskacı
   [TAMAM ] faz U BEMF: faz -> 39k -> PA4 (ADC2_IN17) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
   [TAMAM ] faz V PWM: TIM1_CH2 (PA9) -> U5.HI, TIM1_CH2N (PA12) -> U5.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
   [TAMAM ] faz V köprü: U5.HO -> kapı direnci -> Q3 (VBUS -> faz), U5.LO -> kapı direnci -> Q4 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J3 = faz
   [TAMAM ] faz V bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
-  [TAMAM ] faz V akım: şöntün iki ucundan Kelvin uçları -> OPAMP2 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP2_INP (donanımsal aşırı akım)
+  [TAMAM ] faz V akım: şöntün iki ucundan Kelvin uçları -> OPAMP2 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP2_INP (donanımsal aşırı akım); giriş direncinin ortasında BAV199 kıskacı
   [TAMAM ] faz V BEMF: faz -> 39k -> PC4 (ADC2_IN5) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
   [TAMAM ] faz W PWM: TIM1_CH3 (PA10) -> U6.HI, TIM1_CH3N (PB15) -> U6.LI; girişler 10k ile GND'ye çekili (reset sırasında köprü kapalı)
   [TAMAM ] faz W köprü: U6.HO -> kapı direnci -> Q5 (VBUS -> faz), U6.LO -> kapı direnci -> Q6 (faz -> şönt -> GND); HS = faz düğümü; motor klemensi J4 = faz
   [TAMAM ] faz W bootstrap: +12V -> direnç -> diyot (katot HB'de) -> kondansatör HB ile faz düğümü arasında
-  [TAMAM ] faz W akım: şöntün iki ucundan Kelvin uçları -> OPAMP3 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP4_INP (donanımsal aşırı akım)
+  [TAMAM ] faz W akım: şöntün iki ucundan Kelvin uçları -> OPAMP3 (+ girişi şönt tarafı: alt koldan GND'ye akan akım çıkışı YÜKSELTİR); aynı bacak COMP4_INP (donanımsal aşırı akım); giriş direncinin ortasında BAV199 kıskacı
   [TAMAM ] faz W BEMF: faz -> 39k -> PB11 (ADC12_IN14) -> 2k2 -> PB5 anahtarı; BAT54S kıskacı GND / +3V3 arasında
   [TAMAM ] PC13 (TIM1_CH1N) yalnızca sürücü girişini ve R36 direncini sürüyor: 0.36 mA   (sınır: PC13-15 en çok 3 mA verir [ST DS12589 not 2])
   [TAMAM ] LM5109B giriş eşiği en çok 2,2 V; işlemci çıkışı en az 2,8 V -> 3,3 V mantıkla doğrudan sürülür   (sınır: VIH <= VOH [TI SNVS477C, ST DS12589])
@@ -166,29 +174,33 @@ SONUÇ: 0 hata, 1 uyarı
   uyarı: besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün
 
 5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
-  [TAMAM ] 171 parça, 455 bacak / 467 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+  [TAMAM ] 183 parça, 482 bacak / 494 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
   [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
-  [TAMAM ] baskı yazılarının okunurluğu (94 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 9 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
+  [TAMAM ] baskı yazılarının okunurluğu (94 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 11 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
   [TAMAM ] akım ölçüm hatları (Kelvin): ölçüm uçları 3 şöntte de pedlerin iç kenarından, ortadan alınmış [Bourns CSS2H-2512 ped çizimi]; iki hat çift olarak yan yana gidiyor
-      faz U: 77 / 80 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.5 mm, aradaki alan 45 mm2
-      faz V: 105 / 108 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.6 mm, aradaki alan 61 mm2
-      faz W: 115 / 116 mm, 2 + 2 geçiş deliği, uzunluğun %98 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.5 mm, aradaki alan 64 mm2
-      ağ sınıfı Default: 1199 yol parçası, en dar 0.25 mm (GND)
-      ağ sınıfı Power: 108 yol parçası, en dar 0.40 mm (VBUS)
-      ağ sınıfı Supply: 416 yol parçası, en dar 0.25 mm (+3V3)
-      bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 519 mm2
-      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 519 mm2
+      faz U: 71 / 72 mm, 2 + 4 geçiş deliği, uzunluğun %94 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.0 mm, aradaki alan 46 mm2
+      faz V: 101 / 103 mm, 2 + 2 geçiş deliği, uzunluğun %99 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.7 mm, aradaki alan 60 mm2
+      faz W: 123 / 123 mm, 2 + 4 geçiş deliği, uzunluğun %97 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.3 mm, aradaki alan 75 mm2
+  [TAMAM ] faz akımı yolları (üst yüz dolguları): en dar yerde bile >= 5 mm; daralma snubber yerinin orta ucundan gelir, kısa olduğu için ısınmaya etkisi küçüktür
+      faz U: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 38 °C
+      faz V: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 38 °C
+      faz W: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 39 °C
+      ağ sınıfı Default: 1271 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 109 yol parçası, en dar 0.25 mm (/Faz U/PH_U)
+      ağ sınıfı Supply: 430 yol parçası, en dar 0.25 mm (+3V3)
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 514 mm2
       bakır dolgu VINF_TOP (/Güç/VIN_F, F.Cu): 48 mm2
       bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
-      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
-      bakır dolgu LDO_TAB (+3V3, F.Cu): 52 mm2
-      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 519 mm2
-      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
-      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
-      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
-      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
-      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
       bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
+      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 514 mm2
+      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 49 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 514 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 232 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5197 mm2
       bakır dolgu VIN (/Güç/VIN, B.Cu): 123 mm2
-      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5198 mm2
-      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 233 mm2

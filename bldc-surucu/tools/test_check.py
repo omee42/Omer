@@ -55,6 +55,9 @@ TESTS = [
     ("U7 OFF bacağı beslemede (devre kapalı)", lambda: setp("U7", "OFF", "RP_VS")),
     ("Q7 kapısı GND'de", lambda: setp("Q7", "G", "GND")),
     ("girişe GND'den kıskaç diyodu eklenmiş", add_clamp),
+    ("V fazı kıskaç diyodu sıradan diyotla değiştirilmiş (BAV99)", lambda: part("D19").__setitem__("value", "BAV99")),
+    ("U fazı kıskaç diyodu işlemci bacağına doğrudan bağlı (direncin ortasında değil)", lambda: setp("D18", "3", "OPU_P")),
+    ("W fazı kıskaç diyodunun bir ucu GND'de değil", lambda: setp("D20", "2", "+3V3")),
     ("sigorta Q7'den sonra (F1 VIN_F-VBUS arası)", lambda: (setp("F1", "1", "VIN_F"), setp("F1", "2", "VBUS"), setp("J1", "2", "VIN_F"))),
 ]
 caught = 0

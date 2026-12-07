@@ -791,7 +791,7 @@ class Router:
 
         # ground drops first, then the short nets of the three amplifier networks next to the processor (the pairs
         # end there and must not wall them in), then the Kelvin pairs, then everything else
-        local = [n for n in order if self.netname[n].startswith("OP") and self.netname[n][3:] in ("_P", "_N", "_OUT")]
+        local = [n for n in order if self.netname[n].startswith("OP") and self.netname[n][3:] in ("_P", "_N", "_OUT", "_C")]
         order = [n for n in order if n not in local]
         drain(deque([plane_code] + local))
         failed.update(self.route_pairs(codes))
