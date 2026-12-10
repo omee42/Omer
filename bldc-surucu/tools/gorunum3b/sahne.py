@@ -23,6 +23,7 @@ beyaz serigrafi) üretimde seçilen seçeneğe göre değişir; burada en yaygı
 """
 import base64
 import json
+import math
 import os
 import re
 import subprocess
@@ -129,7 +130,44 @@ def sigorta_yuvasi():
     return malz, s
 
 
-ELLE = {"Fuse.3dshapes/Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin": sigorta_yuvasi}
+def silindir_x(x0, x1, cy, cz, r, n=28):
+    """Ekseni x yönünde olan silindir (iki ucu kapalı): noktalar ve üçgenler"""
+    nok, ucg = [], []
+    for x in (x0, x1):
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            nok.append([x, cy + r * math.cos(a), cz + r * math.sin(a)])
+    nok += [[x0, cy, cz], [x1, cy, cz]]
+    for k in range(n):
+        k2 = (k + 1) % n
+        ucg += [[k, k2, n + k], [k2, n + k2, n + k], [2 * n, k2, k], [2 * n + 1, n + k, n + k2]]
+    return np.array(nok, dtype=np.float64), np.array(ucg, dtype=np.int64)
+
+
+def tup_sigorta():
+    """6,3 x 32 mm seramik tüp sigorta ve iki kart klipsi. Kitaplıkta modeli yok; ayak izinden ve standart
+    sigorta ölçülerinden elle çizildi. Ayak izi koordinatlarında ayaklar x = 0 / 7,62 / 26,59 / 34,21 mm'de."""
+    malz = {
+        "SERAMIK": {"diffuseColor": [0.93, 0.91, 0.86], "shininess": [0.35]},
+        "KAPAK": {"diffuseColor": [0.82, 0.82, 0.80], "shininess": [0.85], "metal": [1.0]},
+        "KLIPS": {"diffuseColor": [0.74, 0.74, 0.72], "shininess": [0.7], "metal": [1.0]},
+    }
+    s = []
+    cx, cz, r = 17.105, 4.3, 3.175
+    s.append(("SERAMIK", *silindir_x(cx - 10.0, cx + 10.0, 0.0, cz, r - 0.15)))
+    for x0, x1 in ((cx - 16.0, cx - 10.0), (cx + 10.0, cx + 16.0)):
+        s.append(("KAPAK", *silindir_x(x0, x1, 0.0, cz, r)))
+    for x0, x1 in ((-1.1, 8.7), (25.5, 35.3)):            # klips: taban + iki yay duvarı
+        s.append(("KLIPS", *kutu(x0, -3.9, 0.0, x1, 3.9, 0.5)))
+        s.append(("KLIPS", *kutu(x0, -3.9, 0.5, x1, -3.35, 7.4)))
+        s.append(("KLIPS", *kutu(x0, 3.35, 0.5, x1, 3.9, 7.4)))
+    for px in (0.0, 7.62, 26.59, 34.21):                  # lehim ayakları (kartın altına çıkar)
+        s.append(("KLIPS", *kutu(px - 0.8, -0.3, -3.0, px + 0.8, 0.3, 0.0)))
+    return malz, s
+
+
+ELLE = {"Fuse.3dshapes/Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin": sigorta_yuvasi,
+        "Fuse.3dshapes/Fuseholder_Clip-6.3x32mm_Littelfuse_122_Inline_P34.21x7.62mm_D2.54mm_Horizontal": tup_sigorta}
 
 
 def b64(dizi, tip):

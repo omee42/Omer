@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "Faz W: kapı sürücü, yarım köprü, ölçümler")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-10")
+    (rev "F")
     (company "omee42")
     (comment 1 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")

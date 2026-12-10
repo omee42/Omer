@@ -447,13 +447,23 @@ def blocks():
     say(f"      kondansatörler {V_NOM:.0f} V -> {V_OV_TRIP:.0f} V arasında yalnız {e_cap:.1f} J frenleme enerjisi alabilir; fren direnci YOK")
     say(f"      giriş akımı {P_SHAFT:.0f} W milde: {iin:.1f} A ({V_NOM:.0f} V), {P_SHAFT/EFF/36:.1f} A (36 V)")
     i36 = P_SHAFT / EFF / 36
-    check(V_SUP_MAX <= 58, f"sigorta anma gerilimi 58 V DC >= besleme en çok {V_SUP_MAX:.0f} V (standart 32 V oto sigortası UYGUN DEĞİL)")
+    # F1: 6.3 x 32 mm ceramic cartridge fuse, Eaton Bussmann ABC-20-R.  The ratings below are the ones several
+    # distributors and the maker's product page list; the data sheet itself could not be opened from here.
+    F_VDC, F_I2T, F_BREAK, CLIP_A = 125.0, 550.8, 10e3, 30.0
+    check("ABC-20-R" in BY["F1"]["fields"].get("mpn", "") and BY["F1"]["value"].startswith("20A"),
+          "F1: malzeme listesinde 20 A, 125 V DC seramik tüp sigorta (ABC-20-R) yazıyor")
+    check(V_FAULT <= F_VDC, f"sigorta anma gerilimi {F_VDC:.0f} V DC >= arıza durumunda bara {V_FAULT:.1f} V "
+          f"(kesme kapasitesi {F_BREAK/1e3:.0f} kA; 32 V'luk oto sigortası ve cam sigorta UYGUN DEĞİL)", "satıcı verisi - siparişte veri sayfasıyla doğrulayın")
     check(iin <= 0.8 * 20, f"sigorta 20 A: sürekli giriş akımı {iin:.1f} A = %{100*iin/20:.0f}", "%80")
     check(i36 <= 0.8 * 20, f"besleme 36 V'a düşerse {i36:.1f} A = %{100*i36/20:.0f} -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün",
           "%80", warn=True)
-    check(iin <= 22.5 and iin <= 24, f"giriş klemensi MKDS 3 (24 A) ve sigorta yuvası (22,5 A sürekli) >= {iin:.1f} A")
+    check(iin <= 0.8 * CLIP_A and iin <= 24, f"giriş klemensi MKDS 3 (24 A) ve sigorta klipsleri ({CLIP_A:.0f} A) >= {iin:.1f} A",
+          "klipsin %80'i; satıcı verisi")
     i2t = 0.5 * 4 * val("C1") * V_SUP_MAX ** 2 / 0.03
-    say(f"      canlı kaynağa takılınca kondansatör dolma darbesi ~{i2t:.0f} A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,")
+    check(i2t <= 0.29 * F_I2T, f"canlı kaynağa takılınca kondansatör dolma darbesi ~{i2t:.0f} A2s (30 mOhm devre direnciyle) = sigortanın "
+          f"erime değerinin ({F_I2T:.0f} A2s) %{100*i2t/F_I2T:.0f}'i -> en az 10 000 kez dayanır",
+          "%29: hızlı sigortalar için 10 000 darbe kuralı")
+    say("      (devre direnci 10 mOhm'un altındaysa darbe erime değerini aşar: kart, gerilim altındaki sert bir kaynağa TAKILMAMALI)")
     say("      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]")
 
     # ---- reverse-polarity protection  [DS TI SNVS629F, Infineon IPT015N10N5 Rev 2.4]

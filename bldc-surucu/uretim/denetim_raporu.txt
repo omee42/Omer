@@ -1,4 +1,4 @@
-TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev E, 2026-12-07)
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev F, 2026-12-10)
 Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
 
 1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
@@ -104,11 +104,13 @@ Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; el
   [TAMAM ] bara kondansatörü dalgalanma akımı ~9.0 A rms (en kötü %50 doluluk)   (sınır: 4 x 2,988 A'in %80'i  [Panasonic EEUFS1J102])
       kondansatörler 40 V -> 52 V arasında yalnız 2.2 J frenleme enerjisi alabilir; fren direnci YOK
       giriş akımı 500 W milde: 14.7 A (40 V), 16.3 A (36 V)
-  [TAMAM ] sigorta anma gerilimi 58 V DC >= besleme en çok 48 V (standart 32 V oto sigortası UYGUN DEĞİL)
+  [TAMAM ] F1: malzeme listesinde 20 A, 125 V DC seramik tüp sigorta (ABC-20-R) yazıyor
+  [TAMAM ] sigorta anma gerilimi 125 V DC >= arıza durumunda bara 58.9 V (kesme kapasitesi 10 kA; 32 V'luk oto sigortası ve cam sigorta UYGUN DEĞİL)   (sınır: satıcı verisi - siparişte veri sayfasıyla doğrulayın)
   [TAMAM ] sigorta 20 A: sürekli giriş akımı 14.7 A = %74   (sınır: %80)
   [UYARI ] besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün   (sınır: %80)
-  [TAMAM ] giriş klemensi MKDS 3 (24 A) ve sigorta yuvası (22,5 A sürekli) >= 14.7 A
-      canlı kaynağa takılınca kondansatör dolma darbesi ~154 A2s (30 mOhm devre direnciyle): bıçak sigorta dayanır,
+  [TAMAM ] giriş klemensi MKDS 3 (24 A) ve sigorta klipsleri (30 A) >= 14.7 A   (sınır: klipsin %80'i; satıcı verisi)
+  [TAMAM ] canlı kaynağa takılınca kondansatör dolma darbesi ~154 A2s (30 mOhm devre direnciyle) = sigortanın erime değerinin (551 A2s) %28'i -> en az 10 000 kez dayanır   (sınır: %29: hızlı sigortalar için 10 000 darbe kuralı)
+      (devre direnci 10 mOhm'un altındaysa darbe erime değerini aşar: kart, gerilim altındaki sert bir kaynağa TAKILMAMALI)
       SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]
   3.8 Ters besleme koruması - ideal diyot LM5050-1 + IPT015N10N5  [TI SNVS629F, Infineon Rev 2.4]
   [TAMAM ] Q7 ısısı: 16.3 A'de en çok 0.91 W (3.4 mOhm sıcak) -> jonksiyon 105 °C (60 °C ortam, 50 °C/W kart bakırı; soğutucu gerekmez)   (sınır: 150 °C - 25 °C pay)
@@ -174,33 +176,33 @@ SONUÇ: 0 hata, 1 uyarı
   uyarı: besleme 36 V'a düşerse 16.3 A = %82 -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün
 
 5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
-  [TAMAM ] 183 parça, 482 bacak / 494 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+  [TAMAM ] 183 parça, 482 bacak / 496 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
   [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
-  [TAMAM ] baskı yazılarının okunurluğu (94 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 11 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
+  [TAMAM ] baskı yazılarının okunurluğu (95 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 8 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
   [TAMAM ] akım ölçüm hatları (Kelvin): ölçüm uçları 3 şöntte de pedlerin iç kenarından, ortadan alınmış [Bourns CSS2H-2512 ped çizimi]; iki hat çift olarak yan yana gidiyor
       faz U: 71 / 72 mm, 2 + 4 geçiş deliği, uzunluğun %94 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.0 mm, aradaki alan 46 mm2
       faz V: 101 / 103 mm, 2 + 2 geçiş deliği, uzunluğun %99 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 1.7 mm, aradaki alan 60 mm2
       faz W: 123 / 123 mm, 2 + 4 geçiş deliği, uzunluğun %97 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.3 mm, aradaki alan 75 mm2
   [TAMAM ] faz akımı yolları (üst yüz dolguları): en dar yerde bile >= 5 mm; daralma snubber yerinin orta ucundan gelir, kısa olduğu için ısınmaya etkisi küçüktür
       faz U: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 38 °C
-      faz V: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 38 °C
       faz W: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 39 °C
-      ağ sınıfı Default: 1271 yol parçası, en dar 0.25 mm (GND)
-      ağ sınıfı Power: 109 yol parçası, en dar 0.25 mm (/Faz U/PH_U)
-      ağ sınıfı Supply: 430 yol parçası, en dar 0.25 mm (+3V3)
-      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
-      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
-      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      faz V: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.4 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 38 °C
+      ağ sınıfı Default: 1294 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 108 yol parçası, en dar 0.40 mm (VBUS)
+      ağ sınıfı Supply: 424 yol parçası, en dar 0.25 mm (+3V3)
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 49 mm2
       bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 514 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu VIN (/Güç/VIN, F.Cu): 96 mm2
+      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 514 mm2
+      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
+      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 514 mm2
       bakır dolgu VINF_TOP (/Güç/VIN_F, F.Cu): 48 mm2
       bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
-      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
-      bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 514 mm2
-      bakır dolgu VIN (/Güç/VIN, F.Cu): 123 mm2
-      bakır dolgu LDO_TAB (+3V3, F.Cu): 49 mm2
-      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
-      bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 514 mm2
-      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
-      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 232 mm2
-      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5197 mm2
-      bakır dolgu VIN (/Güç/VIN, B.Cu): 123 mm2
+      bakır dolgu VIN (/Güç/VIN, B.Cu): 96 mm2
+      bakır dolgu VINF_BOTTOM (/Güç/VIN_F, B.Cu): 522 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5187 mm2

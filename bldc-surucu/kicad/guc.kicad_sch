@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "Güç girişi, DC bara ve beslemeler")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-10")
+    (rev "F")
     (company "omee42")
     (comment 1 "40 V giriş -> sigorta -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -2964,7 +2964,7 @@
         )
       )
     )
-    (property "Value" "20A 58V DC"
+    (property "Value" "20A 125V DC"
       (at 49.53 38.354 90)
       (effects
         (font
@@ -2972,7 +2972,7 @@
         )
       )
     )
-    (property "Footprint" "Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin"
+    (property "Footprint" "Fuse:Fuseholder_Clip-6.3x32mm_Littelfuse_122_Inline_P34.21x7.62mm_D2.54mm_Horizontal"
       (at 49.53 35.56 0)
       (effects
         (font
@@ -2990,7 +2990,7 @@
         hide
       )
     )
-    (property "MPN" "Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202"
+    (property "MPN" "Sigorta: 6,3 x 32 mm seramik tüp, hızlı, 20 A, 250 V AC / 125 V DC, kesme 10 kA - Eaton Bussmann ABC-20-R  |  Klips: 2 x 6,3 mm kart klipsi, 30 A - Littelfuse 122 serisi (01220088Z)"
       (at 49.53 35.56 0)
       (effects
         (font
@@ -2999,7 +2999,7 @@
         hide
       )
     )
-    (property "Not" "32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)"
+    (property "Not" "Cam gövdeli ya da DC anma gerilimi yazmayan sigorta KULLANMAYIN (bara 40-59 V). Değerler satıcı listelerinden alındı: siparişte sigortanın ve klipsin veri sayfasıyla doğrulayın (klips ayak aralığı 7,62 mm)"
       (at 49.53 35.56 0)
       (effects
         (font

@@ -1,4 +1,4 @@
-// Builds calisma_mantigi.docx (operating principle of the board, Rev E).
+// Builds calisma_mantigi.docx (operating principle of the board, Rev F).
 // The figures quoted here come from uretim/denetim_raporu.txt - update both when the design changes.
 // usage: node blok_semasi.js && node calisma_mantigi.js
 const fs = require('fs');
@@ -57,7 +57,7 @@ const body = [
   new Paragraph({ children: [new TextRun({ text: 'BLDC Motor Sürücü Kartı', font: FONT, size: 44, bold: true })], spacing: { after: 60 } }),
   new Paragraph({ children: [new TextRun({ text: 'Çalışma Mantığı', font: FONT, size: 36, bold: true, color: '2F5496' })], spacing: { after: 100 } }),
   new Paragraph({
-    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev E  ·  7 Aralık 2026', font: FONT, size: 22, color: '595959' })],
+    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev F  ·  10 Aralık 2026', font: FONT, size: 22, color: '595959' })],
     border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '2F5496', space: 6 } }, spacing: { after: 200 },
   }),
   note('**Bu belgenin durumu.** Belge, kartın hangi mantıkla çalışacak şekilde tasarlandığını anlatır. Kart henüz üretilip denenmemiştir ve işlemci yazılımı henüz yazılmamıştır.\n'
@@ -205,7 +205,7 @@ const body = [
 
   H1('9. Korumalar'),
   table([2300, 3238, 2300, 1800], ['Olay', 'Ne olur', 'Eşik', 'Kim yapar'], [
-    ['Girişte kısa devre', 'Sigorta atar', '20 A (≥ 58 V DC anmalı bıçak sigorta)', 'Donanım'],
+    ['Girişte kısa devre', 'Sigorta atar', '20 A (6,3 × 32 mm seramik tüp sigorta, 125 V DC)', 'Donanım'],
     ['Ters besleme (+ ve – ters bağlandı)', 'Q7 kapalı kalır, kart enerjilenmez; zarar oluşmaz', '48 V’a kadar ters gerilim', 'Donanım (Q7 + U7)'],
     ['Gerilim darbesi', 'TVS darbeyi sınırlar', '53,3–58,9 V’ta iletim, en çok 77,4 V', 'Donanım'],
     ['Aşırı akım (kısa devre, sıkışma)', 'Altı PWM çıkışı kapanır', '35 A (açılışta kalibre edilir)', 'Donanım (karşılaştırıcı), eşiği yazılım kurar'],
@@ -272,12 +272,12 @@ const body = [
     ['Ters besleme koruması', 'Q7’nin yönü, U7’nin altı bacağı, D15–D17 yönleri; Q7’nin giriş tarafında ters gerilimde iletecek parça bulunmadığı', 'Uyumlu'],
     ['Her faz için 5 işlev zinciri (3 faz)', 'PWM → sürücü, sürücü → MOSFET → şönt, bootstrap, akım ölçümü ve yönü, BEMF bölücü ve kıskaç', 'Uyumlu'],
     ['Ölçümler ve kumanda girişleri', 'Bara gerilimi, NTC, pot, START, YÖN, düğme, LED’ler, UART, SWD', 'Uyumlu'],
-    ['Kart (PCB) ↔ şema', '183 parça, 494 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
+    ['Kart (PCB) ↔ şema', '183 parça, 496 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
     ['Kart üzerindeki yazılar ↔ pedler', 'İki yüzdeki 45 klemens / konnektör yazısı (+40V, GND, U, V, W, POT, START, YÖN …)', 'Uyumlu'],
     ['Denetimin kendisi', 'Kasıtlı 27 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, ters takılmış Q7, yer değiştirmiş uçlar …) verildi', '27 / 27 yakalandı'],
   ]),
   gap(),
-  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
+  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi. Rev F’de giriş sigortası daha ucuz olan 6,3 × 32 mm seramik tüp sigortaya çevrildi; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
   P('Bu denetim bağlantıların ve değerlerin doğruluğunu gösterir; kartın gerçekte çalıştığını göstermez. Isınma, gürültü, kalkış davranışı, ters bağlantı koruması ve elektromanyetik uyumluluk ancak prototip üzerinde ölçülerek doğrulanabilir.'),
 
   H1('14. Bağlantı klemensleri', true),
@@ -288,7 +288,7 @@ const body = [
     ['J8', 'GND, START, YÖN, GND', 'Kuru kontak girişleri'],
     ['J5', '3V3, TX, RX, GND', 'UART, 3,3 V seviyeli. 3V3 ucundan en çok 2 mA alınabilir.'],
     ['J6', '3V3, CLK, GND, DIO, RST', 'SWD programlama'],
-    ['F1', '–', '20 A, **en az 58 V DC** anmalı bıçak sigorta. 32 V’luk standart oto sigortası kullanılmaz.'],
+    ['F1', '–', '20 A, 6,3 × 32 mm **seramik** tüp sigorta, 125 V DC anmalı (Eaton Bussmann ABC-20-R), iki kart klipsinde. Cam gövdeli ya da DC anma gerilimi yazmayan sigorta kullanılmaz.'],
   ]),
 ];
 
@@ -298,7 +298,7 @@ const numbering = { config: [
 ] };
 
 const doc = new Document({
-  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev E)',
+  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev F)',
   styles: {
     default: {
       document: { run: { font: FONT, size: 22 } },
@@ -310,7 +310,7 @@ const doc = new Document({
   sections: [{
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev E        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
+      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev F        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
       new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '7F7F7F' })] })] }) },
     children: body,
   }],

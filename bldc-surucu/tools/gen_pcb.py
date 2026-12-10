@@ -263,14 +263,20 @@ def power_copper(B):
     # solid ground plane on inner layer 1
     B.zone("GND", I1, rectpts(0.4, 0.4, W - 0.4, H - 0.4), prio=0, clearance=0.25, name="GND_PLANE")
     xu = D.X0["U"]
-    # supply input: terminal -> fuse, on both outer layers
+    # supply input: terminal (+) pin -> the near clip of the fuse, on both outer layers
+    fx, fy_ = D.FUSE_X, D.FUSE_Y
     for layer in (F, Bk):
-        B.zone("VIN", layer, rectpts(xu - 26.6, 3.6, xu - 19.8, 22.0), prio=5, name="VIN")
-    # fuse -> ideal-diode MOSFET Q7: wide bottom-layer copper up to the board edge, stitched to a top-layer
-    # strip that carries the source pad.  Foreign vias may pass through the bottom pour (router: SOFT_ZONES).
+        B.zone("VIN", layer, [(xu - 26.6, 3.6), (xu - 21.4, 3.6), (xu - 21.4, 10.0), (fx + 2.3, fy_ + 2.1),
+                              (fx - 9.7, fy_ + 2.1), (fx - 9.7, fy_ - 2.1), (xu - 26.6, fy_ - 2.1)], prio=5, name="VIN")
+    # fuse -> ideal-diode MOSFET Q7.  The fuse lies left of the terminal, so its far clip is 34 mm away: the current
+    # comes back on the bottom layer, 8 mm wide under the fuse body, passes below the near clip (5.5 mm wide, the
+    # clip's own pads belong to VIN) and runs up to the board edge, where it is stitched to a top-layer strip that
+    # carries the source pad.  Foreign vias may pass through the bottom pour (router: SOFT_ZONES).
     qx = D.QX
-    B.zone("VIN_F", Bk, [(xu - 26.1, 25.6), (xu - 19.1, 25.6), (xu - 19.1, 8.5), (xu - 17.0, 8.5), (xu - 17.0, 0.7),
-                         (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 32.0), (xu - 26.1, 32.0)],
+    B.zone("VIN_F", Bk, [(fx - 36.3, fy_ - 4.0), (fx - 10.3, fy_ - 4.0), (fx - 10.3, fy_ + 2.6), (fx + 2.6, fy_ + 2.6),
+                         (xu - 21.4, 10.7), (xu - 19.1, 10.7), (xu - 19.1, 8.5), (xu - 17.0, 8.5), (xu - 17.0, 0.7),
+                         (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 25.0), (xu - 21.5, 25.0),
+                         (xu - 21.5, fy_ + 8.1), (fx - 13.7, fy_ + 8.0), (fx - 17.7, fy_ + 4.0), (fx - 36.3, fy_ + 4.0)],
            prio=5, name="VINF_BOTTOM")
     B.zone("VIN_F", F, [(xu - 17.0, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
                         (xu - 17.0, 3.5)], prio=5, name="VINF_TOP")

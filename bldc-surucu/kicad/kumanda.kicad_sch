@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "Kumanda girişleri ve sıcaklık ölçümü")
-    (date "2026-12-07")
-    (rev "E")
+    (date "2026-12-10")
+    (rev "F")
     (company "omee42")
     (comment 1 "Hız potansiyometresi, START / YÖN girişleri, buton, kart sıcaklığı (NTC)")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")

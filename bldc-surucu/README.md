@@ -1,4 +1,4 @@
-# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev E)
+# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev F)
 
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
@@ -9,7 +9,9 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
 `uretim/resimler/1_ust_bakir_serigrafi.png`.
 
-> **Durum:** Rev E — şönt koparsa işlemcinin yanmaması için **akım ölçüm girişine koruma** (3 diyot + 3 direnç,
+> **Durum:** Rev F — giriş sigortası pahalı bıçak tipinden (yuvasıyla ≈ 9–14 USD) **6,3 × 32 mm seramik tüp sigortaya**
+> (klipsleriyle ≈ 2,5–6 USD) çevrildi; kart yeniden yönlendirildi (bkz. [Rev F](#rev-f-ucuz-sigorta)).
+> Rev E — şönt koparsa işlemcinin yanmaması için **akım ölçüm girişine koruma** (3 diyot + 3 direnç,
 > kart başına ≈ 0,15–0,30 USD, tahmin) ve her faza **boş snubber yeri** eklendi (bkz. [Rev E](#rev-e-giriş-koruması-ve-snubber-yeri)).
 > Rev D — akım ölçümü baştan denetlendi: devre ve hesaplar doğru, **kartta ölçüm (Kelvin) hatlarının
 > çıkışı ve güzergâhı düzeltildi**, şemaya op-amp çizimi ve hesabı eklendi (bkz.
@@ -34,7 +36,7 @@ görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakı
 | Konum algılama | BEMF bölücüleri (39k / 2k2) + 3 şönt → sensörsüz FOC veya 6 adım |
 | Kumanda girişleri | Kuru kontak / NPN (GND'ye çekince aktif); klemensler **GND'ye kısa devreye ve yanlışlıkla verilen +30 V'a dayanır** |
 | Hız ayarı | 10 kΩ pot (J7) → ADC; ayrıca START ve YÖN girişleri (J8), kart üstü START/STOP butonu |
-| Korumalar | **ters besleme koruması** (ideal diyot: IPT015N10N5 + LM5050-1), 20 A bıçak sigorta (**en az 58 V DC tip**), SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
+| Korumalar | **ters besleme koruması** (ideal diyot: IPT015N10N5 + LM5050-1), 20 A seramik tüp sigorta (6,3 × 32 mm, **125 V DC anmalı**), SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
 | İç beslemeler | 40 V → 12 V (LM5017 senkron buck, ~200 kHz) → 3,3 V (LDL1117) |
 | DC bara | 4 × 1000 µF / 63 V + her yarım köprüde 2,2 µF + 100 nF / 100 V seramik |
 | PCB | 162 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
@@ -130,7 +132,8 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 - **Dış katlarda 2 oz (70 µm) bakır isteyin**, iç katlarda mümkünse 1 oz. Faz akımı üst yüzdeki 8 mm'lik
   şeritlerden geçer: 1 oz ile 15 A'de yaklaşık 20 °C, 2 oz ile yaklaşık 10 °C ısınır (snubber yerinin yanında
   şerit 2,2 mm boyunca 5,6 mm'ye daralır; ek ısı ≈ 8 mW, `check_pcb.py` her üretimde ölçer). Giriş akımı sigortadan
-  Q7'ye alt yüzdeki 5 mm'lik bakırdan ve 10 geçiş deliğinden (via) gider; bu yol da 2 oz'a göre hesaplandı.
+  Q7'ye alt yüzdeki 8 mm'lik (klipsin altında 5,5 mm) bakırdan ve 10 geçiş deliğinden (via) gider; bu yol da
+  2 oz'a göre hesaplandı (≈ 60 mm, ≈ 2,4 mΩ, 15 A'de ≈ 0,5 W; 1 oz bakırda iki katı).
 - En küçük yol / aralık 0,25 / 0,2 mm, en küçük via 0,6 mm ped / 0,3 mm delik — standart üretim sınırları içinde.
 - Üreticiye `uretim/bldc_surucu_500w_gerber.zip` dosyasını gönderin.
 
@@ -144,6 +147,7 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 - MOSFET'leri önce soğutucuya vidalayıp sonra lehimleyin; böylece bacaklar gerilmez.
 - **Q7 (TOLL kılıf) ve U7 yüzey montajdır**; Q7'nin ısısı (tam yükte < 1 W) kart bakırına gider, soğutucuya
   bağlanmaz. Q7'nin altındaki büyük ped için fırın (reflow) ya da sıcak hava gerekir; havya ile lehimlenemez.
+- **F1 klipslerini sigorta takılıyken lehimleyin**; sigorta iki klipsi hizalar (delikler 2,54 mm, klips ayağından geniştir).
 - NT1–NT6 "net-tie" parça değildir, lehimlenecek bir şey yoktur (şöntün Kelvin ölçüm uçlarıdır).
 - C1–C4 elektrolitiklerde kutup: **+ uç klemens tarafında** (serigrafide + işareti).
 - Küçük dirençlerin/kondansatörlerin referansları serigrafide yoktur; `pcb_katmanlar.pdf` 5. sayfadaki
@@ -171,8 +175,8 @@ Neyin birebir, neyin yaklaşık olduğu:
 - **Kılıf ölçüsünde doğru, ayrıntıda genel:** parça gövdeleri KiCad'in 3B kitaplığındaki (CC BY-SA 4.0) kılıf
   modelleridir; üzerlerinde üretici yazısı / parça kodu yoktur, renkleri seçilen markaya göre değişebilir
   (ör. elektrolitik kondansatör, klemens).
-- **Elle çizilen:** F1 sigorta yuvası ve takılı 20 A sigorta (kitaplıkta modeli yok; ayak izi ve standart ATO
-  ölçülerinden kutu olarak çizildi). U2 için, açık pedi olmayan aynı gövdeli SOIC-8 modeli kullanıldı.
+- **Elle çizilen:** F1 sigorta klipsleri ve takılı tüp sigorta (kitaplıkta modeli yok; ayak izi ve standart 6,3 × 32 mm
+  sigorta ölçülerinden çizildi). U2 için, açık pedi olmayan aynı gövdeli SOIC-8 modeli kullanıldı.
 - **Üretim seçimine bağlı:** kart rengi (yeşil maske, beyaz yazı) ve ped kaplaması (kalay / HASL görünümü).
 - **Çizilmeyen:** lehim, MOSFET soğutucusu ve vidaları, kablolar. MOSFET bacakları kesilmemiş boydadır.
 
@@ -267,6 +271,35 @@ içindeki op-amp ve karşılaştırıcılar) ve aynı bacakları kullanır.
 5. Karşılaştırıcı çıkışı her anahtarlamadan sonra 3 µs körlenir (TIM1 körleme girişi ya da "break" süzgeci).
 6. Bu yöntem **faz ucunun toprağa kısa devresini görmez** (akım şöntten geçmez); o arızada yalnızca sigorta korur.
 
+## Rev F: ucuz sigorta
+
+Maliyeti düşürmek için yapıldı. Rev E'deki 58 V DC anmalı bıçak sigorta ve kart yuvası az adette ≈ 9–14 USD tutuyordu;
+ayrıca yuvanın gerilim değeri satıcılarda çelişkiliydi (32 V / 80 V) ve karttaki 2 ayaklı yuva yerinin seçilen parçaya
+uyduğu doğrulanamamıştı.
+
+| | Rev E | Rev F |
+|---|---|---|
+| Sigorta | 20 A bıçak (ATO boyu), 58 V DC | **20 A seramik tüp, 6,3 × 32 mm, hızlı, 250 V AC / 125 V DC** — Eaton Bussmann `ABC-20-R` |
+| Tutucu | kart yuvası `178.6165.0001` | **2 adet kart klipsi**, 30 A — Littelfuse 122 serisi `01220088Z` |
+| Kesme kapasitesi | belirsiz | 10 kA (125 V DC'de) |
+| Erime I²t | belirsiz | 551 A²s (kondansatör dolma darbesi 154 A²s = %28) |
+| Az adette fiyat (tahmin) | ≈ 9–14 USD | ≈ 2,5–6 USD |
+
+- **Yeri değişti.** 32 mm'lik sigorta eski yere sığmadığı için giriş klemensinin soluna, kartın üst kenarına yatay
+  kondu. Akım, uzaktaki klipsten alt yüzdeki 8 mm'lik bakırla geri gelir (klipsin altında 5,5 mm). H4 montaj deliği
+  0,5 mm yukarı alındı (klipsle arası 1,4 mm), C20 ve R10 1,1 mm aşağı kaydı, kart adı yazısı eski sigorta yerine taşındı.
+- **Değerler satıcı listelerinden alındı.** Eaton ve Littelfuse siteleri otomatik erişimi reddettiği için veri
+  sayfaları açılamadı; birkaç satıcının listesi birbirini tutuyor. **Siparişten önce sigortanın (125 V DC, 10 kA) ve
+  klipsin (30 A, ayak aralığı) veri sayfasına bakın.** Klips için bir satıcı ayak aralığını 7,1 mm, KiCad ayak izi
+  7,62 mm veriyor; karttaki delikler 2,54 mm olduğu için ikisi de oturur, ama **ilk prototipte takarak doğrulayın.**
+- **Cam gövdeli ya da DC anma gerilimi yazmayan 6,3 × 32 mm sigorta kullanılmaz** (bara 40–59 V; ark sönmeyebilir).
+  Başka markanın eşdeğeri alınacaksa aranacak değerler: seramik gövde, 20 A, en az 60 V DC, kesme ≥ 1 kA, I²t ≥ 530 A²s.
+- **Hızlı tip seçildi**, çünkü DC anma değeri yazan odur. Kart, gerilim altındaki sert bir kaynağa (devre direnci
+  10 mΩ'un altı) takılırsa dolma darbesi sigortayı attırabilir; besleme trafonun primerinden açılıp kapatılmalıdır.
+- Sigorta tam yükte ≈ 1 W ısınır ve işlemciye 7 mm uzaklıktadır; **prototipte sigorta ve işlemci sıcaklığı ölçülmelidir**
+  (rapordaki %82 uyarısı bunu kapsar).
+- Kart yeniden yönlendirildi. **Rev E Gerber / PCB dosyaları kullanılmamalıdır.**
+
 ## Rev E: giriş koruması ve snubber yeri
 
 İki soru üzerine yapıldı: "şönt koparsa işlemcinin op-amp'ını yakar mıyız?" ve "snubber ekleyelim mi?".
@@ -304,7 +337,7 @@ bacaklarında beslemeye doğru koruma diyodu yoktur (en çok 4,0 V): işlemci de
 - Snubber frenlemede baranın yükselmesini ve şönt kopmasını **çözmez**; onlar ayrı konulardır.
 
 **3. Yerleşim.** Akım ölçüm dirençleri işlemcinin altında üç hücre halinde yeniden dizildi; kart yeniden
-yönlendirildi. **Rev D Gerber / PCB dosyaları kullanılmamalıdır.**
+yönlendirildi. **Rev D Gerber / PCB dosyaları kullanılmamalıdır.** (Rev F'de yeniden yönlendirildi.)
 
 ## Rev D: akım ölçüm hatları
 
@@ -319,7 +352,7 @@ bacakları, op-amp ve karşılaştırıcı sınırları, akımın yönü. Şemad
 |---|---|---|---|
 | 1 | Kartta ölçüm uçları şönt pedlerinin **yanından** alınmıştı; şönt üreticisi (Bourns CSS2H-2512 veri sayfası) pedlerin **iç kenarından, ortadan** alınmasını ister | Pedin bakırı ve lehim ölçüme karışır (kazanç hatası), şönt endüktansının iğnesi büyür | NT1–NT6 pedlerin iç kenarına taşındı; uçlar şöntün altından çift olarak çıkıyor |
 | 1b | Şönt pedleri genel "2512" ölçüsündeydi (1,2 × 3,35 mm, aralık 4,7 mm); üretici 1,80 × 3,40 mm, aralık 3,40 mm çizer | 30 A taşıyan lehim yüzeyi gereğinden küçük kalır | Pedler üreticinin ölçüsüne getirildi (lehim yüzeyi ≈ %50 büyüdü) |
-| 2 | Bir şöntün iki ölçüm hattı kartta **ayrı güzergâhlardan** gidiyordu (aralarında kalan alan U: 3 cm², V: 15 cm², W: 26 cm²) | Aradaki alan, yanındaki motor akımlarının manyetik alanını toplar: ölçüme PWM frekansında gürültü biner | Yönlendirici bu altı hattı önce ve **çift olarak** çiziyor (yan yana, aynı katmanda, anahtarlamalı regülatörden uzak); aradaki alan artık (Rev E yönlendirmesinde) U: 0,46 cm², V: 0,60 cm², W: 0,75 cm²; `check_pcb.py` her üretimde denetliyor |
+| 2 | Bir şöntün iki ölçüm hattı kartta **ayrı güzergâhlardan** gidiyordu (aralarında kalan alan U: 3 cm², V: 15 cm², W: 26 cm²) | Aradaki alan, yanındaki motor akımlarının manyetik alanını toplar: ölçüme PWM frekansında gürültü biner | Yönlendirici bu altı hattı önce ve **çift olarak** çiziyor (yan yana, aynı katmanda, anahtarlamalı regülatörden uzak); aradaki alan artık (Rev E ve F yönlendirmesinde) U: 0,46 cm², V: 0,60 cm², W: 0,75 cm²; `check_pcb.py` her üretimde denetliyor |
 | 3 | Şemada op-amp çizilmemişti; dirençler yalnızca etiketlere gidiyordu | Devre okunamıyordu | Her faz sayfasına op-amp, bacak adları, formüller ve akım yönü eklendi |
 | 4 | Belgede bir yerde "±41 A", başka yerde "±39 A" yazıyordu | Tutarsızlık | Doğrusu ±38,6 A (çıkış 0,1 … 3,2 V); her yerde düzeltildi |
 | 5 | "Aşırı akım ≤ 35 A" ifadesi eşiğin doğruluğunu söylemiyordu | Kalibrasyonsuz eşik 27–43 A arasında bir yerde olabilirdi (yanlış kesme ya da geç kesme) | Kalibrasyon ve körleme şartı hesaplandı, yazılım şartlarına eklendi |
@@ -387,7 +420,7 @@ besleme direnci) yakaladığı görülerek sınandı.
 |---|---|---|---|
 | 1 | Şönt parça numarası `CSS2H-2512R-L200F` Bourns kodlamasında **0,2 mΩ** demek (ve böyle bir parça yok) | Yanlış parça gelir; akım 10 kat düşük ölçülür, aşırı akım koruması çalışmaz | Doğru parça `CSS2H-2512K-2L00F` (2 mΩ, %1, 5 W); eşdeğer Vishay `WSLP25122L000FEA` |
 | 2 | Bara kondansatörü `EEU-FR1J102` Panasonic kataloğunda **yok** (FR serisi 63 V'ta 820 µF'ta bitiyor) | Sipariş verilemez ya da muadil diye uygunsuz parça takılır | `EEUFS1J102` (FS serisi, 1000 µF / 63 V, 16×25 mm, 2,99 A rms, 105 °C'de 10 000 saat) |
-| 3 | Sigorta "20 A ATO" yazıyordu; standart oto sigortaları **32 V DC** anmalıdır, bara 40–59 V | Kısa devrede sigorta arkı söndüremeyebilir (yangın riski) | En az **58 V DC** anmalı bıçak sigorta şart; kartta ve BOM'da yazılı. Bkz. aşağıdaki not |
+| 3 | Sigorta "20 A ATO" yazıyordu; standart oto sigortaları **32 V DC** anmalıdır, bara 40–59 V | Kısa devrede sigorta arkı söndüremeyebilir (yangın riski) | En az **58 V DC** anmalı sigorta şart; kartta ve BOM'da yazılı. Rev F'de 125 V DC anmalı tüp sigortaya geçildi (bkz. [Rev F](#rev-f-ucuz-sigorta)) |
 | 4 | Kumanda klemenslerinde +3,3 V dışarı veriliyordu; START/YÖN/pot girişleri yalnız 1 kΩ ile işlemciye gidiyordu | Sahada 24 V'luk bir kablo yanlış uca değerse işlemci yanar; 3,3 V GND'ye değerse kart kapanır | Giriş başına seri Schottky (D11, D12) + ESD kondansatörü; pot beslemesi diyot + dirençten (D13, R69); pot girişine kıskaç (D14); J8-1 artık GND. Klemensler GND'ye kısa devreye ve +30 V'a dayanır |
 | 5 | Bara ölçümü 39k/2k2: TVS darbesinde (77 V) işlemcinin PA0 bacağında 4,13 V (mutlak sınır 4,0 V) | Nadir bir darbede işlemci girişi zarar görebilir | R2 = 2k0 → en kötü durumda 3,78 V |
 | 6 | Kondansatörlerin çoğunda gerilim / dielektrik yazmıyordu | Dizgici en ucuzunu (ör. 6,3 V, Y5V) takabilir | BOM'da her kondansatörün anma gerilimi ve tipi var; 56 kondansatörün hepsi ≤ %80 gerilimde |
@@ -397,12 +430,9 @@ besleme direnci) yakaladığı görülerek sınandı.
 LM5017 için düzeltme: anahtarlama frekansı veri sayfasındaki sabitle (9·10⁻¹¹) ≈ 228 kHz'dir (önce 200 kHz
 yazılmıştı); bütün sınırlar bu değerle sağlanıyor.
 
-**Sigorta notu (satın almada dikkat):** 58 V DC ve üstü anmalı, standart boy (ATO) bıçak sigorta olarak
-Littelfuse *TAC ATO 58 V* (`142.6185.5202`) ve *FKS 80 V* (`166.7000.5202`) serileri var; FKS serisi için üretici
-2026'da üretimden kaldırma bildirimi yayımladı. Bu iki parça numarasını ve yuvanın (`178.6165.0001`) güncel
-gerilim anmasını üretici sitesinden doğrulayamadım (site otomatik erişimi reddediyor) — **siparişten önce
-dağıtıcıdan "58 V DC anmalı ATO boy sigorta" olarak teyit edin.** Lehimli SMD sigortalar incelendi ve
-seçilmedi: kesme kapasiteleri 300 A (bıçak sigortada 1000 A) ve kondansatör dolma darbesine dayanımları sınırda.
+**Sigorta notu:** Rev B–E'de 58 V DC anmalı bıçak sigorta (Littelfuse TAC / FKS) ve kart yuvası kullanılıyordu. Bu parçalar
+pahalıydı ve değerleri üretici belgesinden doğrulanamamıştı; Rev F'de bırakıldı (bkz. [Rev F](#rev-f-ucuz-sigorta)).
+Lehimli SMD sigortalar incelendi ve seçilmedi: kesme kapasiteleri 300 A ve kondansatör dolma darbesine dayanımları sınırda.
 
 ### Riske girmeden yapılan maliyet düşürmeleri
 
@@ -463,7 +493,7 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 |---|---|
 | Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 97 ağ, 0 uyumsuzluk |
 | KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 183 parça, 0 uyumsuzluk |
-| PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 183 parça, 482 bacak / 494 ped, 0 uyumsuzluk |
+| PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 183 parça, 482 bacak / 496 ped, 0 uyumsuzluk |
 | Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
 | Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 27 bağlantı hatasının 27'si yakalandı (`test_check.py`) |
 | Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |

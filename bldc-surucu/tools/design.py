@@ -9,8 +9,8 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "E"
-DATE = "2026-12-07"
+REV = "F"
+DATE = "2026-12-10"
 
 # ---------------------------------------------------------------- footprints
 R0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -41,7 +41,10 @@ MPT3 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-3-2.54_1x03_P2.54mm_
 MPT4 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal"
 HDR4 = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
 HDR5 = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
-FUSEH = "Fuse:Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin"
+# 6.3 x 32 mm cartridge fuse in two PCB clips.  The pin positions (0 / 7.62 / 26.59 / 34.21 mm) are those of the
+# Littelfuse 102 / 122 clips with straight or bowed leads; the 2.54 mm holes take either lead form.
+FUSEH = "Fuse:Fuseholder_Clip-6.3x32mm_Littelfuse_122_Inline_P34.21x7.62mm_D2.54mm_Horizontal"
+FUSE_X, FUSE_Y = 46.7, 12.4       # pad 1 (supply side, next to J1); the fuse lies towards the left
 NETTIE = "NetTie:NetTie-2_SMD_Pad0.5mm"
 SWPUSH = "Button_Switch_SMD:SW_SPST_TL3342"
 HOLE = "MountingHole:MountingHole_3.2mm_M3"
@@ -99,10 +102,12 @@ block("PWR", "1. GÜÇ GİRİŞİ ve DC BARA  (40 VDC, 20 A sigorta)", 12, 14, 1
 xu = X0["U"]
 P("J1", "40VDC GİRİŞ", "Connector:Screw_Terminal_01x02", TB2, {"1": "GND", "2": "VIN"},
   ("PWR", 16, 16, 180), (xu - 18.92, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08", note="Sol kutup = +40V, sağ kutup = GND")
-P("F1", "20A 58V DC", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VIN_F"},
-  ("PWR",) + g(1, 0) + (90,), (xu - 22.0, 19.5, 270), mpn="Yuva: Littelfuse 178.6165.0001  |  Sigorta: 20 A bıçak (ATO boyu), anma gerilimi EN AZ 58 V DC - "
-      "Littelfuse TAC ATO 58 V 142.6185.5202 ya da FKS 80 V 166.7000.5202",
-  note="32 V'luk standart oto sigortası KULLANMAYIN (bara 40-59 V)")
+P("F1", "20A 125V DC", "Device:Fuse", FUSEH, {"1": "VIN", "2": "VIN_F"},
+  ("PWR",) + g(1, 0) + (90,), (FUSE_X, FUSE_Y, 180),
+  mpn="Sigorta: 6,3 x 32 mm seramik tüp, hızlı, 20 A, 250 V AC / 125 V DC, kesme 10 kA - Eaton Bussmann ABC-20-R  |  "
+      "Klips: 2 x 6,3 mm kart klipsi, 30 A - Littelfuse 122 serisi (01220088Z)",
+  note="Cam gövdeli ya da DC anma gerilimi yazmayan sigorta KULLANMAYIN (bara 40-59 V). Değerler satıcı listelerinden "
+       "alındı: siparişte sigortanın ve klipsin veri sayfasıyla doğrulayın (klips ayak aralığı 7,62 mm)")
 P("D1", "SMCJ48A", "Device:D_Zener", SMC, {"K": "VBUS", "A": "GND"},
   ("PWR",) + g(2, 0) + (0,), (xu - 13.5, 37.4, 0), mpn="SMCJ48A", note="Tek yönlü TVS, katot VBUS")
 # ---- reverse-polarity protection: ideal diode in the + line, after the fuse  (LM5050-1 + 100 V MOSFET)
@@ -193,7 +198,7 @@ P("U1", "STM32G431RBT6", "MCU_ST_STM32G4:STM32G431RBTx", LQFP64, mcu,
 C("C17", "100n", "+3V3", "GND", ("MCU",) + g(0, 16), (16.0, 29.5, 90))       # pin 16
 C("C18", "100n", "+3V3", "GND", ("MCU",) + g(1, 16), (29.4, 35.3, 180))         # pin 32
 C("C19", "100n", "+3V3", "GND", ("MCU",) + g(2, 16), (34.0, 22.5, 270))         # pin 48
-C("C20", "100n", "+3V3", "GND", ("MCU",) + g(3, 16), (21.5, 16.6, 0))         # pin 64
+C("C20", "100n", "+3V3", "GND", ("MCU",) + g(3, 16), (21.5, 17.7, 0))         # pin 64
 C("C21", "4u7", "+3V3", "GND", ("MCU",) + g(0, 17), (34.1, 18.9, 270), fp=C0805)
 P("FB1", "600R@100MHz", "Device:FerriteBead", FB0603, {"1": "+3V3", "2": "+3.3VA"},
   ("MCU",) + g(1, 17) + (90,), (29.6, 37.6, 180), mpn="BLM18AG601SN1D")
@@ -204,7 +209,7 @@ P("Y1", "8MHz", "Device:Crystal_GND24", XTAL, {"1": "OSC_IN", "3": "OSC_OUT", "2
 C("C24", "12p", "OSC_IN", "GND", ("MCU",) + g(0, 4), (9.6, 22.9, 180))
 C("C25", "12p", "OSC_OUT", "GND", ("MCU",) + g(0, 5), (9.6, 26.1, 180))
 C("C26", "100n", "NRST", "GND", ("MCU",) + g(0, 7), (16.0, 26.2, 270))
-R("R10", "10k", "BOOT0", "GND", ("MCU",) + g(0, 8), (25.0, 16.6, 0))
+R("R10", "10k", "BOOT0", "GND", ("MCU",) + g(0, 8), (25.0, 17.7, 0))
 P("J6", "SWD", "Connector_Generic:Conn_01x05", HDR5,
   {"1": "+3V3", "2": "SWCLK", "3": "GND", "4": "SWDIO", "5": "NRST"},
   ("MCU", 148, 48, 180), (4.0, 5.0, 0), note="ST-LINK: 3V3 / SWCLK / GND / SWDIO / NRST")
@@ -352,7 +357,7 @@ for k, ph in enumerate("UVW"):
       ("MOT", 30 + k * 55, 30, 180), (X0[ph] + 8.54, TERM_Y, 180), mpn="Phoenix MKDS 3/2-5,08",
       note="İki kutup da aynı faz")
 
-MOUNT_HOLES = [(3.6, 45.5), (BOARD_W - 4.0, 4.0), (BOARD_W - 3.6, 38.0), (40.0, 4.0)]
+MOUNT_HOLES = [(3.6, 45.5), (BOARD_W - 4.0, 4.0), (BOARD_W - 3.6, 38.0), (40.0, 3.5)]   # the last one stays 1.4 mm clear of the fuse clip
 
 # nets that must not be flagged as dangling single-pin nets / are intentionally unconnected MCU pins
 NC_PINS = {"U1": ["PC0", "PC1", "PC2", "PC3", "PC5", "PC7", "PC8", "PC9", "PC12", "PC14", "PC15", "PD2",
