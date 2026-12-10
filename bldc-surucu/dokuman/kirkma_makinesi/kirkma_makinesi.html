@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koyun kırkma makinesi nasıl çalışır?</title>
+<style>
+  :root { --bg:#f4f5f7; --kart:#ffffff; --yazi:#1f2933; --soluk:#5b6875; --cizgi:#d5dae0; --vurgu:#1f6f8b; --uyari:#b4472b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--yazi); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .sayfa { max-width:1180px; margin:0 auto; padding:14px 14px 28px; }
+  h1 { font-size:21px; margin:2px 0 2px; }
+  .alt { color:var(--soluk); margin:0 0 10px; font-size:14px; }
+  .adimlar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .adimlar button { border:1px solid var(--cizgi); background:var(--kart); color:var(--yazi); border-radius:8px; padding:7px 11px; font:inherit; font-size:14px; cursor:pointer; text-align:left; }
+  .adimlar button b { color:var(--vurgu); margin-right:5px; }
+  .adimlar button.secili { background:var(--vurgu); border-color:var(--vurgu); color:#fff; }
+  .adimlar button.secili b { color:#fff; }
+  .duzen { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:12px; align-items:start; }
+  @media (max-width:900px) { .duzen { grid-template-columns:1fr; } }
+  .sahne { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; overflow:hidden; position:relative; }
+  canvas#c { display:block; width:100%; height:auto; touch-action:none; cursor:grab; }
+  canvas#c:active { cursor:grabbing; }
+  .ipucu { position:absolute; left:10px; bottom:8px; font-size:12px; color:var(--soluk); background:rgba(255,255,255,.8); padding:2px 7px; border-radius:6px; pointer-events:none; }
+  .durum { position:absolute; right:10px; top:8px; font-size:13px; background:rgba(255,255,255,.9); border:1px solid var(--cizgi); padding:4px 9px; border-radius:6px; pointer-events:none; }
+  .durum.hata { color:#fff; background:var(--uyari); border-color:var(--uyari); }
+  .panel { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:12px 14px; }
+  .panel h2 { font-size:17px; margin:0 0 6px; }
+  .panel ul { margin:6px 0 0; padding-left:19px; }
+  .panel li { margin:4px 0; }
+  .panel .not { color:var(--soluk); font-size:13px; margin-top:8px; }
+  .kumanda { margin-top:12px; background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:10px 14px; }
+  .kumanda h3 { font-size:14px; margin:0 0 8px; color:var(--soluk); font-weight:600; }
+  .sira { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:6px 0; }
+  .sira label { min-width:86px; font-size:14px; }
+  .sira input[type=range] { flex:1; min-width:120px; }
+  .tus { border:1px solid var(--cizgi); background:#fff; border-radius:8px; padding:7px 12px; font:inherit; font-size:14px; cursor:pointer; }
+  .tus.ana { background:var(--vurgu); color:#fff; border-color:var(--vurgu); }
+  .tus.tehlike { color:var(--uyari); border-color:var(--uyari); }
+  .olcu { font-variant-numeric:tabular-nums; font-weight:600; min-width:92px; text-align:right; }
+  canvas#g { width:100%; height:auto; aspect-ratio:1100/200; display:block; margin-top:8px; border:1px solid var(--cizgi); border-radius:6px; background:#fbfcfd; }
+  .gezin { display:flex; justify-content:space-between; margin-top:10px; }
+  .kucuk { font-size:12.5px; color:var(--soluk); margin-top:12px; }
+  svg.cizim { width:100%; height:auto; margin-top:8px; border:1px solid var(--cizgi); border-radius:6px; background:#fbfcfd; }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <h1>Koyun kırkma makinesi nasıl çalışır, motor nerede?</h1>
+  <p class="alt">Adım adım, hareketli ve çevrilebilir 3 boyutlu anlatım. Resmi fareyle (ya da parmakla) sürükleyip çevirebilir, tekerlekle yaklaştırabilirsiniz.</p>
+
+  <div class="adimlar" id="adimlar"></div>
+
+  <div class="duzen">
+    <div>
+      <div class="sahne">
+        <canvas id="c" width="1120" height="640"></canvas>
+        <div class="durum" id="durum">Duruyor</div>
+        <div class="ipucu">Sürükle: çevir · Tekerlek: yaklaştır</div>
+      </div>
+      <div class="kumanda">
+        <h3>Kumanda (kartın gördüğü girişler)</h3>
+        <div class="sira">
+          <button class="tus ana" id="baslat">Çalıştır</button>
+          <button class="tus tehlike" id="sikis">Bıçağı sıkıştır (arıza dene)</button>
+          <span style="flex:1"></span>
+          <span class="olcu" id="devir">0 d/dk</span>
+        </div>
+        <div class="sira">
+          <label for="pot">Devir ayarı (pot)</label>
+          <input type="range" id="pot" min="30" max="100" value="80">
+          <span class="olcu" id="potyazi">%80</span>
+        </div>
+        <canvas id="g" width="1100" height="200"></canvas>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2 id="baslik"></h2>
+        <div id="metin"></div>
+        <div class="gezin">
+          <button class="tus" id="geri">‹ Önceki</button>
+          <button class="tus ana" id="ileri">Sonraki ›</button>
+        </div>
+      </div>
+      <p class="kucuk">Şematik gösterimdir: parçaların biçimi ve ölçüleri belirli bir markanın makinesinden alınmadı, çalışma ilkesini göstermek için sadeleştirildi. Hareket ağır çekimdir; gerçekte mil saniyede yaklaşık 40–60 tur döner.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ küçük 3B çizici (yazılımla, derinlik tamponlu)
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+const img = ctx.createImageData(W, H);
+const px = new Uint32Array(img.data.buffer);
+const zb = new Float32Array(W * H);
+const idb = new Uint16Array(W * H);
+const bg = new Uint32Array(W * H);
+function rgb(r, g, b) { return (255 << 24) | (b << 16) | (g << 8) | r; }
+for (let y = 0; y < H; y++) {
+  const t = y / H, c = rgb(236 - 14 * t | 0, 240 - 14 * t | 0, 245 - 12 * t | 0);
+  for (let x = 0; x < W; x++) bg[y * W + x] = c;
+}
+
+const meshes = [];
+let sonId = 1;
+// v: [[x,y,z],...]  t: [[a,b,c],...]  col: [r,g,b]  secenek: {xf, grp, id, ghost}
+function ekle(geo, col, o = {}) {
+  const m = { v: new Float32Array(geo.v.flat()), t: new Uint16Array(geo.t.flat()), col, xf: o.xf || 0, grp: o.grp || "hep",
+              id: o.id || sonId++, w: null };
+  m.w = new Float32Array(m.v.length); m.s = new Float32Array(m.v.length);
+  meshes.push(m); return m;
+}
+function kutu(x0, y0, z0, x1, y1, z1) {
+  return { v: [[x0,y0,z0],[x1,y0,z0],[x0,y1,z0],[x1,y1,z0],[x0,y0,z1],[x1,y0,z1],[x0,y1,z1],[x1,y1,z1]],
+           t: [[0,2,1],[1,2,3],[4,5,6],[5,7,6],[0,1,4],[1,5,4],[2,6,3],[3,6,7],[0,4,2],[2,4,6],[1,3,5],[3,7,5]] };
+}
+// iki nokta arasında boru / koni (uçları kapalı)
+function boru(p0, p1, r0, r1, n = 26) {
+  const d = [p1[0]-p0[0], p1[1]-p0[1], p1[2]-p0[2]], L = Math.hypot(...d); d[0]/=L; d[1]/=L; d[2]/=L;
+  const a = Math.abs(d[2]) < 0.9 ? [0,0,1] : [1,0,0];
+  let u = [d[1]*a[2]-d[2]*a[1], d[2]*a[0]-d[0]*a[2], d[0]*a[1]-d[1]*a[0]]; const ul = Math.hypot(...u); u = u.map(q => q/ul);
+  const w = [d[1]*u[2]-d[2]*u[1], d[2]*u[0]-d[0]*u[2], d[0]*u[1]-d[1]*u[0]];
+  const v = [], t = [];
+  for (let k = 0; k < n; k++) { const c = Math.cos(2*Math.PI*k/n), s = Math.sin(2*Math.PI*k/n);
+    v.push([p0[0]+r0*(c*u[0]+s*w[0]), p0[1]+r0*(c*u[1]+s*w[1]), p0[2]+r0*(c*u[2]+s*w[2])]);
+    v.push([p1[0]+r1*(c*u[0]+s*w[0]), p1[1]+r1*(c*u[1]+s*w[1]), p1[2]+r1*(c*u[2]+s*w[2])]); }
+  v.push(p0.slice(), p1.slice());
+  for (let k = 0; k < n; k++) { const a0 = 2*k, a1 = 2*k+1, b0 = 2*((k+1)%n), b1 = b0+1;
+    t.push([a0,b0,a1],[b0,b1,a1],[2*n,b0,a0],[2*n+1,a1,b1]); }
+  return { v, t };
+}
+const silX = (x0, x1, r, cy = 0, cz = 0, n = 26) => boru([x0,cy,cz],[x1,cy,cz], r, r, n);
+const silZ = (z0, z1, r, cx = 0, cy = 0, n = 26) => boru([cx,cy,z0],[cx,cy,z1], r, r, n);
+// x ekseni boyunca halka dilimi (iç yarıçap ri, dış ro, açı a0..a1) - yarım boru, mıknatıs dilimi
+function dilimX(x0, x1, ri, ro, a0, a1, n = 12) {
+  const v = [], t = [];
+  for (let k = 0; k <= n; k++) { const a = a0 + (a1-a0)*k/n, c = Math.cos(a), s = Math.sin(a);
+    v.push([x0, ri*c, ri*s],[x0, ro*c, ro*s],[x1, ri*c, ri*s],[x1, ro*c, ro*s]); }
+  for (let k = 0; k < n; k++) { const a = 4*k, b = 4*k+4;
+    t.push([a+1,b+1,a+3],[b+1,b+3,a+3],[a,a+2,b],[b,a+2,b+2],[a,b,a+1],[b,b+1,a+1],[a+2,a+3,b+2],[b+2,a+3,b+3]); }
+  t.push([0,1,2],[1,3,2],[4*n,4*n+2,4*n+1],[4*n+1,4*n+2,4*n+3]);
+  return { v, t };
+}
+// dışbükey çokgenin z yönünde kalınlaştırılması
+function prizma(p, z0, z1) {
+  const n = p.length, v = [], t = [];
+  for (const q of p) v.push([q[0], q[1], z0]); for (const q of p) v.push([q[0], q[1], z1]);
+  for (let k = 1; k < n-1; k++) { t.push([0,k+1,k],[n,n+k,n+k+1]); }
+  for (let k = 0; k < n; k++) { const b = (k+1)%n; t.push([k,b,n+k],[b,n+b,n+k]); }
+  return { v, t };
+}
+
+// ------------------------------------------------------------------ sahne (ölçüler mm; x: makinenin ucu, z: yukarı)
+const E = 5.0, PX = 22, LARKA = 31.5;                 // eksantrik kaçıklığı, çatal mafsalı, mafsal-pim uzaklığı
+const ZEMIN = -52;
+const R = { celik:[176,184,194], koyu:[74,82,94], bakir:[196,122,62], kirmizi:[196,62,52], mavi:[52,110,190], turuncu:[232,134,38],
+            catal:[38,150,134], bicak:[214,222,230], tarak:[120,132,146], govde:[52,92,128], taban:[86,98,112], kutu:[196,202,210],
+            kart:[30,120,70], kablo:[48,52,60], pirinc:[202,168,74], sari:[226,190,60], dal:[120,82,44], zemin:[222,226,231],
+            kond:[40,96,170], alu:[160,168,176] };
+
+ekle(kutu(-700, -420, ZEMIN-2, 220, 240, ZEMIN), R.zemin, { id: 60000 });
+
+// --- el makinesi: motor (kesit: statorun alt yarısı çizilir, rotor görünsün)
+ekle(dilimX(-150, -78, 15, 23.5, Math.PI, 2*Math.PI, 16), R.koyu, { grp: "ic" });
+ekle(dilimX(-156, -150, 15.5, 21.5, Math.PI, 2*Math.PI, 16), R.bakir, { grp: "ic" });
+ekle(dilimX(-78, -72, 15.5, 21.5, Math.PI, 2*Math.PI, 16), R.bakir, { grp: "ic" });
+for (let k = 0; k < 8; k++)                               // rotor: 8 mıknatıs dilimi (K / G)
+  ekle(dilimX(-146, -82, 4, 13, k*Math.PI/4, (k+1)*Math.PI/4, 3), k % 2 ? R.mavi : R.kirmizi, { xf: 1, grp: "ic", id: 100 + k });
+ekle(silX(-160, -18, 4), R.celik, { xf: 1, grp: "ic" });                    // mil
+ekle(kutu(-52, -1.5, 3.5, -44, 1.5, 7.2), R.sari, { xf: 1, grp: "ic" });      // mil üstünde işaret (dönüş görünsün)
+ekle(kutu(-166, -9, -15, -160, 9, -4.6), R.taban, { grp: "ic" });           // arka yatak
+ekle(kutu(-34, -9, -15, -27, 9, -4.6), R.taban, { grp: "ic" });             // ön yatak
+ekle(kutu(-170, -15, -17, 50, 15, -14.5), R.taban, { grp: "ic" });          // taban
+// --- eksantrik ve pim
+ekle(silX(-21, -15.5, 9.5), R.pirinc, { xf: 1, grp: "ic" });
+ekle(silX(-15.5, -6, 2.3, E, 0, 14), R.celik, { xf: 1, grp: "ic" });
+ekle(silX(-13.5, -6.5, 3.5, E, 0, 18), R.turuncu, { xf: 1, grp: "ic" });
+// --- çatal (mafsal etrafında sağa sola döner)
+const cat = { xf: 2, grp: "ic", id: 200 };
+ekle(kutu(-5.5, -7.6, -8, -3, 7.6, 8), R.catal, cat);
+ekle(kutu(-14.5, 3.8, -8, -5.5, 7.6, 8), R.catal, cat);
+ekle(kutu(-14.5, -7.6, -8, -5.5, -3.8, 8), R.catal, cat);
+ekle(kutu(-3, -4.2, -3, 42, 4.2, 3), R.catal, cat);
+ekle(prizma([[40,1],[62,5],[62,10.5],[40,4.2]], -3, 2.2), R.catal, cat);
+ekle(prizma([[40,-4.2],[62,-10.5],[62,-5],[40,-1]], -3, 2.2), R.catal, cat);
+ekle(kutu(57.5, 5, -7, 62, 10.5, -3), R.catal, cat);
+ekle(kutu(57.5, -10.5, -7, 62, -5, -3), R.catal, cat);
+// --- bıçak (çatalla birlikte hareket eder): gövde + 4 diş
+const bic = { xf: 2, grp: "ic", id: 300 };
+ekle(kutu(51, -13.5, -9.6, 66, 13.5, -7), R.bicak, bic);
+for (const y of [-9.9, -3.3, 3.3, 9.9]) ekle(prizma([[66, y-2.7],[81, y-0.8],[81, y+0.8],[66, y+2.7]], -9.6, -7.6), R.bicak, bic);
+// --- mafsal mili ve baskı somunu (sabit)
+ekle(silZ(-14.5, 13, 3.1, PX, 0, 16), R.koyu, { grp: "ic" });
+ekle(silZ(13, 21, 8.5, PX, 0, 12), R.koyu, { grp: "hep", id: 400 });
+ekle(silZ(21, 23, 5.5, PX, 0, 12), R.celik, { grp: "hep" });
+// --- tarak (sabit): gövde + 13 diş
+ekle(kutu(45, -33, -12.4, 68, 33, -9.7), R.tarak, { id: 500 });
+for (let k = 0; k < 13; k++) { const y = -30 + 5*k; ekle(prizma([[68, y-1.85],[93, y-0.55],[93, y+0.55],[68, y+1.85]], -12.4, -9.9), R.tarak, { id: 500 }); }
+ekle(silZ(-9.7, -8.6, 2.4, 49, -27, 10), R.koyu); ekle(silZ(-9.7, -8.6, 2.4, 49, 27, 10), R.koyu);
+// --- sıkışma: tarak dişlerinin arasına giren yabancı cisim
+ekle(boru([79, -10, -16], [84, 14, 2], 1.5, 1.5, 10), R.dal, { grp: "dal" });
+// --- gövde (kapak): sap + boyun + baş
+ekle(silX(-172, -62, 27.5, 0, 0, 30), R.govde, { grp: "govde", id: 600 });
+ekle(boru([-62, 0, 0], [-30, 0, -1], 27.5, 20, 30), R.govde, { grp: "govde", id: 600 });
+ekle(kutu(-30, -19, -17.4, 46, 19, 13), R.govde, { grp: "govde", id: 600 });
+ekle(silX(-182, -172, 9, 0, 0, 14), R.kablo, { grp: "hep" });
+// --- kablo (el makinesi - kutu)
+const yol = [[-182,0,0],[-215,-4,-12],[-250,-22,-34],[-282,-52,-46],[-296,-90,-48],[-300,-128,-44],[-300,-152,-30]];
+for (let k = 0; k+1 < yol.length; k++) ekle(boru(yol[k], yol[k+1], 3.4, 3.4, 10), R.kablo, { id: 700 });
+// --- kumanda kutusu: içinde trafo ve sürücü kartı
+const KX0 = -600, KX1 = -290, KY0 = -262, KY1 = -152, KZ1 = 26;
+ekle(kutu(KX0, KY0, ZEMIN, KX1, KY1, ZEMIN+3), R.kutu, { id: 800 });                       // taban
+ekle(kutu(KX0, KY1-3, ZEMIN, KX1, KY1, KZ1), R.kutu, { id: 800 });                          // arka duvar
+ekle(kutu(KX0, KY0, ZEMIN, KX0+3, KY1, KZ1), R.kutu, { id: 800 });                          // sol
+ekle(kutu(KX1-3, KY0, ZEMIN, KX1, KY1, KZ1), R.kutu, { id: 800 });                          // sağ
+ekle(kutu(KX0, KY0, ZEMIN, KX1, KY0+3, KZ1), R.kutu, { grp: "kapak", id: 801 });            // ön duvar
+ekle(kutu(KX0-2, KY0-2, KZ1, KX1+2, KY1+2, KZ1+3), [170,178,188], { grp: "kapak", id: 802 }); // kapak
+ekle(silZ(KZ1+3, KZ1+15, 9, -560, -207, 18), R.koyu, { grp: "kapakust", id: 803 });          // pot düğmesi
+ekle(kutu(-560.8, -207, KZ1+15, -559.2, -199, KZ1+16.2), [240,240,240], { grp: "kapakust", id: 804 });
+ekle(kutu(-530, -214, KZ1+3, -512, -200, KZ1+9), R.kirmizi, { grp: "kapakust", id: 805 });  // aç / kapa
+// kart (162 x 67 mm) ve üstündekiler
+ekle(kutu(-594, -252, -40, -432, -185, -38.4), R.kart, { grp: "kutuici", id: 900 });
+for (const x of [-520, -492, -464, -443]) ekle(silZ(-38.4, -13, 8, x, -205, 16), R.kond, { grp: "kutuici" });
+ekle(kutu(-530, -191, -38.4, -436, -187, -14), R.alu, { grp: "kutuici", id: 901 });        // soğutucu
+for (let k = 0; k < 6; k++) ekle(kutu(-527 + 15*k, -195, -38.4, -517 + 15*k, -191, -20), R.koyu, { grp: "kutuici" });
+ekle(kutu(-578, -236, -38.4, -566, -224, -36.8), R.koyu, { grp: "kutuici" });               // işlemci
+ekle(kutu(-560, -250, -38.4, -548, -243, -28), [60,160,90], { grp: "kutuici" });            // klemensler
+ekle(kutu(-500, -250, -38.4, -470, -243, -28), [60,160,90], { grp: "kutuici" });
+// trafo (halka)
+ekle(silZ(ZEMIN+3, -6, 46, -350, -207, 30), R.bakir, { grp: "kutuici", id: 902 });
+ekle(silZ(-6, -4, 14, -350, -207, 16), R.koyu, { grp: "kutuici" });
+// şebeke kablosu
+ekle(boru([KX0, -207, -30], [KX0-60, -215, -46], 3.4, 3.4, 10), R.kablo);
+ekle(boru([KX0-60, -215, -46], [KX0-100, -260, -48], 3.4, 3.4, 10), R.kablo);
+
+// ------------------------------------------------------------------ durum
+const S = { teta: 0, hiz: 0, calis: false, pot: 0.8, sikisti: false, t: 0, akim: 0, adim: 0, tur: location.hash.includes("tur") };
+const kam = { t: [0,0,0], d: 400, yaw: -1.2, pitch: 0.5 }, hedef = { t: [0,0,0], d: 400, yaw: -1.2, pitch: 0.5 };
+const der = a => a * Math.PI / 180;
+
+const ADIMLAR = [
+  { ad: "Makinenin tamamı", kam: { t: [-255, -100, -15], d: 800, yaw: der(-68), pitch: der(27) }, govde: 1, kapak: 1, yavas: 1.0,
+    etiket: [["Kutu: trafo + sürücü kartı", [-430, -262, -10], 10, 120], ["Devir ayarı (pot)", [-560, -207, 42], -70, -62], ["Aç / kapa", [-521, -207, 36], 70, -70],
+             ["Kablo: motorun 3 ucu", [-290, -75, -46], 60, 50], ["El makinesi (motor sapın içinde)", [-110, 0, 28], -30, -70], ["Tarak ve bıçak", [80, 0, -9], -20, 60]],
+    metin: `<ul>
+      <li>Makine üç parçadır: <b>kutu</b> (trafo + sürücü kartı), <b>kablo</b> ve <b>el makinesi</b>.</li>
+      <li>Trafo şebeke gerilimini 40 V'a indirir. Düşük gerilim, ıslak ortamda ve hayvanın yanında güvenlik içindir.</li>
+      <li><b>Bizim kart kutunun içindedir</b>; motoru kablodaki üç uç üzerinden sürer.</li>
+      <li>Kullanıcının elindeki parçada motor, mekanizma, tarak ve bıçak bulunur.</li></ul>
+      <div class="not">Diğer yaygın yapı: motor yukarıda asılıdır, dönüş esnek bir mille el parçasına iner. Kartın işi ikisinde de aynıdır.</div>
+      <svg class="cizim" viewBox="0 0 300 120" aria-label="Asılı motorlu yapı">
+        <rect x="0" y="0" width="300" height="8" fill="#9aa5b1"/><rect x="118" y="8" width="64" height="30" rx="4" fill="#345c80"/>
+        <text x="150" y="27" font-size="10" fill="#fff" text-anchor="middle">motor</text>
+        <path d="M150 38 C150 70 205 60 215 92" fill="none" stroke="#30343c" stroke-width="5" stroke-linecap="round"/>
+        <rect x="205" y="90" width="50" height="12" rx="5" fill="#345c80" transform="rotate(18 205 90)"/>
+        <text x="112" y="72" font-size="10" fill="#5b6875">esnek mil</text><text x="150" y="110" font-size="10" fill="#5b6875">el parçası</text>
+        <rect x="20" y="52" width="52" height="34" rx="3" fill="#c4cad2"/><text x="46" y="73" font-size="10" fill="#1f2933" text-anchor="middle">kart</text>
+        <path d="M72 62 C95 50 100 30 118 24" fill="none" stroke="#30343c" stroke-width="2"/></svg>` },
+  { ad: "Motor nerede, ne yapar?", kam: { t: [-98, 0, -2], d: 300, yaw: der(-62), pitch: der(30) }, govde: 2, kapak: 1, yavas: 0.8,
+    etiket: [["Stator (sargılar) — sabit", [-115, -20, -14], -110, 62], ["Rotor (mıknatıslar) — döner", [-120, 0, 13], -60, -72],
+             ["Mil", [-48, 0, 5], 30, -60], ["Kablo: U, V, W", [-178, 0, 0], -70, -40]],
+    metin: `<ul>
+      <li>Motor, el makinesinin <b>sapının içindedir</b> (burada kapak şeffaf, stator kesit gösterildi).</li>
+      <li><b>Stator</b> sabit sargılardır. Kart bu sargılara sırayla akım verir; dönen bir manyetik alan oluşur.</li>
+      <li><b>Rotor</b> mıknatıslıdır ve bu alanı izleyerek döner. Fırça yoktur; aşınan parça olmaz.</li>
+      <li>Motorun tek işi <b>mili sürekli döndürmektir</b>. Devri kart belirler: pot kısılınca mil yavaşlar.</li>
+      <li>Motorda konum sensörü yoktur. Kart, rotorun yerini sargılarda oluşan gerilimden bulur.</li></ul>
+      <div class="not">Aşağıdaki pot kaydırıcısını oynatın: mil üstündeki sarı işaretin dönüş hızı değişir.</div>` },
+  { ad: "Dönüş, sağa-sola harekete çevrilir", kam: { t: [10, 0, 0], d: 168, yaw: der(-48), pitch: der(36) }, govde: 2, kapak: 1, yavas: 0.42,
+    etiket: [["Eksantrik: merkezden kaçık pim", [-10, 5, 4], -150, -70], ["Çatal", [8, 0, 3], -40, 80], ["Mafsal: çatal burada döner", [22, 0, -6], 150, 70],
+             ["Baskı somunu", [22, 0, 22], 90, -64]],
+    metin: `<ul>
+      <li>Milin ucunda merkezden kaçık bir <b>pim</b> (turuncu) vardır. Mil döndükçe pim daire çizer.</li>
+      <li>Pim, <b>çatalın</b> (yeşil) arkasındaki yarığın içindedir. Yarık yukarı-aşağı serbesttir, yana doğru ise pimi tutar.</li>
+      <li>Bu yüzden pim çatalı yalnızca <b>sağa-sola</b> iter. Çatal ortadaki mafsal etrafında tahterevalli gibi döner.</li>
+      <li>Milin <b>her turunda</b> çatal bir kez gidip gelir: 3000 d/dk'da dakikada 3000 kesme hareketi.</li>
+      <li>Üstteki <b>baskı somunu</b> çatalı aşağı bastırır; bıçak tarağa bu kuvvetle yapışır.</li></ul>` },
+  { ad: "Bıçak tarağın üstünde keser", kam: { t: [70, 0, -8], d: 158, yaw: der(180), pitch: der(72) }, govde: 0, kapak: 1, yavas: 0.42,
+    etiket: [["Tarak — sabit, 13 diş", [84, -27.5, -10], 130, -70], ["Bıçak — gidip gelir, 4 diş", [61, 7, -7], -210, 40], ["Yün dişlerin arasına girer", [92, 17.5, -11], -150, -70],
+             ["Çatalın uçları bıçağı taşır", [58, -8, 0], 190, 70]],
+    metin: `<ul>
+      <li>Altta <b>tarak</b> durur; hareket etmez. Dişleri yünün arasına girip teli ayırır.</li>
+      <li>Üstte <b>bıçak</b>, çatalın uçlarına bağlıdır ve tarağın üzerinde sağa-sola kayar.</li>
+      <li>Yün teli tarak dişinin kenarı ile bıçak dişinin kenarı arasında <b>makas gibi</b> kesilir.</li>
+      <li>Bıçak tarağa sürtünerek çalışır. Bu yüzden motor <b>sürtünmeli bir yükle kalkar</b> ve bıçaklar zamanla ısınır.</li></ul>
+      <div class="not">Burada yukarıdan bakıyorsunuz. Resmi sürükleyip yandan da bakabilirsiniz.</div>` },
+  { ad: "Sürücü kartının görevleri", kam: { t: [-440, -205, -22], d: 430, yaw: der(-72), pitch: der(44) }, govde: 1, kapak: 0, yavas: 1.0,
+    etiket: [["Trafo: şebeke → 40 V", [-350, -207, -4], 70, -70], ["Sürücü kartı", [-570, -215, -38], -110, 50], ["Bara kondansatörleri", [-492, -205, -13], -40, -84],
+             ["6 MOSFET + soğutucu", [-480, -189, -14], 80, -40], ["Kablo: el makinesine", [-300, -140, -38], 90, 30]],
+    metin: `<ul>
+      <li><b>Kalkış:</b> anahtar açılınca motoru yumuşak kaldırır, ayarlı devre çıkarır.</li>
+      <li><b>Devir:</b> pot konumunu okur, motor devrini buna göre tutar.</li>
+      <li><b>Duruş:</b> anahtar kapanınca motoru frenler; bıçak hemen durur.</li>
+      <li><b>Sıkışma koruması:</b> bıçak tele ya da dikene takılırsa motor akımı aniden yükselir. Kart bunu görür, gücü keser ve motoru durdurur. Olmasa el makinesi kullanıcının bileğini döndürür.</li>
+      <li><b>Kendini koruma:</b> aşırı akım, aşırı gerilim, aşırı sıcaklık ve ters bağlantı.</li></ul>
+      <div class="not">Deneyin: 4. adıma dönüp <b>Bıçağı sıkıştır</b>'a basın. Tarağa giren cisim bıçağı durdurur; alttaki grafikte akımın yükselip kesildiğini görürsünüz.</div>` },
+];
+
+// ------------------------------------------------------------------ çizim
+const L = (() => { const v = [-0.38, -0.52, 0.76], n = Math.hypot(...v); return v.map(q => q / n); })();
+function ciz(dt) {
+  // kamera
+  const k = Math.min(1, dt * 3.2);
+  for (let i = 0; i < 3; i++) kam.t[i] += (hedef.t[i] - kam.t[i]) * k;
+  kam.d += (hedef.d - kam.d) * k; kam.yaw += (hedef.yaw - kam.yaw) * k; kam.pitch += (hedef.pitch - kam.pitch) * k;
+  const cp = Math.cos(kam.pitch), sp = Math.sin(kam.pitch), cy = Math.cos(kam.yaw), sy = Math.sin(kam.yaw);
+  const ex = kam.t[0] + kam.d*cp*cy, ey = kam.t[1] + kam.d*cp*sy, ez = kam.t[2] + kam.d*sp;
+  const fx = -cp*cy, fy = -cp*sy, fz = -sp;
+  let rx = fy, ry = -fx, rz = 0; const rl = Math.hypot(rx, ry) || 1; rx /= rl; ry /= rl;      // sağ = f x yukarı
+  const ux = ry*fz - rz*fy, uy = rz*fx - rx*fz, uz = rx*fy - ry*fx;
+  const F = (H / 2) / Math.tan(der(17));
+  // hareketli parçaların dönüşleri
+  const ct = Math.cos(S.teta), st = Math.sin(S.teta);
+  const fi = -Math.asin(E * ct / LARKA), cf = Math.cos(fi), sf = Math.sin(fi);
+  const A = ADIMLAR[S.adim];
+  px.set(bg); zb.fill(0); idb.fill(0);
+  for (const m of meshes) {
+    let hayalet = false;
+    if (m.grp === "govde") { if (A.govde === 0) continue; hayalet = A.govde === 2; }
+    else if (m.grp === "kapak") { hayalet = A.kapak === 0; }
+    else if (m.grp === "kapakust") { if (A.kapak === 0) continue; }
+    else if (m.grp === "dal") { if (!S.sikisti) continue; }
+    const v = m.v, w = m.w, s = m.s, nv = v.length;
+    for (let i = 0; i < nv; i += 3) {
+      let x = v[i], y = v[i+1], z = v[i+2];
+      if (m.xf === 1) { const y2 = y*ct - z*st; z = y*st + z*ct; y = y2; }
+      else if (m.xf === 2) { const dx = x - PX, x2 = PX + dx*cf - y*sf; y = dx*sf + y*cf; x = x2; }
+      w[i] = x; w[i+1] = y; w[i+2] = z;
+      const qx = x - ex, qy = y - ey, qz = z - ez, cz = qx*fx + qy*fy + qz*fz;
+      if (cz < 5) { s[i+2] = -1; continue; }
+      const iw = 1 / cz;
+      s[i] = W/2 + F*(qx*rx + qy*ry + qz*rz)*iw; s[i+1] = H/2 - F*(qx*ux + qy*uy + qz*uz)*iw; s[i+2] = iw;
+    }
+    const t = m.t, col = m.col, id = m.id;
+    for (let j = 0; j < t.length; j += 3) {
+      const a = t[j]*3, b = t[j+1]*3, c = t[j+2]*3;
+      if (s[a+2] < 0 || s[b+2] < 0 || s[c+2] < 0) continue;
+      // yüzey normali (dünya), kameraya dönük tarafa çevrilir
+      const ax = w[b]-w[a], ay = w[b+1]-w[a+1], az = w[b+2]-w[a+2], bx = w[c]-w[a], by = w[c+1]-w[a+1], bz = w[c+2]-w[a+2];
+      let nx = ay*bz - az*by, ny = az*bx - ax*bz, nz = ax*by - ay*bx; const nl = Math.hypot(nx, ny, nz); if (nl === 0) continue;
+      nx /= nl; ny /= nl; nz /= nl;
+      if (nx*(ex-w[a]) + ny*(ey-w[a+1]) + nz*(ez-w[a+2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const isik = 0.42 + 0.58 * Math.max(0, nx*L[0] + ny*L[1] + nz*L[2]);
+      ucgen(s[a], s[a+1], s[a+2], s[b], s[b+1], s[b+2], s[c], s[c+1], s[c+2],
+            rgb(col[0]*isik | 0, col[1]*isik | 0, col[2]*isik | 0), id, hayalet);
+    }
+  }
+  // parça kenarları: komşu pikselin parçası farklıysa koyulaştır
+  for (let y = 0; y < H-1; y++) { let i = y*W;
+    for (let x = 0; x < W-1; x++, i++) { const q = idb[i];
+      if (q !== idb[i+1] || q !== idb[i+W]) { const c = px[i]; px[i] = (255 << 24) | (((c >> 16 & 255) * 0.45) << 16) | (((c >> 8 & 255) * 0.45) << 8) | ((c & 255) * 0.45); } } }
+  ctx.putImageData(img, 0, 0);
+  // etiketler
+  ctx.font = "600 17px system-ui, Segoe UI, Arial"; ctx.textBaseline = "middle";
+  for (const [yazi, p, dx, dy] of A.etiket) {
+    const qx = p[0]-ex, qy = p[1]-ey, qz = p[2]-ez, cz = qx*fx + qy*fy + qz*fz; if (cz < 5) continue;
+    const sx = W/2 + F*(qx*rx + qy*ry + qz*rz)/cz, sy2 = H/2 - F*(qx*ux + qy*uy + qz*uz)/cz;
+    const tw = ctx.measureText(yazi).width, bw = tw + 18, bh = 28;
+    let tx = sx + dx - bw/2, ty = sy2 + dy - bh/2; tx = Math.max(6, Math.min(W - bw - 6, tx)); ty = Math.max(6, Math.min(H - bh - 6, ty));
+    ctx.strokeStyle = "#1f2933"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sx, sy2); ctx.lineTo(tx + bw/2, ty + bh/2); ctx.stroke();
+    ctx.fillStyle = "#1f2933"; ctx.beginPath(); ctx.arc(sx, sy2, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.strokeStyle = "#1f2933"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(tx, ty, bw, bh, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1f2933"; ctx.fillText(yazi, tx + 9, ty + bh/2 + 1);
+  }
+}
+function ucgen(x0, y0, w0, x1, y1, w1, x2, y2, w2, c, id, hayalet) {
+  const minx = Math.max(0, Math.floor(Math.min(x0, x1, x2))), maxx = Math.min(W-1, Math.ceil(Math.max(x0, x1, x2)));
+  const miny = Math.max(0, Math.floor(Math.min(y0, y1, y2))), maxy = Math.min(H-1, Math.ceil(Math.max(y0, y1, y2)));
+  if (minx > maxx || miny > maxy) return;
+  const alan = (x1-x0)*(y2-y0) - (x2-x0)*(y1-y0); if (alan === 0) return;
+  const ia = 1 / alan, Aw = ((w1-w0)*(y2-y0) - (w2-w0)*(y1-y0)) * ia, Bw = ((w2-w0)*(x1-x0) - (w1-w0)*(x2-x0)) * ia;
+  const d0 = -(y1-y0), d1 = -(y2-y1), d2 = -(y0-y2), poz = alan > 0;
+  for (let y = miny; y <= maxy; y++) {
+    const py = y + 0.5, pxx = minx + 0.5;
+    let f0 = (x1-x0)*(py-y0) - (y1-y0)*(pxx-x0), f1 = (x2-x1)*(py-y1) - (y2-y1)*(pxx-x1), f2 = (x0-x2)*(py-y2) - (y0-y2)*(pxx-x2);
+    let w = w0 + Aw*(pxx-x0) + Bw*(py-y0), i = y*W + minx;
+    for (let x = minx; x <= maxx; x++) {
+      if (poz ? (f0 >= 0 && f1 >= 0 && f2 >= 0) : (f0 <= 0 && f1 <= 0 && f2 <= 0)) {
+        if (w > zb[i]) {
+          if (!hayalet) { zb[i] = w; px[i] = c; idb[i] = id; }
+          else if ((x + 2*y) % 3 === 0) { zb[i] = w; px[i] = c; }
+        }
+      }
+      f0 += d0; f1 += d1; f2 += d2; w += Aw; i++;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ hareket ve grafik
+const gc = document.getElementById("g"), gx = gc.getContext("2d");
+const GN = 330, gDevir = new Float32Array(GN), gAkim = new Float32Array(GN); let gi = 0, gt = 0;
+let hata = false, hataZaman = 0;
+function ilerle(dt) {
+  S.t += dt;
+  const istenen = (S.calis && !S.sikisti) ? S.pot : 0;
+  const onceki = S.hiz;
+  if (S.sikisti) S.hiz = Math.max(0, S.hiz - dt / 0.06);                       // sıkışınca hemen durur
+  else if (S.hiz < istenen) S.hiz = Math.min(istenen, S.hiz + dt / 0.9);         // yumuşak kalkış
+  else S.hiz = Math.max(istenen, S.hiz - dt / 0.22);                             // frenli duruş
+  S.teta += S.hiz * 2 * Math.PI * 1.7 * ADIMLAR[S.adim].yavas * dt;
+  // gösterim amaçlı akım: yük + hızlanma; sıkışmada ani yükselir, kart keser
+  let akim = S.hiz > 0.01 ? 3 + 9 * S.hiz : 0;
+  if (S.hiz > onceki + 1e-6) akim += 9;
+  if (hata) { const g = S.t - hataZaman; akim = g < 0.09 ? 12 + 26 * (g / 0.09) : 0; }
+  S.akim += (akim - S.akim) * Math.min(1, dt * 28);
+  gt += dt; if (gt > 0.03) { gt = 0; gDevir[gi] = S.hiz * 3500; gAkim[gi] = S.akim; gi = (gi + 1) % GN; }
+  document.getElementById("devir").textContent = Math.round(S.hiz * 3500 / 10) * 10 + " d/dk";
+  const d = document.getElementById("durum");
+  if (S.sikisti) { d.textContent = "SIKIŞMA algılandı: güç kesildi, motor durduruldu"; d.className = "durum hata"; }
+  else { d.className = "durum"; d.textContent = S.hiz < 0.01 ? "Duruyor" : (S.hiz < istenen - 0.01 ? "Kalkıyor" : (S.hiz > istenen + 0.01 ? "Frenliyor" : "Çalışıyor")); }
+}
+function grafik() {
+  const w = gc.width, h = gc.height; gx.clearRect(0, 0, w, h);
+  gx.font = "20px system-ui, Arial"; gx.textBaseline = "top";
+  gx.strokeStyle = "#e1e5ea"; gx.lineWidth = 1; for (let k = 1; k < 4; k++) { gx.beginPath(); gx.moveTo(0, h*k/4); gx.lineTo(w, h*k/4); gx.stroke(); }
+  const ciz1 = (dizi, tam, renk) => { gx.strokeStyle = renk; gx.lineWidth = 3.5; gx.beginPath();
+    for (let k = 0; k < GN; k++) { const v = dizi[(gi + k) % GN], x = k / (GN-1) * w, y = h - 8 - (v / tam) * (h - 40); k ? gx.lineTo(x, y) : gx.moveTo(x, y); } gx.stroke(); };
+  ciz1(gDevir, 3600, "#1f6f8b"); ciz1(gAkim, 40, "#b4472b");
+  gx.fillStyle = "#1f6f8b"; gx.fillText("— devir", 12, 8); gx.fillStyle = "#b4472b"; gx.fillText("— motor akımı", 110, 8);
+  gx.fillStyle = "#5b6875"; gx.fillText("zaman →", w - 96, 8);
+}
+
+// ------------------------------------------------------------------ arayüz
+const adimKutu = document.getElementById("adimlar");
+ADIMLAR.forEach((a, i) => { const b = document.createElement("button"); b.innerHTML = `<b>${i+1}</b>${a.ad}`; b.onclick = () => adimSec(i); adimKutu.appendChild(b); });
+function adimSec(i) {
+  S.adim = Math.max(0, Math.min(ADIMLAR.length - 1, i)); const a = ADIMLAR[S.adim];
+  hedef.t = a.kam.t.slice(); hedef.d = a.kam.d; hedef.yaw = a.kam.yaw; hedef.pitch = a.kam.pitch;
+  // en kısa yoldan dön
+  while (hedef.yaw - kam.yaw > Math.PI) hedef.yaw -= 2*Math.PI; while (hedef.yaw - kam.yaw < -Math.PI) hedef.yaw += 2*Math.PI;
+  document.getElementById("baslik").textContent = `${S.adim+1}. ${a.ad}`; document.getElementById("metin").innerHTML = a.metin;
+  [...adimKutu.children].forEach((b, k) => b.classList.toggle("secili", k === S.adim));
+  document.getElementById("geri").disabled = S.adim === 0; document.getElementById("ileri").disabled = S.adim === ADIMLAR.length - 1;
+}
+const bBaslat = document.getElementById("baslat"), bSikis = document.getElementById("sikis");
+function calistir(v) { S.calis = v; if (v) { S.sikisti = false; hata = false; } bBaslat.textContent = S.calis ? "Durdur" : "Çalıştır"; bSikis.textContent = "Bıçağı sıkıştır (arıza dene)"; }
+bBaslat.onclick = () => calistir(!S.calis);
+bSikis.onclick = () => { if (S.sikisti) { calistir(true); return; } if (!S.calis || S.hiz < 0.05) { calistir(true); return; }
+  S.sikisti = true; hata = true; hataZaman = S.t; S.calis = false; bBaslat.textContent = "Çalıştır"; bSikis.textContent = "Cismi çıkar ve yeniden çalıştır"; };
+const pot = document.getElementById("pot"); pot.oninput = () => { S.pot = pot.value / 100; document.getElementById("potyazi").textContent = "%" + pot.value; };
+document.getElementById("geri").onclick = () => adimSec(S.adim - 1); document.getElementById("ileri").onclick = () => adimSec(S.adim + 1);
+// fare / dokunma ile çevirme
+let surukle = null;
+cv.addEventListener("pointerdown", e => { surukle = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!surukle) return; const dx = e.clientX - surukle[0], dy = e.clientY - surukle[1]; surukle = [e.clientX, e.clientY];
+  hedef.yaw -= dx * 0.008; hedef.pitch = Math.max(der(4), Math.min(der(88), hedef.pitch + dy * 0.008)); kam.yaw = hedef.yaw; kam.pitch = hedef.pitch; });
+cv.addEventListener("pointerup", () => surukle = null); cv.addEventListener("pointercancel", () => surukle = null);
+cv.addEventListener("wheel", e => { e.preventDefault(); hedef.d = Math.max(90, Math.min(1500, hedef.d * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+
+// otomatik tur (#tur): adımları sırayla gösterir
+const TUR = [[0, () => { adimSec(0); calistir(true); }], [7, () => adimSec(1)], [10.5, () => { pot.value = 40; pot.oninput(); }], [13, () => { pot.value = 100; pot.oninput(); }],
+             [15.5, () => adimSec(2)], [24, () => { adimSec(3); pot.value = 85; pot.oninput(); }], [30, () => bSikis.onclick()], [34, () => bSikis.onclick()],
+             [37, () => adimSec(4)], [44, () => calistir(false)], [47, () => { window.turBitti = true; }]];
+let turI = 0, turT = 0;
+
+adimSec(0); Object.assign(kam, { t: hedef.t.slice(), d: hedef.d, yaw: hedef.yaw, pitch: hedef.pitch });
+if (!S.tur) calistir(true);
+let son = performance.now();
+function kare(simdi) {
+  const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
+  if (S.tur) { turT += dt; while (turI < TUR.length && turT >= TUR[turI][0]) TUR[turI++][1](); if (S.adim === 0 && !surukle) hedef.yaw += dt * 0.05; }
+  ilerle(dt); ciz(dt); grafik();
+  requestAnimationFrame(kare);
+}
+requestAnimationFrame(kare);
+window.kirkmaDurum = S; window.kirkmaAdim = adimSec;
+</script>
+</body>
+</html>

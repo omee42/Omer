@@ -100,6 +100,20 @@ Ayrıntılı anlatım (komütasyon, kalkış, korumalar, duruş, çalışma sır
 6. **Kumanda girişleri:** START ve YÖN klemensleri seri Schottky diyotla işlemciden ayrılmıştır; kontak GND'ye
    çekince giriş 0 olur, klemense yanlışlıkla +24 V verilirse diyot keser ve karta akım girmez.
 
+## Kullanım yeri: koyun kırkma makinesi
+
+Kart, koyun kırkma makinesinin motorunu sürmek için kullanılacak: kutu (trafo + bu kart), kablo ve içinde motor,
+eksantrik, çatal, tarak ve bıçak bulunan el makinesi. Makinenin nasıl çalıştığını ve kartın oradaki görevini adım adım
+gösteren, çevrilebilir 3 boyutlu anlatım `dokuman/kirkma_makinesi/` klasöründedir:
+
+- `kirkma_makinesi.html` — tarayıcıda açılır; 5 adım, fareyle çevirme, çalıştır / durdur, pot ve sıkışma denemesi
+- `kirkma_makinesi.mp4` — aynı anlatımın 49 saniyelik videosu
+- `adim1.png` … `adim5.png` — adımların resimleri
+
+Anlatım şematiktir (belirli bir markanın ölçüleri değildir). Bu uygulamanın karttan istedikleri: sürtünmeli yükle
+kalkış, anahtar bırakılınca hızlı duruş ve **bıçak sıkışınca motorun hemen kesilmesi**; son ikisi için fren devresi
+henüz kartta yoktur (bkz. [Bilinen sınırlamalar](#bilinen-sınırlamalar)).
+
 ## Bağlantılar
 
 | Konnektör | Uçlar |
