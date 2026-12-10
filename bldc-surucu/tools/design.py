@@ -9,7 +9,7 @@ and is no longer read.
 
 PROJECT = "bldc_surucu_500w"
 TITLE = "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC"
-REV = "F"
+REV = "G"
 DATE = "2026-12-10"
 
 # ---------------------------------------------------------------- footprints
@@ -31,6 +31,7 @@ TSOT6 = "Package_TO_SOT_SMD:TSOT-23-6"
 TOLL = "Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1"
 LQFP64 = "Package_QFP:LQFP-64_10x10mm_P0.5mm"
 SMA = "Diode_SMD:D_SMA"
+RPOWV = "Resistor_THT:R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical"   # 7 W wirewound resistor standing on one lead
 SMC = "Diode_SMD:D_SMC"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
 L1260 = "Inductor_SMD:L_Bourns_SRR1260"
@@ -140,9 +141,40 @@ for i, cx in enumerate([xu - 8.0, X0["V"] - 8.0, X0["W"] - 8.0, X0["W"] + 19.5])
       ("PWR",) + g(i, 2) + (90,), (cx, CAP_Y - 3.75, 270),
       vr="63", diel="Al. elektrolitik 105 °C",
       mpn="Panasonic EEUFS1J102 (FS serisi, 16x25 mm, 2,99 A rms, 10000 h)")
-R("R1", "39k", "VBUS", "BUS_SENSE", ("PWR",) + g(0, 4), (xu - 8.4, 49.0, 90), fp=R1206, tol="1%")
-R("R2", "2k0", "BUS_SENSE", "GND", ("PWR",) + g(1, 4), (12.2, 28.9, 0), tol="1%")
-C("C5", "100n", "BUS_SENSE", "GND", ("PWR",) + g(2, 4), (12.2, 31.2, 0))
+# bus voltage divider.  0.1 % since Rev G: the brake threshold (50 V) has to lie between the highest supply (48 V) and
+# the firmware over-voltage trip (52 V), so the divider must not eat the margin.  C5 = 10 n: 19 us, fast enough for the
+# brake comparator, which watches this same pin.
+R("R1", "39k", "VBUS", "BUS_SENSE", ("PWR",) + g(0, 4), (xu - 8.4, 49.0, 90), fp=R1206, tol="0.1%")
+R("R2", "2k0", "BUS_SENSE", "GND", ("PWR",) + g(1, 4), (12.2, 28.9, 0), tol="0.1%")
+C("C5", "10n", "BUS_SENSE", "GND", ("PWR",) + g(2, 4), (12.2, 31.2, 0))
+
+# ---- brake chopper (Rev G).  A decelerating motor pumps its energy into the bus and a transformer supply cannot take
+#   it back; the four bus capacitors hold only about 2 J between 40 V and 52 V.  When the bus passes 50 V, Q8 connects
+#   two wirewound resistors across it and the energy turns into heat.
+#   The MCU's own comparator COMP3 does the switching in hardware: its + input is PA0 (BUS_SENSE, the divider above),
+#   its - input an internal DAC, its output PB7 (COMP3_OUT, AF8).  U8 only shifts PB7 to a 12 V gate drive.  While the
+#   MCU is in reset PB7 floats, R84 holds the driver input low and the brake stays off.
+#   Verified against Vishay AC series 28730 (pulse energy), Vishay Si4190ADY 63826, TI LM5109B, ST DS12589 / RM0440.
+BRK_X, BRK_Y = 50.0, 27.2          # body of R80; everything else of the brake is placed relative to the old fuse area
+RBRK = "Vishay AC07000008208JAC00 (AC07, 7 W, 8,2 Ohm, %5, tel sargılı, alev almaz kaplama) - DİK monte edilir"
+P("R80", "8R2", "Device:R", RPOWV, {"1": "BRK_SW", "2": "VBUS"}, ("PWR",) + g(0, 6) + (90,), (BRK_X, BRK_Y, 0),
+  mpn=RBRK, tol="5%", note="Fren direnci: başka tip takılacaksa tel sargılı ve darbe enerjisi >= 28 J olmalı")
+P("R81", "8R2", "Device:R", RPOWV, {"1": "VBUS", "2": "BRK_SW"}, ("PWR",) + g(1, 6) + (90,), (BRK_X + 2.4, BRK_Y + 9.6, 180),
+  mpn=RBRK, tol="5%", note="Fren direnci: başka tip takılacaksa tel sargılı ve darbe enerjisi >= 28 J olmalı")
+P("Q8", "Si4190ADY", "Transistor_FET:IRF8721PBF-1", SOIC8, {"G": "BRK_G", "D": "BRK_SW", "S": "GND"},
+  ("PWR", 150, 60, 0), (BRK_X + 2.55, BRK_Y - 7.9, 0), mpn="Vishay Si4190ADY-T1-GE3 (100 V, 8,8 mOhm, SO-8)")
+P("D21", "ES1D", "Device:D", SMA, {"K": "VBUS", "A": "BRK_SW"},
+  ("PWR",) + g(2, 6) + (0,), (BRK_X + 8.4, BRK_Y + 3.7, 180), mpn="ES1D (200 V, 1 A, ultra hızlı)",
+  note="Fren dirençlerinin endüktansı için serbest geçiş diyodu")
+P("U8", "LM5109BMA", "Driver_FET:LM5109BMA", SOIC8,
+  {"VDD": "+12V", "HI": "GND", "LI": "BRAKE", "VSS": "GND", "LO": "BRK_GD", "HS": "GND", "HB": "+12V"},
+  ("PWR", 120, 60, 0), (BRK_X - 11.1, BRK_Y - 7.9, 0), mpn="LM5109BMA/NOPB",
+  note="Yalnız alt çıkışı (LO) kullanılır; HO boştadır")
+C("C81", "1u/25V", "+12V", "GND", ("PWR",) + g(3, 6), (BRK_X - 6.35, BRK_Y - 8.2, 270), fp=C0805)
+C("C82", "100n", "+12V", "GND", ("PWR",) + g(3, 7), (BRK_X - 3.1, BRK_Y - 9.65, 0))
+R("R82", "10R", "BRK_GD", "BRK_G", ("PWR",) + g(2, 7), (BRK_X - 3.1, BRK_Y - 6.0, 0))
+R("R83", "10k", "BRK_G", "GND", ("PWR",) + g(2, 8), (BRK_X - 3.1, BRK_Y - 7.93, 180))
+R("R84", "10k", "BRAKE", "GND", ("PWR",) + g(1, 8), (BRK_X - 10.4, BRK_Y - 3.6, 90))
 P("D2", "YEŞİL", "Device:LED", LED0603, {"1": "GND", "2": "LED_PWR"},
   ("PWR",) + g(3, 0) + (0,), (10.0, 3.0, 0), note="3V3 var")
 R("R3", "1k", "+3V3", "LED_PWR", ("PWR",) + g(3, 1), (13.6, 3.0, 0))
@@ -186,7 +218,7 @@ mcu = {
     "PA1": "OPU_P", "PA2": "OPU_OUT", "PA3": "OPU_N",
     "PA7": "OPV_P", "PA6": "OPV_OUT", "PA5": "OPV_N",
     "PB0": "OPW_P", "PB1": "OPW_OUT", "PB2": "OPW_N",
-    "PA4": "BEMF_U", "PC4": "BEMF_V", "PB11": "BEMF_W", "PB5": "BEMF_DIV",
+    "PA4": "BEMF_U", "PC4": "BEMF_V", "PB11": "BEMF_W", "PB5": "BEMF_DIV", "PB7": "BRAKE",
     "PA8": "PWM_UH", "PC13": "PWM_UL", "PA9": "PWM_VH", "PA12": "PWM_VL", "PA10": "PWM_WH", "PB15": "PWM_WL",
     "PB12": "POT_ADC", "PB14": "NTC_ADC",
     "PC10": "START", "PC11": "DIR", "PC6": "LED_STAT", "PB10": "LED_FLT",
@@ -317,7 +349,7 @@ for k, ph in enumerate("UVW"):
 P("TH1", "10k NTC B3380", "Device:Thermistor_NTC", R0603, {"1": "+3V3", "2": "NTC_ADC"},
   ("SNS",) + g(0, 6) + (90,), (X0["V"] - 5.6, 53.5, 90), mpn="NCP18XH103F03RB", note="MOSFET sırasının yanında")
 R("R63", "4k7", "NTC_ADC", "GND", ("SNS",) + g(1, 6), (37.1, 24.7, 0), tol="1%")
-C("C73", "100n", "NTC_ADC", "GND", ("SNS",) + g(2, 6), (37.1, 22.4, 0))
+C("C73", "100n", "NTC_ADC", "GND", ("SNS",) + g(2, 6), (37.1, 22.8, 0))
 
 # ====================================================================== 9. user interface
 block("UI", "9. HIZ AYARI (POT) ve KUMANDA GİRİŞLERİ", 208, 312, 180, 66)
@@ -335,7 +367,7 @@ R("R69", "220R", "POT_REF", "POT_VS", ("UI",) + g(0, 2), (3.6, 58.2, 90))
 R("R64", "22k", "POT_IN", "POT_ADC", ("UI",) + g(1, 0), (40.4, 27.0, 180))
 C("C74", "100n", "POT_ADC", "GND", ("UI",) + g(2, 0), (37.1, 27.0, 0))
 P("D14", "BAT54S", "Diode:BAT54S", SOT23, {"A": "GND", "K": "+3V3", "COM": "POT_ADC"},
-  ("UI", 136, 16, 0), (43.2, 23.6, 0), mpn="BAT54S")
+  ("UI", 136, 16, 0), (43.2, 23.9, 0), mpn="BAT54S")
 P("J8", "KUMANDA", "Connector:Screw_Terminal_01x04", MPT4,
   {"1": "GND", "2": "START_T", "3": "DIR_T", "4": "GND"},
   ("UI", 14, 46, 180), (19.0, 63.5, 0), mpn="Phoenix MPT 0,5/4-2,54",
@@ -361,9 +393,10 @@ MOUNT_HOLES = [(3.6, 45.5), (BOARD_W - 4.0, 4.0), (BOARD_W - 3.6, 38.0), (40.0, 
 
 # nets that must not be flagged as dangling single-pin nets / are intentionally unconnected MCU pins
 NC_PINS = {"U1": ["PC0", "PC1", "PC2", "PC3", "PC5", "PC7", "PC8", "PC9", "PC12", "PC14", "PC15", "PD2",
-                  "PA11", "PA15", "PB6", "PB7", "PB9", "PB13"]}
+                  "PA11", "PA15", "PB6", "PB9", "PB13"],
+           "U8": ["HO"]}          # brake driver: only the low-side output is used
 
 NETCLASS = {   # name -> (track width, clearance, [net name prefixes])
-    "Power": (1.0, 0.3, ["VBUS", "VIN", "PH_", "SH_"]),
-    "Supply": (0.4, 0.2, ["+12V", "+3V3", "+3.3VA", "BK_SW", "BST", "GH", "GL"]),
+    "Power": (1.0, 0.3, ["VBUS", "VIN", "PH_", "SH_", "BRK_SW"]),
+    "Supply": (0.4, 0.2, ["+12V", "+3V3", "+3.3VA", "BK_SW", "BST", "GH", "GL", "BRK_G"]),
 }

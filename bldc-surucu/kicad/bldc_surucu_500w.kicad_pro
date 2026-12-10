@@ -263,6 +263,14 @@
     "netclass_patterns": [
       {
         "netclass": "Power",
+        "pattern": "BRK_SW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Kumanda/BRK_SW"
+      },
+      {
+        "netclass": "Power",
         "pattern": "PH_U"
       },
       {
@@ -348,6 +356,22 @@
       {
         "netclass": "Supply",
         "pattern": "/Güç/BK_SW"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BRK_G"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(Q8-G)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "BRK_GD"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "Net-(U8-LO)"
       },
       {
         "netclass": "Supply",

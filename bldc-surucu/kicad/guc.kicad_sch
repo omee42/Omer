@@ -6,7 +6,7 @@
   (title_block
     (title "Güç girişi, DC bara ve beslemeler")
     (date "2026-12-10")
-    (rev "F")
+    (rev "G")
     (company "omee42")
     (comment 1 "40 V giriş -> sigorta -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -4312,7 +4312,7 @@
         hide
       )
     )
-    (property "Tolerans" "1%"
+    (property "Tolerans" "0.1%"
       (at 241.3 48.26 0)
       (effects
         (font
@@ -4380,7 +4380,7 @@
         hide
       )
     )
-    (property "Tolerans" "1%"
+    (property "Tolerans" "0.1%"
       (at 241.3 60.96 0)
       (effects
         (font
@@ -4421,7 +4421,7 @@
         (justify left)
       )
     )
-    (property "Value" "100n"
+    (property "Value" "10n"
       (at 254.762 62.23 0)
       (effects
         (font
@@ -4736,7 +4736,7 @@
     )
     (uuid "ee5432a9-da77-59ba-b848-abe9d3c66ae2")
   )
-  (text "Sigorta: 20 A,\nen az 58 V DC"
+  (text "Sigorta: 20 A, 125 V DC\nseramik tüp 6,3 x 32 mm"
     (at 39.37 26.035 0)
     (effects
       (font
@@ -4745,7 +4745,7 @@
       )
       (justify left top)
     )
-    (uuid "db9abb5e-694d-54ac-81f3-8c812f93e142")
+    (uuid "d1a76ff8-a770-5006-b6e5-f740d872f8aa")
   )
   (text "İdeal diyot (ters besleme koruması): doğru bağlantıda Q7\n1,5 mΩ'luk bir iletkendir. + ve - ters bağlanırsa U7 kapıyı\nsürmez, Q7 keser ve kart enerjilenmez. D15/D16 U7'yi korur."
     (at 66.04 24.765 0)

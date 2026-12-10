@@ -22,6 +22,7 @@ import heapq, math, sys, time
 import numpy as np
 import pcbnew
 from pcbnew import ToMM, FromMM, VECTOR2I
+import design as D
 
 RES = 0.25
 TW = 0.25
@@ -35,7 +36,7 @@ HW = 1.6            # heuristic weight (weighted A*: far fewer expansions on lon
 VIA_COST = 14.0
 SOFT_ZONES = ("VBUS_BOTTOM", "VINF_BOTTOM")       # foreign vias may pass through these pours (they get an anti-pad)
 PLANE_NET = "GND"                   # every pad of this net may simply via into inner layer 1
-POWER_PREFIX = ("VBUS", "VIN", "PH_", "SH_")
+POWER_PREFIX = tuple(D.NETCLASS["Power"][2])      # the nets of the 0.3 mm clearance class, as design.py lists them
 PAIRS = [(f"IS{ph}_P", f"IS{ph}_N") for ph in "UVW"]      # shunt Kelvin lines: routed side by side
 PAIR_REACH = 16      # cells: beyond this distance from its partner a track pays the full penalty
 PAIR_FOLLOW = 1.5    # cost per step and per cell of distance from the partner (free up to 2 cells = 0.5 mm pitch)
@@ -252,8 +253,11 @@ class Router:
         return out
 
     def mark_via(self, x, y, net, dia=VIA_D):
+        # a via of the power class keeps 0.3 mm as well; the rounding margin is then only 5 um, because a track one
+        # grid step further out (0.75 mm from a 0.6 mm via) has exactly the 0.3 mm + and must stay allowed
+        power = is_power(self.netname.get(net, ""))
         for l in range(3):
-            self.stamp_seg(l, x, y, x, y, dia / 2 + CLR + TW / 2 + 0.03, net)
+            self.stamp_seg(l, x, y, x, y, dia / 2 + (PCLR + 0.005 if power else CLR + 0.03) + TW / 2, net)
         ix1, iy1, ix2, iy2 = self._win(x - dia - 0.25, y - dia - 0.25, x + dia + 0.25, y + dia + 0.25)
         self.novia[iy1:iy2 + 1, ix1:ix2 + 1] = True      # keeps via-to-via spacing
 

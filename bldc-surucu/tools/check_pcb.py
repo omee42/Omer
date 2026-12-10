@@ -244,6 +244,26 @@ def phase_copper(board, errs):
     return "\n".join([head] + ["      " + f for f in facts])
 
 
+def drc(board, errs):
+    """KiCad's own design rule check on the finished board.  finish_pcb.py prints the same count while building;
+    it is repeated here so that the report shipped with the board says it, and the export stops on a violation."""
+    import collections as _c, re, tempfile
+    with tempfile.NamedTemporaryFile(suffix=".rpt", delete=False) as fh:
+        name = fh.name
+    pcbnew.WriteDRCReport(board, name, pcbnew.EDA_UNITS_MILLIMETRES, True)
+    txt = open(name, encoding="utf-8", errors="replace").read()
+    os.unlink(name)
+    ignored = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "silk_over_copper", "silk_edge_clearance")
+    kinds = _c.Counter(k for k in re.findall(r"^\[(\w+)\]", txt, re.M) if k not in ignored)
+    m = re.search(r"Found (\d+) unconnected", txt)
+    unconnected = int(m.group(1)) if m else -1
+    bad = sum(kinds.values())
+    if bad or unconnected:
+        errs.append(f"KiCad DRC: {bad} ihlal {dict(kinds)}, {unconnected} bağlanmamış ped")
+    return (f"  [{'TAMAM ' if not (bad or unconnected) else 'HATA  '}] KiCad tasarım kuralı denetimi (DRC): {bad} ihlal, "
+            f"{unconnected} bağlanmamış ped" + (f"  {dict(kinds)}" if bad else ""))
+
+
 def main():
     out, errs = [], []
     board = pcbnew.LoadBoard(G.PCB)
@@ -287,6 +307,7 @@ def main():
     out.append(silk_printable(board, fps, errs))
     out.append(kelvin(board, fps, errs))
     out.append(phase_copper(board, errs))
+    out.append(drc(board, errs))
     # narrowest track per net class
     cls = {}
     for net in board.GetNetInfo().NetsByNetcode().values():

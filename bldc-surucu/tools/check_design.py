@@ -122,7 +122,7 @@ def vnet(net):
     """(highest continuous voltage, highest fault voltage) of a net against GND"""
     if net == "GND" or net.startswith(("SH_", "IS")):
         return (0.2, 0.5)
-    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS") or net.startswith(("PH_", "SNB_")):
+    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS", "BRK_SW") or net.startswith(("PH_", "SNB_")):
         return (V_SUP_MAX, V_FAULT)
     if net == "RP_GND":                     # one Schottky drop above GND (D16)
         return (0.5, 0.5)
@@ -130,7 +130,7 @@ def vnet(net):
         return (V_SUP_MAX + 14, V_FAULT + 14)
     if net.startswith(("BST_", "GH")):
         return (V_SUP_MAX + 12.6, V_FAULT + 12.6)
-    if net in ("+12V", "BK_RIP") or net.startswith(("BSTD_", "GL")):
+    if net in ("+12V", "BK_RIP", "BRK_G", "BRK_GD") or net.startswith(("BSTD_", "GL")):
         return (12.6, 12.6)
     if net == "BK_BST":
         return (V_SUP_MAX + 8.6, V_FAULT + 8.6)
@@ -195,7 +195,7 @@ def stress():
 
     res = []
     for p in D.PARTS:
-        if p["sym"] != "Device:R" or p["ref"] in ("R37", "R47", "R57"):
+        if p["sym"] != "Device:R" or p["ref"] in ("R37", "R47", "R57", "R80", "R81"):      # shunts and brake resistors: own checks
             continue
         fp = p["fp"].split(":")[1]
         pmax, vmax = RPACK[fp]
@@ -212,6 +212,8 @@ def stress():
         if "BSTD_" in (a + b) and "+12V" in (a, b):                          # bootstrap resistor: refill charge
             pw = (117e-9 * F_PWM) ** 2 * r * 20
             cont = fault = math.sqrt(pw * r)
+        if {a, b} == {"BRK_GD", "BRK_G"}:                                    # brake gate resistor: gate charge, <= 5 kHz
+            cont = fault = math.sqrt(20.7e-9 * 12.6 * 5e3 * r)
         if a.startswith("SNB_") or b.startswith("SNB_"):                     # snubber resistor (pads only): C x V2 x f
             cs = [q for q in D.PARTS if q["sym"] == "Device:C" and {a, b} & set(q["pins"].values()) - {"GND"} and "dnp" in q["fields"]]
             cont = fault = math.sqrt(val(cs[0]["ref"]) * V_FAULT ** 2 * F_PWM * r)
@@ -444,7 +446,7 @@ def blocks():
     check(irip <= 0.8 * 4 * 2.988, f"bara kondansatörü dalgalanma akımı ~{irip:.1f} A rms (en kötü %50 doluluk)",
           "4 x 2,988 A'in %80'i  [Panasonic EEUFS1J102]")
     e_cap = 0.5 * 4 * val("C1") * (V_OV_TRIP ** 2 - V_NOM ** 2)
-    say(f"      kondansatörler {V_NOM:.0f} V -> {V_OV_TRIP:.0f} V arasında yalnız {e_cap:.1f} J frenleme enerjisi alabilir; fren direnci YOK")
+    say(f"      kondansatörler {V_NOM:.0f} V -> {V_OV_TRIP:.0f} V arasında yalnız {e_cap:.1f} J frenleme enerjisi alabilir; fazlasını fren devresi harcar (madde 3.75)")
     say(f"      giriş akımı {P_SHAFT:.0f} W milde: {iin:.1f} A ({V_NOM:.0f} V), {P_SHAFT/EFF/36:.1f} A (36 V)")
     i36 = P_SHAFT / EFF / 36
     # F1: 6.3 x 32 mm ceramic cartridge fuse, Eaton Bussmann ABC-20-R.  The ratings below are the ones several
@@ -465,6 +467,8 @@ def blocks():
           "%29: hızlı sigortalar için 10 000 darbe kuralı")
     say("      (devre direnci 10 mOhm'un altındaysa darbe erime değerini aşar: kart, gerilim altındaki sert bir kaynağa TAKILMAMALI)")
     say("      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]")
+
+    brake()
 
     # ---- reverse-polarity protection  [DS TI SNVS629F, Infineon IPT015N10N5 Rev 2.4]
     say("  3.8 Ters besleme koruması - ideal diyot LM5050-1 + IPT015N10N5  [TI SNVS629F, Infineon Rev 2.4]")
@@ -500,15 +504,68 @@ MCU_PIN = {   # port: (LQFP64 pin number, functions the design relies on)
     "PA1": ("13", "OPAMP1_VINP COMP1_INP"), "PA3": ("17", "OPAMP1_VINM"), "PA2": ("14", "OPAMP1_VOUT ADC1_IN3"),
     "PA7": ("21", "OPAMP2_VINP COMP2_INP"), "PA5": ("19", "OPAMP2_VINM"), "PA6": ("20", "OPAMP2_VOUT ADC2_IN3"),
     "PB0": ("24", "OPAMP3_VINP COMP4_INP"), "PB2": ("26", "OPAMP3_VINM"), "PB1": ("25", "OPAMP3_VOUT ADC1_IN12"),
-    "PA0": ("12", "ADC12_IN1"), "PA4": ("18", "ADC2_IN17"), "PC4": ("22", "ADC2_IN5"), "PB11": ("33", "ADC12_IN14"),
+    "PA0": ("12", "ADC12_IN1 COMP3_INP"), "PA4": ("18", "ADC2_IN17"), "PC4": ("22", "ADC2_IN5"), "PB11": ("33", "ADC12_IN14"),
     "PB12": ("34", "ADC1_IN11"), "PB14": ("36", "ADC1_IN5"), "PB5": ("58", "GPIO"), "PC10": ("52", "GPIO"),
     "PC11": ("53", "GPIO"), "PC6": ("38", "GPIO"), "PB10": ("30", "GPIO"), "PB3": ("56", "USART2_TX"),
     "PB4": ("57", "USART2_RX"), "PA13": ("49", "SWDIO"), "PA14": ("50", "SWCLK"), "PF0": ("5", "OSC_IN"),
-    "PG10": ("7", "NRST"), "PB8": ("61", "BOOT0")}
+    "PG10": ("7", "NRST"), "PB8": ("61", "BOOT0"), "PB7": ("60", "COMP3_OUT")}
+# ---------------------------------------------------------------- brake chopper
+BRK_ON = 50.0            # bus voltage at which the firmware sets the comparator threshold (DAC code for PA0 = 2.439 V)
+BRK_HYST_PIN = 0.020     # COMP3 hysteresis setting 010 = 20 mV at the pin  [RM0440 COMP_CxCSR.HYST]
+BRK_TOL = 0.015          # divider 0.1 % + VREFINT-calibrated VDDA 0.5 % + DAC offset 10 mV + comparator offset 9 mV
+J_ASSUMED, RPM_ASSUMED = 5e-4, 3500.0     # rotor + flexible shaft + handpiece gear: an ASSUMPTION, the motor is not known
+E_AC07_8R2 = 28.0        # J per resistor, adiabatic single pulse: 3.4 Ws/Ohm x 8.2 Ohm  [Vishay 28730, AC07 pulse chart]
+P_AC07_0S1 = 350.0       # W per resistor, permissible peak for a 0.1 s pulse  [same chart]
+
+
+def brake():
+    say("  3.75 Fren devresi - Q8 Si4190ADY + R80 || R81 (Vishay AC07)  [Vishay 63826, 28730, 88586; TI SNVS477C; ST RM0440]")
+    rb = 1 / (1 / val("R80") + 1 / val("R81"))
+    k = val("R2") / (val("R1") + val("R2"))
+    hyst = BRK_HYST_PIN / k
+    on_lo, on_hi = BRK_ON * (1 - BRK_TOL), BRK_ON * (1 + BRK_TOL)
+    off_lo = on_lo - hyst
+    tau = (val("R1") * val("R2") / (val("R1") + val("R2"))) * val("C5")
+    slew = I_PHASE / (4 * val("C1"))                         # V/s: the full phase current flowing back into the bus
+    over = slew * tau
+    say(f"      eşik {BRK_ON:.0f} V (PA0'da {BRK_ON * k:.3f} V), histerezis {hyst:.2f} V; toleransla açma {on_lo:.2f} ... {on_hi:.2f} V, kapama en az {off_lo:.2f} V")
+    check(off_lo >= V_SUP_MAX + 0.5, f"fren, besleme en yüksek değerindeyken ({V_SUP_MAX:.0f} V) kendiliğinden devrede kalmaz: kapama eşiği en az {off_lo:.2f} V",
+          f"besleme + 0,5 V = {V_SUP_MAX + 0.5:.1f} V")
+    check(on_hi + over <= V_OV_TRIP * (1 - 0.007), f"fren, yazılımın aşırı gerilim kesmesinden önce devreye girer: en geç {on_hi + over:.2f} V "
+          f"(ölçüm süzgeci {tau * 1e6:.0f} µs, {I_PHASE:.0f} A geri akımda {over:.2f} V gecikme)", f"aşırı gerilim eşiğinin alt sınırı {V_OV_TRIP * (1 - 0.007):.1f} V")
+    check(V_OV_TRIP * 1.007 < 53.3, f"aşırı gerilim kesmesi (en çok {V_OV_TRIP * 1.007:.1f} V) TVS'in iletime geçmesinden önce", "TVS en erken 53,3 V")
+    i_b = on_hi / (rb * 0.95)
+    p_b = on_hi ** 2 / (rb * 0.95)
+    p_nom = BRK_ON ** 2 / rb
+    say(f"      fren direnci {rb:.2f} Ohm: {BRK_ON:.0f} V'ta {BRK_ON / rb:.1f} A, {p_nom:.0f} W; en kötü durumda {i_b:.1f} A, {p_b:.0f} W")
+    check(p_nom >= P_SHAFT / EFF, f"fren gücü {p_nom:.0f} W >= motorun tam elektrik gücü {P_SHAFT / EFF:.0f} W (motor tam gücüyle frenlenebilir)")
+    e_kin = 0.5 * J_ASSUMED * (RPM_ASSUMED * 2 * math.pi / 60) ** 2
+    e_cap = 2 * E_AC07_8R2
+    say(f"      VARSAYIM: dönen kütle {J_ASSUMED * 1e4:.0f} kg·cm² , {RPM_ASSUMED:.0f} d/dk -> duruş başına {e_kin:.0f} J (motor bilinmiyor; ölçülünce yeniden hesaplanmalı)")
+    check(e_cap >= 1.5 * e_kin, f"iki direncin tek darbede alabileceği enerji {e_cap:.0f} J >= varsayılan duruş enerjisinin 1,5 katı ({1.5 * e_kin:.0f} J)",
+          "üretici grafiği, adyabatik değer")
+    check(p_b / 2 <= P_AC07_0S1, f"direnç başına tepe güç {p_b / 2:.0f} W (0,1 s'lik darbe)", f"{P_AC07_0S1:.0f} W, üretici grafiği")
+    p_avg_max = 0.7 * 2 * 5.8
+    say(f"      sürekli güç: 2 x 5,8 W (70 °C'de) -> yazılım ortalama fren gücünü {p_avg_max:.0f} W ile sınırlamalı ({e_cap:.0f} J'lük duruş en sık {e_cap / p_avg_max:.0f} saniyede bir)")
+    # Q8: 8.8 mOhm at 10 V and 25 °C, x 1.8 hot; thermal impedance of a 0.3 s single pulse = 0.2 x 85 K/W  [63826, fig.]
+    p_q = i_b ** 2 * 8.8e-3 * 1.8
+    tj = 60 + p_q * 0.2 * 85
+    check(tj <= 0.8 * 150 and i_b <= 0.5 * 70, f"Q8: {i_b:.1f} A'de {p_q:.1f} W; 0,3 s kesintisiz iletimde jonksiyon {tj:.0f} °C (ortam 60 °C)",
+          "150 °C'nin %80'i; darbe akımı sınırı 70 A'in yarısı")
+    check(V_FAULT + 5 <= 0.8 * 100, f"Q8 akaç gerilimi: arıza durumunda bara {V_FAULT} V + direnç endüktansı sıçraması (D21 kenetler)", "100 V'un %80'i")
+    check(i_b <= 30, f"D21 (ES1D): kapanma anında {i_b:.1f} A'i birkaç µs taşır", "darbe akımı sınırı 30 A")
+    check(12.6 >= 10 and 12.6 <= 20, "Q8 kapısı 12 V ile sürülür (R_DS(on) 10 V'ta tanımlı, kapı sınırı ±20 V); eşik gerilimi 1,5 ... 2,8 V, R83 kapıyı 12 V yokken kapalı tutar")
+    say("      BİLGİ: besleme 49 V'u geçerse ya da Q8 kısa devre olursa dirençler sürekli iletimde kalır ve saniyeler içinde aşırı ısınır")
+    say("      -> yazılım frenin açık kalma süresini izlemeli, sınır aşılınca COMP3'ü kapatıp hata vermeli; bekçi zamanlayıcı (IWDG) açık olmalı")
+
+
 IC_PINS = {   # reference prefix -> {symbol pin name: package pin number}  [datasheet]
     "U2": ({"RTN": "1", "VIN": "2", "ULVO": "3", "RON": "4", "FB": "5", "VCC": "6", "BST": "7", "SW": "8"}, "LM5017, TI SNVS783K"),
     "U3": ({"GND": "1", "VO": "2", "VI": "3"}, "LDL1117 SOT223, ST DS12022 (soğutma pedi = çıkış)"),
     "U4": ({"VDD": "1", "HI": "2", "LI": "3", "VSS": "4", "LO": "5", "HS": "6", "HO": "7", "HB": "8"}, "LM5109B, TI SNVS477C"),
+    "U8": ({"VDD": "1", "HI": "2", "LI": "3", "VSS": "4", "LO": "5", "HS": "6", "HO": "7", "HB": "8"}, "LM5109B (fren sürücüsü), TI SNVS477C"),
+    "Q8": ({"G": "4"}, "Si4190ADY SO-8, Vishay 63826 (1-3 kaynak, 4 kapı, 5-8 akaç)"),
+    "D21": ({"K": "1", "A": "2"}, "diyot: ped 1 = katot"),
     "Q1": ({"G": "1", "D": "2", "S": "3"}, "IPP045N10N3 G TO-220, Infineon Rev 2.9 (sırt = akaç)"),
     "U7": ({"VS": "1", "GND": "2", "OFF": "3", "IN": "4", "GATE": "5", "OUT": "6"}, "LM5050-1 TSOT-23-6, TI SNVS629F"),
     "Q7": ({"G": "1", "S": "2", "D": "3"}, "IPT015N10N5 TOLL, Infineon Rev 2.4 (bacak 1 kapı, 2-8 kaynak, sırt = akaç)"),
@@ -577,6 +634,18 @@ def function():
           and link(net("U2", "ULVO"), "GND", "R") == ["R5"] and link("VBUS", net("U2", "RON"), "R") == ["R6"]
           and link(net("U2", "BST"), net("U2", "SW"), "C") == ["C9"] and link(net("U2", "VCC"), "GND", "C") == ["C8"])
     check(ok, "12 V düşürücü: VBUS -> U2 -> L1 -> +12V; geri besleme R8/R9, UVLO R4/R5, süre R6, bootstrap C9, VCC C8")
+    # ---- brake chopper
+    ok = (sorted(link("VBUS", "BRK_SW", "R")) == ["R80", "R81"] and net("D21", "K") == "VBUS" and net("D21", "A") == "BRK_SW"
+          and net("Q8", "D") == "BRK_SW" and net("Q8", "S") == "GND" and link(net("Q8", "G"), "GND", "R") == ["R83"]
+          and link(net("U8", "LO"), net("Q8", "G"), "R") == ["R82"]
+          and net("U8", "VDD") == net("U8", "HB") == "+12V" and net("U8", "VSS") == net("U8", "HS") == net("U8", "HI") == "GND"
+          and "HO" not in BY["U8"]["pins"] and link(net("U8", "LI"), "GND", "R") == ["R84"])
+    check(ok, "fren devresi: VBUS -> R80 || R81 -> Q8 (akaç) -> GND; D21 dirençlere ters paralel (katot barada); kapıyı U8'in alt "
+              "çıkışı R82 üzerinden sürer, R83 kapıyı GND'ye çeker; U8'in üst tarafı kullanılmıyor (HI = GND)")
+    ok = (mcu.get(net("U8", "LI")) == "PB7" and at(net("U8", "LI"), "COMP3_OUT") and at("BUS_SENSE", "COMP3_INP")
+          and at("BUS_SENSE", "ADC12_IN1"))
+    check(ok, "fren kumandası: U8 girişi işlemcinin PB7 bacağında (COMP3 çıkışı); karşılaştırıcının (+) girişi bara ölçümünün "
+              "yapıldığı PA0 bacağı -> eşik donanımda karşılaştırılır; işlemci resetteyken PB7 boşta, R84 freni kapalı tutar")
     ok = (net("U3", "VI") == "+12V" and net("U3", "VO") == "+3V3" and net("U1", "VDD") == "+3V3"
           and net("U1", "VDDA") == "+3.3VA" and link("+3V3", "+3.3VA") == ["FB1"])
     check(ok, "3,3 V: +12V -> U3 -> +3V3 -> işlemci; analog besleme FB1 ferrit üzerinden")

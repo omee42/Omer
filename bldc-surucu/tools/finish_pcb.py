@@ -19,7 +19,7 @@ IGNORED = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "si
 REFPOS = {
     "J1": (46.6, 3.2, 0), "Q7": (D.QX + 5.9, 13.4, 90), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
     "J4": (D.X0["W"] + 13.4, 10.4, 0),
-    "F1": (33.0, 6.9, 0), "D1": (62.5, 33.1, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
+    "F1": (33.0, 6.9, 0), "D1": (65.3, 33.0, 0), "R80": (44.2, 27.6, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
     "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (17.5, 26.0, 90),
     "C1": (D.X0["U"] - 6.5, 32.7, 0), "C2": (D.X0["V"] - 8.0, 10.6, 0), "C3": (D.X0["W"] - 8.0, 10.6, 0),
     "C4": (D.X0["W"] + 19.5, 10.6, 0),
@@ -43,7 +43,7 @@ def silkscreen(B, board):
         if cy.OutlineCount():
             bb = cy.BBox()
             area = ToMM(bb.GetWidth()) * ToMM(bb.GetHeight())
-        small = area < 16.0 or ref.startswith(("NT", "H")) or ref in ("J5", "J6", "J7", "J8")
+        small = area < 16.0 or ref.startswith(("NT", "H")) or ref in ("J5", "J6", "J7", "J8", "U8")   # U8: no free spot beside it
         fp.Value().SetVisible(False)
         if small and ref not in REFPOS:
             r.SetVisible(False)
@@ -59,9 +59,7 @@ def silkscreen(B, board):
     t = B.text
     xu = D.X0["U"]
     # ---- top side
-    t("BLDC SURUCU", 50.5, 27.0, 1.05)
-    t("500W 40V 3F", 50.5, 29.0, 1.05)
-    t(f"REV {D.REV}", 50.5, 31.0, 1.05)
+    t(f"500W 40V REV {D.REV}", 44.9, 51.75, 0.95)
     t("20A 125V DC 6.3x32", 24.0, 6.9, 0.8)          # fuse rating beside the fuse, readable with the fuse fitted
     t("+40V", 52.0, 13.05, 0.9, thick=0.16)
     t("GND", 57.08, 13.0, 0.9, thick=0.16)

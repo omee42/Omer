@@ -6,7 +6,7 @@
   (title_block
     (title "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
     (date "2026-12-10")
-    (rev "F")
+    (rev "G")
     (company "omee42")
     (comment 1 "Genel bakış: sayfalar ve aralarındaki sinyaller")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -139,7 +139,7 @@
     )
     (uuid "45a519a5-1a20-50a4-9178-83973aa1289e")
   )
-  (text "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı"
+  (text "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı\nFren devresi (Q8, R80, R81)"
     (at 29.845 117.602 0)
     (effects
       (font

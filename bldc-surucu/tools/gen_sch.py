@@ -463,7 +463,7 @@ def page_power():
     g.flag((212, yg))
     g.gnd((220, yg))
     note(g, 15, yr + 7.5, "+40 V DC\n(üst uç +)")
-    note(g, 31, 20.5, "Sigorta: 20 A,\nen az 58 V DC")
+    note(g, 31, 20.5, "Sigorta: 20 A, 125 V DC\nseramik tüp 6,3 x 32 mm")
     note(g, 52, 19.5, "İdeal diyot (ters besleme koruması): doğru bağlantıda Q7\n"
                       "1,5 mΩ'luk bir iletkendir. + ve - ters bağlanırsa U7 kapıyı\n"
                       "sürmez, Q7 keser ve kart enerjilenmez. D15/D16 U7'yi korur.")
@@ -540,7 +540,7 @@ def page_mcu():
              ("PA6", "OPV_OUT", "output"), ("PA7", "OPV_P", "input"), ("PA8", "PWM_UH", "output"),
              ("PA9", "PWM_VH", "output"), ("PA10", "PWM_WH", "output"), ("PA12", "PWM_VL", "output"),
              ("PB0", "OPW_P", "input"), ("PB1", "OPW_OUT", "output"), ("PB2", "OPW_N", "bidirectional"),
-             ("PB5", "BEMF_DIV", "output"), ("PB11", "BEMF_W", "input"), ("PB12", "POT_ADC", "input"),
+             ("PB5", "BEMF_DIV", "output"), ("PB7", "BRAKE", "output"), ("PB11", "BEMF_W", "input"), ("PB12", "POT_ADC", "input"),
              ("PB14", "NTC_ADC", "input"), ("PB15", "PWM_WL", "output")]
     for pin, net, shape in right:
         x, y = u[pin]
@@ -776,9 +776,9 @@ def page_phase(k):
 
 # ====================================================================== page: control inputs
 def page_control():
-    g = new_page("kumanda", "Kumanda", "kumanda.kicad_sch", "Kumanda girişleri ve sıcaklık ölçümü",
-                 "Hız potansiyometresi, START / YÖN girişleri, buton, kart sıcaklığı (NTC)",
-                 "KUMANDA GİRİŞLERİ VE SICAKLIK ÖLÇÜMÜ")
+    g = new_page("kumanda", "Kumanda", "kumanda.kicad_sch", "Kumanda girişleri, sıcaklık ölçümü ve fren devresi",
+                 "Hız potansiyometresi, START / YÖN girişleri, buton, kart sıcaklığı (NTC), fren devresi",
+                 "KUMANDA GİRİŞLERİ, SICAKLIK ÖLÇÜMÜ VE FREN DEVRESİ")
     P, W = g.part, g.wire
 
     # ---- speed pot
@@ -827,15 +827,40 @@ def page_control():
                      "C77, C78: klemens ucunda statik elektrik (ESD) ve parazit süzme.   R66+C75, R68+C76: 1 ms süzgeç.\n"
                      "SW1: kart üstündeki START butonu.")
 
+    # ---- brake chopper (drawn on this page for space; it hangs on the DC bus of page 2)
+    head(g, 156, 22, "D · Fren devresi")
+    note(g, 156, 24.6, "Motor frenlerken bara gerilimi yükselir. 50 V'u geçince işlemcinin\n"
+                       "karşılaştırıcısı (COMP3, çıkışı PB7) Q8'i açar; enerji R80 ve R81'de\n"
+                       "ısıya döner. İşlemci resetteyken R84 freni kapalı tutar.")
+    u8 = P("U8", 176, 48, refat=(0, -9.9, "c"), valat=(-4, 11.2, "l"))
+    q8 = P("Q8", 200, 60, refat=(4, -1, "l"), valat=(4, 1, "l"))
+    c81 = P("C81", 156, 41, lab="l"); c82 = P("C82", 163, 41)
+    W((156, 36), (182, 36)); W((156, 36), c81.a); g.gnd(c81.b); W((163, 36), c82.a); g.gnd(c82.b)
+    W(u8["VDD"], (170, 36)); W(u8["HB"], (182, 36)); g.pwr("+12V", (176, 36))
+    W(u8["HI"], (166, 50)); g.gnd((166, 50), 1)
+    W(u8["LI"], (168, 52), (168, 60), (158, 60)); g.glabel("BRAKE", (158, 60), 180, "input")
+    r84 = P("R84", 163, 65); W((163, 60), r84.a); g.gnd(r84.b)
+    g.gnd(u8["VSS"])
+    W(u8["HS"], (188, 52)); g.gnd((188, 52), 1)
+    r82 = P("R82", 190, 60, 90, lab="t")
+    W(u8["LO"], (184, 54), (184, 60), r82.a); W(r82.b, q8["G"])
+    r83 = P("R83", 194, 65); W((194, 60), r83.a); g.gnd(r83.b)
+    r80 = P("R80", 199, 45, 180); r81 = P("R81", 207, 45); d21 = P("D21", 215, 45, 270)     # R80: pin 1 is the switched end
+    W((199, 38), (215, 38)); W((199, 38), r80.b); W((207, 38), r81.a); W((215, 38), d21["K"]); g.pwr("VBUS", (211, 38))
+    W(r80.a, (199, 52)); W(r81.b, (207, 52)); W(d21["A"], (215, 52)); W((199, 52), (215, 52))
+    W((202, 52), q8["D"]); g.label("BRK_SW", (208, 52))
+    g.gnd(q8["S"])
+    note(g, 166, 73.2, "R80, R81: 7 W tel sargılı direnç, dik monte edilir")
+
     # ---- heatsink temperature
-    head(g, 158, 64, "C · Sıcaklık ölçümü (NTC)")
-    th = P("TH1", 174, 81); g.pwr("+3V3", th.a, 1)
-    r63 = P("R63", 174, 95)
+    head(g, 158, 78, "C · Sıcaklık ölçümü (NTC)")
+    th = P("TH1", 174, 95); g.pwr("+3V3", th.a, 1)
+    r63 = P("R63", 174, 109)
     W(th.b, r63.a); g.gnd(r63.b)
-    c73 = P("C73", 186, 95)
-    W((174, 88), (186, 88), c73.a); g.gnd(c73.b)
-    W((186, 88), (198, 88)); g.glabel("NTC_ADC", (198, 88), 0, "output")
-    note(g, 158, 104, "NTC, kart üzerinde MOSFET'lerin yanındadır.\nIsındıkça direnci düşer, NTC_ADC gerilimi yükselir:\n25 °C -> 1,06 V      80 °C -> ~2,4 V\nYazılım aşırı sıcaklıkta motoru durdurur.")
+    c73 = P("C73", 186, 109)
+    W((174, 102), (186, 102), c73.a); g.gnd(c73.b)
+    W((186, 102), (198, 102)); g.glabel("NTC_ADC", (198, 102), 0, "output")
+    note(g, 158, 118, "NTC, kart üzerinde MOSFET'lerin yanındadır.\nIsındıkça direnci düşer, NTC_ADC gerilimi yükselir:\n25 °C -> 1,06 V      80 °C -> ~2,4 V\nYazılım aşırı sıcaklıkta motoru durdurur.")
     return g
 
 
@@ -856,7 +881,7 @@ def page_root(root, pages):
     guc, mcu, fu, fv, fw, kum = pages
     root.text(10, 9.5, "500 W SENSÖRSÜZ BLDC MOTOR SÜRÜCÜ  ·  GENEL BAKIŞ", size=2.6, bold=True, color=BLUE)
     sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş, sigorta, TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
-    sheet_symbol(root, kum, 22, 88, 44, 32, "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı")
+    sheet_symbol(root, kum, 22, 88, 44, 32, "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı\nFren devresi (Q8, R80, R81)")
     sheet_symbol(root, mcu, 92, 30, 44, 96, "STM32G431RBT6\n\nPWM üretir,\nakımları ve gerilimleri ölçer,\nkumandayı okur\n\nKristal, reset\nJ6: programlama (SWD)\nJ5: seri port (UART)\nDURUM / HATA LED'leri")
     ys = {"U": 28, "V": 65, "W": 102}
     for pg, ph, j in ((fu, "U", 2), (fv, "V", 3), (fw, "W", 4)):

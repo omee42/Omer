@@ -1,4 +1,4 @@
-# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev F)
+# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev G)
 
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
@@ -9,7 +9,9 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
 `uretim/resimler/1_ust_bakir_serigrafi.png`.
 
-> **Durum:** Rev F — giriş sigortası pahalı bıçak tipinden (yuvasıyla ≈ 9–14 USD) **6,3 × 32 mm seramik tüp sigortaya**
+> **Durum:** Rev G — motorun hızlı durdurulabilmesi için **fren devresi** eklendi: bara 50 V'u geçince enerji kart
+> üstündeki iki dirençte harcanır (bkz. [Rev G](#rev-g-fren-devresi)).
+> Rev F — giriş sigortası pahalı bıçak tipinden (yuvasıyla ≈ 9–14 USD) **6,3 × 32 mm seramik tüp sigortaya**
 > (klipsleriyle ≈ 2,5–6 USD) çevrildi; kart yeniden yönlendirildi (bkz. [Rev F](#rev-f-ucuz-sigorta)).
 > Rev E — şönt koparsa işlemcinin yanmaması için **akım ölçüm girişine koruma** (3 diyot + 3 direnç,
 > kart başına ≈ 0,15–0,30 USD, tahmin) ve her faza **boş snubber yeri** eklendi (bkz. [Rev E](#rev-e-giriş-koruması-ve-snubber-yeri)).
@@ -36,7 +38,7 @@ görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakı
 | Konum algılama | BEMF bölücüleri (39k / 2k2) + 3 şönt → sensörsüz FOC veya 6 adım |
 | Kumanda girişleri | Kuru kontak / NPN (GND'ye çekince aktif); klemensler **GND'ye kısa devreye ve yanlışlıkla verilen +30 V'a dayanır** |
 | Hız ayarı | 10 kΩ pot (J7) → ADC; ayrıca START ve YÖN girişleri (J8), kart üstü START/STOP butonu |
-| Korumalar | **ters besleme koruması** (ideal diyot: IPT015N10N5 + LM5050-1), 20 A seramik tüp sigorta (6,3 × 32 mm, **125 V DC anmalı**), SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
+| Korumalar | **ters besleme koruması** (ideal diyot: IPT015N10N5 + LM5050-1), 20 A seramik tüp sigorta (6,3 × 32 mm, **125 V DC anmalı**), SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), **fren devresi** (bara 50 V'u geçince, 610 W'a kadar), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
 | İç beslemeler | 40 V → 12 V (LM5017 senkron buck, ~200 kHz) → 3,3 V (LDL1117) |
 | DC bara | 4 × 1000 µF / 63 V + her yarım köprüde 2,2 µF + 100 nF / 100 V seramik |
 | PCB | 162 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
@@ -69,7 +71,7 @@ uretim/    Üretim ve dokümantasyon çıktıları
   pcb_katmanlar.pdf            7 sayfa: üst bakır, iç kat 1 (GND), iç kat 2, alt bakır, montaj, serigrafiler
   bldc_surucu_500w_gerber.zip  Gerber + Excellon delik dosyaları (PCB üreticisine bu gönderilir)
   gerber/                      aynı dosyaların açık hali
-  malzeme_listesi.csv          BOM (72 kalem, 177 parça + takılmayan 6 snubber parçası sonda, adet 0; kondansatörlerin anma gerilimi ve tipi yazılı)
+  malzeme_listesi.csv          BOM (78 kalem, 187 parça + takılmayan 6 snubber parçası sonda, adet 0; kondansatörlerin anma gerilimi ve tipi yazılı)
   denetim_raporu.txt           elektriksel tasarım denetiminin sonuçları (her üretimde yeniden hesaplanır)
   dizgi_konumlari.csv          dizgi (pick-and-place) koordinatları
   resimler/                    PNG önizlemeler
@@ -111,8 +113,8 @@ gösteren, çevrilebilir 3 boyutlu anlatım `dokuman/kirkma_makinesi/` klasörü
 - `adim1.png` … `adim5.png` — adımların resimleri
 
 Anlatım şematiktir (belirli bir markanın ölçüleri değildir). Bu uygulamanın karttan istedikleri: sürtünmeli yükle
-kalkış, anahtar bırakılınca hızlı duruş ve **bıçak sıkışınca motorun hemen kesilmesi**; son ikisi için fren devresi
-henüz kartta yoktur (bkz. [Bilinen sınırlamalar](#bilinen-sınırlamalar)).
+kalkış, anahtar bırakılınca hızlı duruş ve **bıçak sıkışınca motorun hemen kesilmesi**; hızlı duruş için gereken fren
+devresi Rev G'de eklendi (bkz. [Rev G](#rev-g-fren-devresi)).
 
 ## Bağlantılar
 
@@ -161,6 +163,8 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 - MOSFET'leri önce soğutucuya vidalayıp sonra lehimleyin; böylece bacaklar gerilmez.
 - **Q7 (TOLL kılıf) ve U7 yüzey montajdır**; Q7'nin ısısı (tam yükte < 1 W) kart bakırına gider, soğutucuya
   bağlanmaz. Q7'nin altındaki büyük ped için fırın (reflow) ya da sıcak hava gerekir; havya ile lehimlenemez.
+- **R80 ve R81 dik monte edilir:** gövde 1 numaralı deliğin üstünde, kartla arasında ≈ 2 mm boşluk bırakılarak durur;
+  üstteki bacak bükülüp yandaki deliğe iner. Dirençler frenlemede ısınır; gövdeleri birbirine ve komşu parçalara değmemelidir.
 - **F1 klipslerini sigorta takılıyken lehimleyin**; sigorta iki klipsi hizalar (delikler 2,54 mm, klips ayağından geniştir).
 - NT1–NT6 "net-tie" parça değildir, lehimlenecek bir şey yoktur (şöntün Kelvin ölçüm uçlarıdır).
 - C1–C4 elektrolitiklerde kutup: **+ uç klemens tarafında** (serigrafide + işareti).
@@ -223,7 +227,9 @@ Donanımın yazılımdan beklediği ayarlar (kartın sağlamlığı bunlara bağ
 | Bara gerilimi ölçeği | 39k / 2k0 → 3,3 V = 67,6 V | (BEMF bölücüleri 39k / 2k2) |
 | Akım ölçeği | 2 mΩ × 20,1 = 40,2 mV/A, sıfır = 1,65 V, aralık ±38,6 A | sıfır noktası her çalıştırmada ölçülüp düşülmeli (dirençler %1); örnekleme alt MOSFET iletimdeyken |
 | Pot tam skala | 2,7 V | pot üst ucu ≈ 3,0 V |
-| Duruş | serbest duruş + akım sınırlı kısa devre freni | fren direnci yok; kondansatörler yalnız ≈ 2 J enerji alabilir |
+| Duruş | frenleme akımı, bara 51 V'u geçmeyecek biçimde sınırlanır; fazlasını fren devresi harcar | fren devresi en çok ≈ 610 W ve duruş başına ≈ 56 J alır; aşılırsa bara yükselir ve 52 V'ta PWM kesilir |
+| Fren karşılaştırıcısı (COMP3) | (+) girişi PA0, (−) girişi DAC (50,0 V → PA0'da 2,439 V), histerezis 20 mV, çıkışı PB7 (AF8) | eşik donanımda karşılaştırılır; yazılım takılsa da fren çalışır |
+| Fren gözetimi | ortalama fren gücü ≤ 8 W; fren 0,3 s'den uzun kesintisiz açıksa COMP3 kapatılır ve hata verilir; bekçi zamanlayıcı (IWDG) açık | besleme 49 V'un üstündeyse fren sürekli iletimde kalır ve dirençler saniyeler içinde aşırı ısınır |
 | Aşırı sıcaklık | NTC_ADC > 2,4 V (≈ 80 °C) uyarı, > 2,7 V (≈ 100 °C) dur | NTC MOSFET sırasının yanında |
 | START girişi | seviye olarak okunur: 0 = kontak kapalı = çalış | kablo kopunca motor durur; kart üstü buton aynı girişe paralel, basılı tutulurken çalıştırır |
 | PB4 (UART RX) | açılışta `UCPD1_DBDIS` kurulmalı, iç yukarı çekme açılmalı | PA10 (PWM) yüksekken işlemcinin içindeki 5,1 kΩ direnç PB4'ü GND'ye çeker (DS12589 not 6) |
@@ -285,6 +291,50 @@ içindeki op-amp ve karşılaştırıcılar) ve aynı bacakları kullanır.
 5. Karşılaştırıcı çıkışı her anahtarlamadan sonra 3 µs körlenir (TIM1 körleme girişi ya da "break" süzgeci).
 6. Bu yöntem **faz ucunun toprağa kısa devresini görmez** (akım şöntten geçmez); o arızada yalnızca sigorta korur.
 
+## Rev G: fren devresi
+
+Motor koyun kırkma makinesinde kullanılacak ve hızlı durması gerekiyor. Frenlenen motor jeneratör gibi çalışır ve
+enerjiyi baraya geri basar; trafolu besleme bunu geri alamaz, dört bara kondansatörü de 40 V'tan 52 V'a kadar yalnızca
+≈ 2 J alabilir. Rev G'ye kadar bu durumda yazılım 52 V'ta PWM'i kesiyor, motor serbest kalıyordu.
+
+**Devre** (şema sayfa 7, bölüm D):
+
+| Parça | Görevi |
+|---|---|
+| R80, R81 — 2 × 8,2 Ω, 7 W tel sargılı (Vishay AC07), paralel = 4,1 Ω, **dik monte** | Frenleme enerjisini ısıya çevirir |
+| Q8 — Si4190ADY (100 V, 8,8 mΩ, SO-8) | Dirençleri baraya bağlar |
+| D21 — ES1D | Dirençlerin endüktansı için serbest geçiş diyodu |
+| U8 — LM5109B (yalnız alt çıkışı), R82 10 Ω, R83 10 kΩ, C81, C82 | İşlemcinin 3,3 V'luk çıkışını 12 V'luk kapı sürmesine çevirir |
+| R84 — 10 kΩ | İşlemci resetteyken freni kapalı tutar |
+| R1, R2 — bara bölücüsü %1 → **%0,1**; C5 100 n → 10 n | Fren eşiği 48 V (en yüksek besleme) ile 52 V (aşırı gerilim kesmesi) arasına sığmalı |
+
+Eşiği işlemcinin içindeki karşılaştırıcı (COMP3) donanımda izler: (+) girişi bara ölçümünün yapıldığı PA0, çıkışı
+PB7'dir. Yazılım eşiği bir kez kurar; ondan sonra fren, yazılım takılsa bile çalışır.
+
+**Boyutlandırma** — istenen "hesaplanandan biraz büyük" olması:
+
+| | Hesaplanan ihtiyaç | Kartta olan |
+|---|---|---|
+| Tepe fren gücü | motorun tam elektrik gücü 588 W | **610 W** (50 V'ta 12,2 A) |
+| Duruş başına enerji | ≈ 34 J (**varsayım**: dönen kütle 5 kg·cm², 3500 d/dk) | **56 J** (2 × 28 J, üretici darbe grafiğinden) ≈ 1,65 katı |
+| Ortalama güç | dakikada bir duruşta ≈ 0,6 W | 8 W'a kadar (56 J'lük duruş en sık 7 saniyede bir) |
+
+- **Varsayım önemlidir.** Motorun ve milin ataleti bilinmiyor; 5 kg·cm² benim kabulümdür. Gerçek değer bunun 1,6
+  katını aşıyorsa dirençler tek duruşta fazla zorlanır. Prototipte tam devirden frenlemede dirençlerin sıcaklığı ve
+  bara gerilimi ölçülmelidir.
+- Enerjinin bir bölümü zaten makasın sürtünmesinde ve motor sargısında harcanır; dirence düşen pay hesaplanandan azdır.
+- **Besleme 48 V'u aşmamalıdır.** Fren 49–51 V arasında açılır (toleransla); trafonun boşta gerilimi bunun üstündeyse
+  dirençler sürekli iletimde kalır ve saniyeler içinde aşırı ısınır. Yazılım bunu izleyip freni kapatmalıdır.
+- Q8 kısa devre olursa da aynı şey olur; dirençlerin kaplaması alev almaz tiptedir, giriş sigortası bu akımda atmaz.
+- Değerler üretici belgelerinden doğrulandı (Vishay 28730 darbe grafikleri, 63826, 88586; TI LM5109B; ST RM0440).
+  Dirençlerin darbe enerjisi grafikten okunmuştur (okuma payı ≈ %20).
+- **Maliyet:** marka parçalarla 100 adetlik fiyatlarla kart başına ≈ 5–6,5 USD (dirençler ≈ 3, Q8 ≈ 1–1,5, U8 ≈ 0,6–1,
+  diğerleri ≈ 0,3). Bu, başta verdiğim ≈ 1–1,5 USD tahmininin çok üstündedir. Kartta 9 mm'ye kadar gövdeli başka marka
+  7 W tel sargılı dirençlere yer vardır; eşdeğer ucuz parçalarla ≈ 2–3 USD'ye inebilir, ama darbe enerjisi (direnç
+  başına ≥ 28 J) veri sayfasından doğrulanmalıdır.
+- Fren devresi eski sigorta yerine kondu; D14 ve C73 0,3–0,4 mm kaydı, kart adı yazısı sol alta taşındı.
+  Kart yeniden yönlendirildi. **Rev F Gerber / PCB dosyaları kullanılmamalıdır.**
+
 ## Rev F: ucuz sigorta
 
 Maliyeti düşürmek için yapıldı. Rev E'deki 58 V DC anmalı bıçak sigorta ve kart yuvası az adette ≈ 9–14 USD tutuyordu;
@@ -312,7 +362,7 @@ uyduğu doğrulanamamıştı.
   10 mΩ'un altı) takılırsa dolma darbesi sigortayı attırabilir; besleme trafonun primerinden açılıp kapatılmalıdır.
 - Sigorta tam yükte ≈ 1 W ısınır ve işlemciye 7 mm uzaklıktadır; **prototipte sigorta ve işlemci sıcaklığı ölçülmelidir**
   (rapordaki %82 uyarısı bunu kapsar).
-- Kart yeniden yönlendirildi. **Rev E Gerber / PCB dosyaları kullanılmamalıdır.**
+- Kart yeniden yönlendirildi. **Rev E Gerber / PCB dosyaları kullanılmamalıdır.** (Rev G'de yeniden yönlendirildi.)
 
 ## Rev E: giriş koruması ve snubber yeri
 
@@ -366,7 +416,7 @@ bacakları, op-amp ve karşılaştırıcı sınırları, akımın yönü. Şemad
 |---|---|---|---|
 | 1 | Kartta ölçüm uçları şönt pedlerinin **yanından** alınmıştı; şönt üreticisi (Bourns CSS2H-2512 veri sayfası) pedlerin **iç kenarından, ortadan** alınmasını ister | Pedin bakırı ve lehim ölçüme karışır (kazanç hatası), şönt endüktansının iğnesi büyür | NT1–NT6 pedlerin iç kenarına taşındı; uçlar şöntün altından çift olarak çıkıyor |
 | 1b | Şönt pedleri genel "2512" ölçüsündeydi (1,2 × 3,35 mm, aralık 4,7 mm); üretici 1,80 × 3,40 mm, aralık 3,40 mm çizer | 30 A taşıyan lehim yüzeyi gereğinden küçük kalır | Pedler üreticinin ölçüsüne getirildi (lehim yüzeyi ≈ %50 büyüdü) |
-| 2 | Bir şöntün iki ölçüm hattı kartta **ayrı güzergâhlardan** gidiyordu (aralarında kalan alan U: 3 cm², V: 15 cm², W: 26 cm²) | Aradaki alan, yanındaki motor akımlarının manyetik alanını toplar: ölçüme PWM frekansında gürültü biner | Yönlendirici bu altı hattı önce ve **çift olarak** çiziyor (yan yana, aynı katmanda, anahtarlamalı regülatörden uzak); aradaki alan artık (Rev E ve F yönlendirmesinde) U: 0,46 cm², V: 0,60 cm², W: 0,75 cm²; `check_pcb.py` her üretimde denetliyor |
+| 2 | Bir şöntün iki ölçüm hattı kartta **ayrı güzergâhlardan** gidiyordu (aralarında kalan alan U: 3 cm², V: 15 cm², W: 26 cm²) | Aradaki alan, yanındaki motor akımlarının manyetik alanını toplar: ölçüme PWM frekansında gürültü biner | Yönlendirici bu altı hattı önce ve **çift olarak** çiziyor (yan yana, aynı katmanda, anahtarlamalı regülatörden uzak); aradaki alan artık (Rev G yönlendirmesinde) U: 0,51 cm², V: 0,60 cm², W: 0,67 cm²; `check_pcb.py` her üretimde denetliyor |
 | 3 | Şemada op-amp çizilmemişti; dirençler yalnızca etiketlere gidiyordu | Devre okunamıyordu | Her faz sayfasına op-amp, bacak adları, formüller ve akım yönü eklendi |
 | 4 | Belgede bir yerde "±41 A", başka yerde "±39 A" yazıyordu | Tutarsızlık | Doğrusu ±38,6 A (çıkış 0,1 … 3,2 V); her yerde düzeltildi |
 | 5 | "Aşırı akım ≤ 35 A" ifadesi eşiğin doğruluğunu söylemiyordu | Kalibrasyonsuz eşik 27–43 A arasında bir yerde olabilirdi (yanlış kesme ya da geç kesme) | Kalibrasyon ve körleme şartı hesaplandı, yazılım şartlarına eklendi |
@@ -487,9 +537,9 @@ Aşağıdakiler masa başında doğrulanamaz; **en az 5 prototip** üzerinde öl
 
 Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle giderilebilir (karar sizde):
 
-- **Fren direnci (chopper) yok.** Motor hızlı yavaşlatılırsa enerji baraya döner; trafolu besleme bu enerjiyi
-  geri alamaz, kondansatörler ≈ 2 J alabilir. Yazılım serbest duruş + akım sınırlı fren kullanmalıdır. Büyük
-  ataletli yük hızlı durdurulacaksa fren direnci çıkışı (1 MOSFET + güç direnci, ≈ 3–4 USD) gerekir.
+- **Fren devresi küçük ataletli yük içindir** (Rev G): duruş başına ≈ 56 J, tepe ≈ 610 W, ortalama ≈ 8 W. Volan, büyük
+  fan ya da taşıyıcı bant gibi yüklerde yetmez; o durumda daha büyük (dış) bir fren direnci gerekir. Besleme 48 V'u
+  aşmamalıdır (trafonun boşta gerilimi dahil): 49 V'un üstünde fren kendiliğinden devrede kalır.
 - **Ani akım (inrush) sınırlaması yok:** kart, gerilim altındaki bir kaynağa takılırsa kıvılcım olur. Besleme,
   trafonun primerinden açılıp kapatılıyorsa sorun yoktur.
 - **Fazdan şaseye/toprağa kısa devre** alt kol şöntlerinden görünmez; bu durumda MOSFET'i sigorta korumaz.
@@ -505,15 +555,17 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 
 | Kontrol | Sonuç |
 |---|---|
-| Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 97 ağ, 0 uyumsuzluk |
-| KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 183 parça, 0 uyumsuzluk |
-| PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 183 parça, 482 bacak / 496 ped, 0 uyumsuzluk |
+| Şemadaki tellerin bağlantısı ↔ tasarım tanımı (üretecin kendi denetimi) | 101 ağ, 0 uyumsuzluk |
+| KiCad'in şemadan çıkardığı bağlantı listesi ↔ tasarım tanımı | 193 parça, 0 uyumsuzluk |
+| PCB ped ağları, kılıf, değer ↔ KiCad'in şemadan çıkardığı liste (`check_pcb.py`) | 193 parça, 514 bacak / 528 ped, 0 uyumsuzluk |
+| KiCad tasarım kuralı denetimi (DRC), bitmiş kartta (`check_pcb.py`; ihlal varsa üretim dosyası çıkmaz) | 0 ihlal, 0 bağlanmamış ped |
 | Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
-| Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 27 bağlantı hatasının 27'si yakalandı (`test_check.py`) |
+| Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 33 bağlantı hatasının 33'ü yakalandı (`test_check.py`) |
 | Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |
 | Baskı yazılarının okunurluğu: ped / delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde olmama (`check_pcb.py`) | 94 yazı, 0 hata |
 | Akım ölçüm hatları: ölçüm uçları şönt pedlerinin iç kenarında ve ortada, iki hat yan yana (`check_pcb.py`) | 3 faz, 0 hata (bkz. `uretim/denetim_raporu.txt`) |
-| Parça zorlanması: 61 kondansatör (gerilim), 65 direnç (güç, gerilim), şöntler | 0 hata |
+| Parça zorlanması: 63 kondansatör (gerilim), 68 direnç (güç, gerilim), şöntler | 0 hata |
+| Fren devresi: eşik aralığı (besleme ↔ aşırı gerilim kesmesi), fren gücü ve enerjisi, Q8 sıcaklığı (`check_design.py` 3.75) | 0 hata; duruş enerjisi **varsayıma** dayanır |
 | Faz akımı yolları: üst yüzdeki üç faz dolgusunun en dar yeri (`check_pcb.py`) | 8,0 mm şerit, en dar yer 5,6 mm (2,2 mm boyunca); sınır 5 mm |
 | Şönt açık devre arızası: işlemci bacağı gerilimi ve akımı, kıskaç diyodu kaçağının ölçüme etkisi (`check_design.py` 3.4) | 0 hata |
 | Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta, ters besleme koruması (Q7 ısısı, 100 V sınırları) | 0 hata, 1 uyarı (36 V'ta sigorta yükü %82) |
@@ -542,7 +594,7 @@ tools/build.sh        # hepsi: şema → yerleşim → yönlendirme → dolgu + 
 | `router.py` | Sinyal yollarını çizer (0,25 mm ızgarada A*, sök-yeniden-çiz); şöntlerin ölçüm hatlarını önce ve çift olarak (yan yana) çizer |
 | `finish_pcb.py` | Besleme / kapı yollarını kalınlaştırma, GND dolguları, serigrafi, PCB'yi şemaya bağlama (ağ adları, sayfa yolları), dolgu hesaplama ve DRC |
 | `check_design.py` | Elektriksel tasarım denetimi: bağlantı kuralları, parça zorlanmaları, devre hesapları, çalışma mantığı ↔ devre uyumu (bacak numaraları veri sayfalarıyla, her işlev zinciri bağlantı listesinde) → `uretim/denetim_raporu.txt` |
-| `test_check.py` | Denetimin denetimi: tasarıma (yalnız bellekte) 27 bağlantı hatası verir, `check_design.py` hepsini yakalamalıdır |
+| `test_check.py` | Denetimin denetimi: tasarıma (yalnız bellekte) 33 bağlantı hatası verir, `check_design.py` hepsini yakalamalıdır |
 | `check_pcb.py` | Bitmiş PCB'yi şemayla ped ped karşılaştırır (ağ, kılıf, değer), klemens baskı yazılarını yanlarındaki pedlerle karşılaştırır, her baskı yazısının dizilmiş kartta okunur olduğunu denetler, şöntlerin ölçüm uçlarının pedlerin iç kenarından alındığını ve iki hattın yan yana gittiğini denetler, en dar yolları raporlar |
 | `kelvin_resmi.py` | Bir ya da birkaç kartta şöntlerin ölçüm hatlarını çizer (`dokuman/akim_olcum_hatlari.png`) |
 | `gorunum3b/` | 3 boyutlu görünüm: `sahne.py` (parça modelleri + kart dokuları → tek HTML), `goruntuleyici.js` (kitaplıksız WebGL görüntüleyici), `cek.js` (PNG görüntüler), `uret.sh` |

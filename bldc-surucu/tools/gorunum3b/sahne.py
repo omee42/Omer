@@ -166,7 +166,36 @@ def tup_sigorta():
     return malz, s
 
 
+def dik_direnc():
+    """Dik monte edilen 7 W tel sargılı direnç (Vishay AC07: çap 7,5 mm, boy 26 mm). Kitaplıktaki model kare
+    gövdeli başka bir direnç olduğu için elle çizildi. Ayak izi koordinatlarında gövde 1 numaralı ayağın (0,0)
+    üstünde durur, öbür ucu yukarıdan dönüp 2 numaralı ayağa (7,62 , 0) iner."""
+    malz = {
+        "GOVDE": {"diffuseColor": [0.60, 0.64, 0.58], "shininess": [0.2]},
+        "TEL": {"diffuseColor": [0.80, 0.80, 0.78], "shininess": [0.8], "metal": [1.0]},
+        "BANT": {"diffuseColor": [0.20, 0.22, 0.24], "shininess": [0.3]},
+    }
+    s = []
+    n, r, z0, z1 = 28, 3.75, 2.0, 28.0
+    nok, ucg = [], []
+    for z in (z0, z1):
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            nok.append([r * math.cos(a), r * math.sin(a), z])
+    nok += [[0, 0, z0], [0, 0, z1]]
+    for k in range(n):
+        k2 = (k + 1) % n
+        ucg += [[k, k2, n + k], [k2, n + k2, n + k], [2 * n, k2, k], [2 * n + 1, n + k, n + k2]]
+    s.append(("GOVDE", np.array(nok, dtype=np.float64), np.array(ucg, dtype=np.int64)))
+    s.append(("TEL", *kutu(-0.4, -0.4, -3.0, 0.4, 0.4, z0)))                 # alt uç
+    s.append(("TEL", *kutu(-0.4, -0.4, z1, 0.4, 0.4, 31.0)))                 # üst uç
+    s.append(("TEL", *kutu(-0.4, -0.4, 30.2, 8.02, 0.4, 31.0)))              # üstten dönüş
+    s.append(("TEL", *kutu(7.22, -0.4, -3.0, 8.02, 0.4, 31.0)))              # 2 numaralı ayağa iniş
+    return malz, s
+
+
 ELLE = {"Fuse.3dshapes/Fuseholder_Blade_ATO_Littelfuse_Pudenz_2_Pin": sigorta_yuvasi,
+        "Resistor_THT.3dshapes/R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical": dik_direnc,
         "Fuse.3dshapes/Fuseholder_Clip-6.3x32mm_Littelfuse_122_Inline_P34.21x7.62mm_D2.54mm_Horizontal": tup_sigorta}
 
 

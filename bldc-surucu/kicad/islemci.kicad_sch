@@ -6,7 +6,7 @@
   (title_block
     (title "İşlemci (STM32G431RBT6)")
     (date "2026-12-10")
-    (rev "F")
+    (rev "G")
     (company "omee42")
     (comment 1 "PWM üretir, akım / gerilim / BEMF ölçer, kumanda girişlerini okur")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -3752,10 +3752,6 @@
     (uuid "3b7ed2ab-dbae-5b4a-bff4-430deef41fca")
   )
   (no_connect
-    (at 160.02 116.84)
-    (uuid "cd950121-c669-5dce-986c-511d2c3197fc")
-  )
-  (no_connect
     (at 160.02 121.92)
     (uuid "3c8f7c8c-7bf1-58ec-8b08-7697cfa9f8b9")
   )
@@ -4095,6 +4091,27 @@
     (uuid "7302dcfd-6baa-5ed6-a1c7-59f41d507bf2")
     (property "Intersheetrefs" "${INTERSHEET_REFS}"
       (at 178.2064 111.76 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+  )
+  (global_label "BRAKE"
+    (shape output)
+    (at 165.1 116.84 0)
+    (fields_autoplaced)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left)
+    )
+    (uuid "8f34e869-7c7e-526e-8cbf-6bc3e11ac981")
+    (property "Intersheetrefs" "${INTERSHEET_REFS}"
+      (at 174.625 116.84 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -8023,6 +8040,17 @@
       (type default)
     )
     (uuid "dee39d9b-38aa-5c08-a265-296951ff1ebe")
+  )
+  (wire
+    (pts
+      (xy 160.02 116.84)
+      (xy 165.1 116.84)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "4ec911dd-49d5-5a30-be6f-4f09abcb6efc")
   )
   (wire
     (pts
