@@ -9,6 +9,10 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
 `uretim/resimler/1_ust_bakir_serigrafi.png`.
 
+> **Rev K (tek entegreli sürüm) ayrı klasördedir: [revK/](revK/README.md).** İşlemci, kapı sürücüler, akım
+> yükselteçleri ve iç beslemeler tek entegreyle (TI MCF8329HS) değiştirildi; kart 127 × 64 mm, 101 parça. Henüz
+> üretilip denenmedi; bu klasördeki Rev J denenmiş mimarinin son sürümü olarak duruyor.
+>
 > **Durum:** Rev J — **yerleşim bölgelere ayrıldı:** fren devresi işlemcinin yanından alınıp kartın sağ ucundaki kendi
 > bölgesine taşındı, fren dirençleri yatay montaja çevrildi, kart 162 mm'den 180 mm'ye uzadı; devre şeması aynı
 > (bkz. [Rev J](#rev-j-bölgelere-ayrılmış-yerleşim)).

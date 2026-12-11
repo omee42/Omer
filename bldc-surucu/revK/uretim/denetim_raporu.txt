@@ -1,0 +1,173 @@
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC - tek entegreli (MCF8329HS)  (Rev K, 2026-12-11)
+
+1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
+  [TAMAM ] bütün bacaklar bağlı
+  [TAMAM ] tek bacaklı (bir yere gitmeyen) bağlantı yok
+  [TAMAM ] hiçbir bağlantıda iki çıkış birbirine karşı sürmüyor
+  [TAMAM ] her girişi süren bir kaynak var
+  [TAMAM ] her besleme bacağının kaynağı belli
+  [TAMAM ] besleme hattı VIN: kaynağı J1 klemensi, 5 bacak
+  [TAMAM ] besleme hattı VBUS: kaynağı Q7 ideal diyot (ters besleme koruması), 29 bacak
+  [TAMAM ] besleme hattı GND: kaynağı J1 klemensi, 67 bacak
+  [TAMAM ] besleme hattı RP_VS: kaynağı R70 (VBUS'tan), 3 bacak
+  [TAMAM ] besleme hattı RP_GND: kaynağı D16 (U7'nin GND'si; ters beslemede D15 ile girişi izler), 5 bacak
+  [TAMAM ] besleme hattı PVDD: kaynağı R90 (VBUS'tan), 5 bacak
+  [TAMAM ] besleme hattı VREG: kaynağı Q9 (GCTRL ile sürülen dış MOSFET), 5 bacak
+  [TAMAM ] besleme hattı BRK_12: kaynağı R85 + D23 (fren devresi, takılmaz), 7 bacak
+  [TAMAM ] U1 PVDD: 8 mm içinde 1 seramik kondansatör (C91)
+  [TAMAM ] U1 AVDD: 8 mm içinde 1 seramik kondansatör (C94)
+  [TAMAM ] U1 DVDD: 8 mm içinde 1 seramik kondansatör (C96)
+  [TAMAM ] U1 VREG: 8 mm içinde 1 seramik kondansatör (C97)
+  [TAMAM ] U1 GVDD: 10 mm içinde 1 seramik kondansatör (C93)
+  [TAMAM ] U1 CPH: 12 mm içinde 1 seramik kondansatör (C92)
+  136 parça, 69 bağlantı incelendi
+
+2. PARÇA ZORLANMALARI
+  Koşullar: besleme sürekli en çok 48 V, arıza anında bara en çok 58.9 V (TVS), darbe 77.4 V; kumanda klemensine yanlış gerilim 30 V
+  [TAMAM ] 38 kondansatörün tamamında sürekli gerilim <= anma geriliminin %80'i ve arıza gerilimi <= anma gerilimi
+      en çok zorlananlar: C4 (1000uF/63V) %76; C3 (1000uF/63V) %76; C2 (1000uF/63V) %76; C1 (1000uF/63V) %76; C83 (1u/25V) %54
+  [TAMAM ] baradaki seramiklerin anma gerilimi darbe geriliminin (77.4 V) üstünde
+  [TAMAM ] 63 V elektrolitiklerin darbe dayanımı 1,25 x 63 = 78.8 V >= 77.4 V (kısa süreli)
+  [TAMAM ] 44 direncin tamamında güç <= anma gücünün %60'ı (arıza koşulunda bile)
+  [TAMAM ] dirençlerin tamamında gerilim <= kılıf çalışma geriliminin %80'i
+      en çok ısınanlar: R85 (3k9, 2512) 564 mW = %56; R91 (470R, 2512) 423 mW = %42; R69 (220R, 0603) 41 mW = %41; R87 (4k7, 0603) 34 mW = %34; R67 (22k, 0603) 32 mW = %32
+  [TAMAM ] şönt 2 mOhm (tek şönt, bara dönüş akımı): 15 A'de en çok 0.45 W, 30 A tepe 1.80 W   (sınır: 3 W'lık eşdeğer parçanın %60'ı = 1,8 W; asıl parça 5 W)
+
+3. DEVRE HESAPLARI
+  3.1 Denetleyici besleme bacağı (PVDD)  [TI SLLSG20A: çalışma 4,5-60 V, mutlak 65 V, 40 ms için 70 V]
+  [TAMAM ] besleme en çok 48 V, aşırı gerilim ayarı 54 V   (sınır: çalışma sınırı 60 V)
+  [TAMAM ] bara TVS'in kırılma geriliminde (58.9 V) kalırsa bile bacak sınırının altında   (sınır: 65 V)
+  [TAMAM ] D22 / D1 kırılma gerilimi en az 53,3 V: 54 V ayarına kadar akım çekmezler (en çok 1 mA)   (sınır: 53,3 V)
+  [TAMAM ] R90 x C90 = 22 µs süzgeç (anahtarlama sıçramaları bacağa ulaşmaz); R90 üstünde en çok 66 mV düşer (üst MOSFET VDS ölçümüne hatası)   (sınır: >= 10 µs, <= 100 mV)
+      Bara 65 V'u aşacak kadar uzun bir darbe (TVS'in 19 A'deki 77 V'u) bacağı da aşar: buna karşı asıl koruma
+      denetleyicinin 54 V'ta köprüyü kapatması ve 4 x 1000 µF'ın barayı yavaş yükseltmesidir (48 -> 65 V için 3,8 J).
+  3.2 Denetleyicinin ısısı  [TI SLLSG20A: IPVDD 12 mA (VREG dışarıdan) / 30 mA (AVDD'den), RθJA 37,7 °C/W]
+  [TAMAM ] Q9 ile: 48 V x (12 mA + kapı 7.4 mA) = 0.93 W -> jonksiyon 95 °C (60 °C ortam)   (sınır: 150 °C - 25 °C pay)
+      Q9 olmasaydı: 1.80 W -> 128 °C (sınırın üstünde): dış MOSFET bu yüzden şart
+  3.3 Sayısal besleme: Q9 CSD18534Q5A + R91  [TI SLLSG20A 10.2.1; TI CSD18534Q5A: VGS(th) 1,5-2,3 V, Crss 6,5 pF, IGSS 100 nA]
+  [TAMAM ] denklem 18: 2.3 + 40 V x Crss / (Crss + C100) + 1,3 x IGSS x 1 MΩ = 2.485 V   (sınır: < 2,5 V)
+  [TAMAM ] denklem 19: VGCTRL(en çok) - VGS(th)(en az) = 5.0 V = VREG'in en yüksek değeri   (sınır: < 5,5 V)
+  [TAMAM ] denklem 20: 0.185 V   (sınır: < 0,5 V)
+  [TAMAM ] R91 152 mW, Q9 0.64 W (18 mA) -> Q9 jonksiyonu 92 °C (50 °C/W)   (sınır: R91 1 W'ın %60'ı; Q9 150 °C)
+  [TAMAM ] bu düzen bara 19 V'un üstündeyken çalışır   (sınır: çalışma alt sınırı 36 V)
+  [TAMAM ] Q9 akaç gerilimi: akım yokken bara gerilimi, en çok 58.9 V   (sınır: 60 V; C99 + R91 hızlı sıçramaları süzer)
+  3.4 Kapı sürme: MCF8329HS (1 A / 2 A) + CSD19532Q5B  [TI SLPS414B: Qg 62 nC, Qgd 8,7 nC, Crss 18 pF, VGS(th) >= 2,2 V]
+  [TAMAM ] kapı direnci 10 Ω: anahtarlama süresi ≈ 24 ns, dV/dt ≈ 2.0 V/ns   (sınır: <= 100 ns)
+  [TAMAM ] karşı kolun kapısında dV/dt ile oluşan gerilim ≈ 0.58 V   (sınır: eşik geriliminin %60'ı = 1,3 V)
+  [TAMAM ] bootstrap 1 µF: kapı yükünde düşüş 62 mV; GVDD kondansatörü 10 µF = bootstrap'ın 10 katı   (sınır: >= 10 kat [veri sayfası])
+  [TAMAM ] kapıların ortalama akımı 7.4 mA (20 kHz)
+  3.5 Akım ölçümü: tek şönt, entegre yükselteç  [TI SLLSG20A: kazanç 5/10/20/40, tam ölçek 1,5 V / (R x kazanç)]
+  [TAMAM ] kazanç 20: tam ölçek ±37.5 A   (sınır: 30 A tepe akımın 1,2 katı)
+  [TAMAM ] şönt gerilimi 30 A'de 60 mV   (sınır: SP / SN bacak sınırı ±1 V)
+  3.6 MOSFET ısısı ve soğutucu  [TI SLPS414B: RDS(on) 4,9 mΩ en çok, RθJC 0,8 °C/W, Qrr 249 nC]
+      MOSFET başına: iletim 0.94 W + anahtarlama 0.16 W + ölü zaman 0.05 W + ters toparlanma 0.12 W = 1.26 W; 6 adet 7.6 W
+      ısı yolu: jonksiyon -> ped 0,8 + bakırda yayılma 2,0 + 20 geçiş deliği 7.1 + yalıtkan ped 0,6 = 10.5 °C/W -> jonksiyon, soğutucu çubuğundan 13 °C sıcak
+  [TAMAM ] gereken soğutucu: <= 4.9 °C/W (jonksiyon 110 °C, ortam 60 °C)   (sınır: soğutucu gereksinimi)
+  3.7 Bara ve TVS  [Vishay SMCJ48A 88394; Panasonic FS 1000 µF / 63 V: 2,99 A rms]
+  [TAMAM ] bara kondansatörlerinin dalgalanma akımı ≈ 9.0 A rms   (sınır: 4 x 2,99 A'in %80'i = 9.6 A)
+  [TAMAM ] TVS çalışma gerilimi 48 V >= en yüksek besleme 48 V
+  [TAMAM ] TVS kırpma gerilimi 77.4 V   (sınır: 100 V'luk MOSFET'ler ve bara seramikleri)
+      giriş akımı 500 W milde: 14.7 A (40 V), 16.3 A (36 V)
+      KARTTA SİGORTA YOKTUR: besleme hattına 20 A, >= 60 V DC anmalı, kesme kapasitesi >= 1 kA sigorta konmalıdır.
+  [TAMAM ] giriş klemensi MKDS 3 (24 A) >= 16.3 A x 1,2
+  3.8 Ters besleme koruması - ideal diyot LM5050-1 + IPT015N10N5  [TI SNVS629F, Infineon Rev 2.4]
+  [TAMAM ] Q7 ısısı: 16.3 A'de en çok 0.92 W -> jonksiyon 106 °C (50 °C/W kart bakırı)   (sınır: 150 °C - 25 °C pay)
+  [TAMAM ] ters besleme, bara kondansatörleri 48 V doluyken: Q7, U7, C79, D15-D17 üzerinde 96 V   (sınır: 100 V)
+  3.9 Kumanda girişleri  [TI SLLSG20A: VIH 2,2 V, VIL 0,8 V, analog tam ölçek 3,0 V, bacak sınırı 6 V]
+  [TAMAM ] START / YÖN kapalıyken bacak gerilimi en az 2.61 V   (sınır: VIH 2,2 V + 0,2 V pay)
+  [TAMAM ] uca +30 V gelirse kıskaçtan AVDD'ye 1.17 mA akar (AVDD'nin kendi yükü ≈ 3.5 mA + entegre); bacak en çok 4.3 V   (sınır: 6 V)
+  [TAMAM ] pot üst ucu ≈ 2.93 V: en yüksek komut tam ölçeğin %98'i   (sınır: 2,7 ... 3,05 V)
+  [TAMAM ] R65 (pot kopma güvenliği) komutu en çok %2.5 düşürür   (sınır: %3)
+  [TAMAM ] DRVOFF: termik anahtar kapalıyken 0.31 V, açıkken 3.3 V   (sınır: VIL 0,8 V - 0,3 V pay)
+  3.10 Fren devresi (takılmaz; takılırsa)  [TI TL431B: 2,495 V %0,5; TI TL331: giriş kayması 9 mV; Vishay 28730, 63826]
+  [TAMAM ] fren 49.96 V'ta açılır (49.4 ... 50.6 V), en erken 48.7 V'ta kapanır (histerezis 0.71 V)   (sınır: besleme en çok 48 V: fren beslemede açık kalmamalı)
+  [TAMAM ] fren eşiği denetleyicinin 54 V aşırı gerilim ayarının altında
+  [TAMAM ] fren gücü 50 V'ta 609 W (12.2 A)   (sınır: motorun elektrik gücü 588 W)
+  [TAMAM ] fren anahtarlama frekansı en çok ≈ 1075 Hz (4000 µF, histerezis 0.71 V)   (sınır: 2,5 kHz (Q8 anahtarlama kaybı))
+  [TAMAM ] R87 üstünden karşılaştırıcı çıkışına 2.7 mA   (sınır: TL331 çıkışı en az 6 mA çeker)
+
+4. ÇALIŞMA MANTIĞI - DEVRE UYUMU
+  [TAMAM ] U1 simgesinin 37 bacağı veri sayfasındaki bacak numaralarıyla aynı
+  [TAMAM ] U7 (LM5050MK-1) bacak numaraları veri sayfasıyla aynı
+  [TAMAM ] U10 (TL331) bacak numaraları veri sayfasıyla aynı
+  [TAMAM ] U9 (TL431B) bacak numaraları veri sayfasıyla aynı
+  [TAMAM ] 5 x 6 mm MOSFET simgesi: 1-3 kaynak, 4 kapı, 5 akaç (TI Q5A / Q5B ve Infineon TDSON-8 ile aynı)
+  [TAMAM ] güç yolu: J1(+) -> Q7 (kaynak girişte, akaç barada) -> VBUS; TVS katodu barada; 4 bara kondansatörünün (+) ucu barada
+  [TAMAM ] ideal diyot: U7 girişi Q7 kaynağında, çıkışı barada, kapıyı U7 sürer; U7'nin GND'si D16 üzerinden; D15, D17 yerinde
+  [TAMAM ] ters beslemede akım yolu yok: girişte yalnız ['C80', 'D15', 'J1', 'Q7', 'U7'] var (kutuplu parça yok)
+  [TAMAM ] denetleyici beslemeleri: PVDD (R90, C90, C91, D22), yük pompası C92, GVDD C93, AVDD C94, DVDD C96, VREG C97
+  [TAMAM ] VREG: Q9 kapısı GCTRL'de (başka yük yok - bacak > 1 MΩ ister), kaynağı VREG'de, akacı R91 üzerinden barada
+  [TAMAM ] denetleyicinin üç toprak bacağı ve açık pedi GND'de; kullanılmayan EXT_CLK girişi GND'de
+  [TAMAM ] faz U: Q1 bara ile motor ucu arasında, Q2 motor ucu ile alt bara (LSS) arasında; klemens fazda
+  [TAMAM ] faz U: kapılar denetleyicinin C fazından birer dirençle sürülür; kapı-kaynak dirençleri yerinde
+  [TAMAM ] faz U: SHC bacağı anahtarlama düğümüne Kelvin ucuyla (NT1) bağlı; bootstrap kondansatörü BSTC-SHC arasında
+  [TAMAM ] faz U: baraya 2 x 2,2 µF + 100 nF seramik (C43, C46, C44)
+  [TAMAM ] faz V: Q3 bara ile motor ucu arasında, Q4 motor ucu ile alt bara (LSS) arasında; klemens fazda
+  [TAMAM ] faz V: kapılar denetleyicinin B fazından birer dirençle sürülür; kapı-kaynak dirençleri yerinde
+  [TAMAM ] faz V: SHB bacağı anahtarlama düğümüne Kelvin ucuyla (NT2) bağlı; bootstrap kondansatörü BSTB-SHB arasında
+  [TAMAM ] faz V: baraya 2 x 2,2 µF + 100 nF seramik (C53, C56, C54)
+  [TAMAM ] faz W: Q5 bara ile motor ucu arasında, Q6 motor ucu ile alt bara (LSS) arasında; klemens fazda
+  [TAMAM ] faz W: kapılar denetleyicinin A fazından birer dirençle sürülür; kapı-kaynak dirençleri yerinde
+  [TAMAM ] faz W: SHA bacağı anahtarlama düğümüne Kelvin ucuyla (NT3) bağlı; bootstrap kondansatörü BSTA-SHA arasında
+  [TAMAM ] faz W: baraya 2 x 2,2 µF + 100 nF seramik (C63, C66, C64)
+  [TAMAM ] akım ölçümü: şönt alt bara ile GND arasında; SP şöntün alt bara ucuna, SN GND ucuna Kelvin uçlarıyla bağlı; LSS bacağı alt barada
+  [TAMAM ] hız girişi: pot üst ucu D13 + R69 üzerinden, orta uç R64 ile SPEED_ANA'ya; R65 kopma güvenliği; D14 kıskaç
+  [TAMAM ] START -> SPEED/WAKE, YÖN -> DIR: seri direnç, çekme direnci (açıkken düşük = dur), kıskaç; kontak beslemesi R66 üzerinden
+  [TAMAM ] klemens sıraları: J7 = pot üst ucu / orta uç / GND, J8 = V+ / START / YÖN / GND, J5 = 3V3 / SDA / SCL / GND
+  [TAMAM ] LED'ler: güç LED'i AVDD -> R3 -> anot, katot GND; hata LED'i AVDD -> R12 -> anot, katot nFAULT
+  [TAMAM ] DRVOFF: R98 yukarı çeker (anahtar açılınca ya da kablo kopunca sürücü kapanır), R99 anahtar yokken GND'ye bağlar
+  [TAMAM ] FG, nFAULT, SDA, SCL çekme dirençleri AVDD'ye; BRAKE 10 kΩ ile GND'de; hata LED'i nFAULT düşükken yanar
+  [TAMAM ] fren devresi (takılmaz): bara yükselince karşılaştırıcının + girişi referansı geçer, çıkış serbest kalır, R87 kapıyı açar; R88 pozitif geri besleme (histerezis); D21 dirençlere ters paralel
+  [TAMAM ] fren devresinin 19 parçasının tamamı 'takılmaz' işaretli; takılan hiçbir parça fren ağlarına bağlı değil
+
+SONUÇ: 0 hata, 0 uyarı
+
+5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
+  [TAMAM ] 136 parça, 342 bacak / 350 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
+  [TAMAM ] klemens ve konnektör baskı yazıları (36 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
+  [TAMAM ] baskı yazılarının okunurluğu (82 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 14 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
+  [TAMAM ] akım ölçüm hattı (Kelvin): ölçüm uçları şöntün pedlerinin iç kenarından, ortadan alınmış [TI SDAA115]; iki hat çift olarak yan yana, deliksiz gidiyor
+      şönt R37 -> R35/R36 -> C38 -> U1 SP/SN: 10.1 / 10.1 mm, 0 geçiş deliği, tamamı üst yüzde; en büyük açıklık 1.8 mm (R35/R36 gövdeleri arasında), aradaki alan 9 mm2
+  [TAMAM ] yüksek akım yolları (1 oz / 35 µm dış bakır, her yol iki katmanda paralel): 15 A'de ısınma 20 °C'nin altında [IPC-2221]
+      faz U şeridi (klemens -> yarım köprü): üst yüz 7.2 mm + iç katman 2 7.0 mm; 20 °C ısınmada 17.5 A taşır, 15 A'de ısınma 14 °C
+      faz V şeridi (klemens -> yarım köprü): üst yüz 7.2 mm + iç katman 2 7.0 mm; 20 °C ısınmada 17.5 A taşır, 15 A'de ısınma 14 °C
+      faz W şeridi (klemens -> yarım köprü): üst yüz 7.2 mm + iç katman 2 7.0 mm; 20 °C ısınmada 17.5 A taşır, 15 A'de ısınma 14 °C
+      alt bara (alt MOSFET kaynakları -> şönt): üst yüz 3.6 mm + alt yüz 6.8 mm; 20 °C ısınmada 21.1 A taşır, 15 A'de ısınma 9 °C
+      katmanlar arası akım delikleri (0,4 mm delik, her biri ~2 A): LSS 52, VBUS 88, PH_U 20, PH_V 20, PH_W 20
+  [TAMAM ] yerleşim kuralları: entegrenin kondansatörleri bacağında, kapı dirençleri kapıda, seramikler köprüde, elektrolitikler ısıdan uzakta, soğutucu bölgesi boş, parça aralıkları yeterli
+      entegrenin kondansatörleri, bacaktan pede (mm), hepsi üst yüzde deliksiz: C91 PVDD 2.0, C93 GVDD 6.1, C92 CPH 8.7, C92 CPL 8.5, C94 AVDD 2.7, C96 DVDD 2.8, C97 VREG 2.4, C38 SP 4.4, C38 SN 4.2, C40 BST_U 4.5, C40 SH_U 4.8, C50 BST_V 4.7, C50 SH_V 4.5, C60 BST_W 3.6, C60 SH_W 4.3
+      kapı dirençleri MOSFET kapısına en çok 2.4 mm; üst kapı hattı (GH) uzunluğu ve bunun kaynak dönüş hattıyla (SH) 2 mm içinde yan yana giden payı: U: 42 mm, %94; V: 23 mm, %100; W: 35 mm, %100 (U fazında iki hattın arasında alt kapı hattı var: aralık 1,55 mm; V ve W'de 0,65 mm)
+      yarım köprü başına seramik bara kondansatörleri (üst MOSFET merkezine uzaklık): U: 3 adet, en uzağı 10.1 mm; V: 3 adet, en uzağı 10.1 mm; W: 3 adet, en uzağı 10.1 mm
+      elektrolitik kondansatörler: ısınan parçalara (köprü MOSFET'leri, Q9, R91, şönt, fren dirençleri) en yakın 13.5 mm (C1 - Q1, sınır 8 mm)
+      soğutucu bölgesi (alt yüz, x 47-100, y 19.5-39.0 mm): altı köprü MOSFET'inin akaç pedi içinde, telli parça yok, alt yüzde parça yok, çubuğun iki ucunda vida delikleri H2, H3
+      şöntün ölçüm hattı (ISP / ISN, üst yüz): faz, kapı ve bootstrap bakırına en yakın 5.3 mm (R35 / ISP, sınır 2 mm)
+      fren yerinin anahtarlama bakırı (BRK_SW; parçalar takılırsa): ölçüm ve hız girişi ağlarına 40 mm'den uzak (, sınır 10 mm)
+      parçalar arasında en dar aralık (parça sınırından parça sınırına): C40 - C50 0.10 mm, C43 - C46 0.10 mm, C53 - C56 0.10 mm, C63 - C66 0.10 mm; 0,30 mm'den dar 68 çift (sınır 0.10 mm)
+  [TAMAM ] KiCad tasarım kuralı denetimi (DRC): 0 ihlal, 0 bağlanmamış ped
+      ağ sınıfı Default: 489 yol parçası, en dar 0.15 mm (/Denetleyici/GCTRL)
+      ağ sınıfı Power: 36 yol parçası, en dar 0.40 mm (VBUS)
+      ağ sınıfı Supply: 302 yol parçası, en dar 0.15 mm (/Denetleyici/VREG)
+      bakır dolgu PH_V (/Köprü/PH_V, F.Cu): 311 mm2
+      bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 83 mm2
+      bakır dolgu VIN_C80 (/Güç/VIN, F.Cu): 18 mm2
+      bakır dolgu LSS_V (LSS, F.Cu): 35 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 82 mm2
+      bakır dolgu LSS_W (LSS, F.Cu): 35 mm2
+      bakır dolgu LSS_BUS (LSS, F.Cu): 152 mm2
+      bakır dolgu PH_W (/Köprü/PH_W, F.Cu): 312 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 82 mm2
+      bakır dolgu BRK_SW (/Fren/BRK_SW, F.Cu): 110 mm2
+      bakır dolgu LSS_SHUNT (LSS, F.Cu): 22 mm2
+      bakır dolgu LSS_U (LSS, F.Cu): 35 mm2
+      bakır dolgu VIN_TOP (/Güç/VIN, F.Cu): 99 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu PH_U (/Köprü/PH_U, F.Cu): 312 mm2
+      bakır dolgu PH_U_IN2 (/Köprü/PH_U, In2.Cu): 234 mm2
+      bakır dolgu PH_W_IN2 (/Köprü/PH_W, In2.Cu): 234 mm2
+      bakır dolgu PH_V_IN2 (/Köprü/PH_V, In2.Cu): 234 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 3655 mm2
+      bakır dolgu PH_V_ALT (/Köprü/PH_V, B.Cu): 87 mm2
+      bakır dolgu VIN_BOTTOM (/Güç/VIN, B.Cu): 158 mm2
+      bakır dolgu PH_W_ALT (/Köprü/PH_W, B.Cu): 87 mm2
+      bakır dolgu PH_U_ALT (/Köprü/PH_U, B.Cu): 87 mm2
+      bakır dolgu LSS_BOTTOM (LSS, B.Cu): 343 mm2

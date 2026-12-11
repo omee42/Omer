@@ -1,0 +1,686 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid "43feecb9-03a6-581d-967c-2fbe65dea9bf")
+  (paper "A4")
+  (title_block
+    (title "500 W Sensörsüz BLDC Motor Sürücü (MCF8329HS)")
+    (date "2026-12-11")
+    (rev "K")
+    (company "omee42")
+    (comment 1 "Genel bakış: sayfalar ve aralarındaki sinyaller")
+    (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC - tek entegreli (MCF8329HS)")
+  )
+  (lib_symbols)
+  (text "500 W SENSÖRSÜZ BLDC MOTOR SÜRÜCÜ (REV K)  ·  GENEL BAKIŞ"
+    (at 12.7 12.065 0)
+    (effects
+      (font
+        (size 2.6 2.6)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "1aa26b16-7f79-5526-9ccd-fa86c17a4309")
+  )
+  (sheet
+    (at 25.4 38.1)
+    (size 58.42 38.1)
+    (fields_autoplaced)
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (color 255 250 225 1)
+    )
+    (uuid "67da1476-0afe-58dc-83bb-05cbcb6c084d")
+    (property "Sheetname" "Güç"
+      (at 25.4 37.338 0)
+      (effects
+        (font
+          (size 1.9 1.9)
+          bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "guc.kicad_sch"
+      (at 25.4 76.835 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "bldc_surucu_revk"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf"
+          (page "2")
+        )
+      )
+    )
+  )
+  (text "Sayfa 2"
+    (at 27.305 40.005 0)
+    (effects
+      (font
+        (size 1.5 1.5)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "b3c65723-4a2b-5ac7-ad25-c1cf869251e3")
+  )
+  (text "J1: 40 V DC giriş\n(sigorta kartın dışında)\nters besleme koruması\nTVS, bara kondansatörleri"
+    (at 27.305 43.942 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "157075a6-d4a6-5aef-87b9-b944c116a09f")
+  )
+  (sheet
+    (at 25.4 106.68)
+    (size 58.42 38.1)
+    (fields_autoplaced)
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (color 255 250 225 1)
+    )
+    (uuid "307484aa-86fa-5bbc-987b-1a2f08b42bf7")
+    (property "Sheetname" "Kumanda"
+      (at 25.4 105.918 0)
+      (effects
+        (font
+          (size 1.9 1.9)
+          bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "kumanda.kicad_sch"
+      (at 25.4 145.415 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "bldc_surucu_revk"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf"
+          (page "5")
+        )
+      )
+    )
+  )
+  (text "Sayfa 5"
+    (at 27.305 108.585 0)
+    (effects
+      (font
+        (size 1.5 1.5)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "429d1840-2c4e-5d9c-bdb7-71593c144f21")
+  )
+  (text "J7: hız potansiyometresi\nJ8: START / YÖN kontakları\nJ9: soğutucu termik anahtarı"
+    (at 27.305 112.522 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "184efebd-8d9a-5f4b-8f00-02a19b748beb")
+  )
+  (sheet
+    (at 119.38 58.42)
+    (size 58.42 78.74)
+    (fields_autoplaced)
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (color 255 250 225 1)
+    )
+    (uuid "49160377-19e0-5176-ac7d-c3c8bc617969")
+    (property "Sheetname" "Denetleyici"
+      (at 119.38 57.658 0)
+      (effects
+        (font
+          (size 1.9 1.9)
+          bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "denetleyici.kicad_sch"
+      (at 119.38 137.795 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "bldc_surucu_revk"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf"
+          (page "3")
+        )
+      )
+    )
+  )
+  (text "Sayfa 3"
+    (at 121.285 60.325 0)
+    (effects
+      (font
+        (size 1.5 1.5)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "45f7020d-388a-5167-a38d-a6bc213029bb")
+  )
+  (text "MCF8329HS\n\nsensörsüz FOC kontrol\n(yazılım gerekmez)\n3 fazlı kapı sürücü\nakım ölçümü, korumalar\n\nJ5: ayar bağlantısı (I2C)\nLED'ler, test noktaları"
+    (at 121.285 64.262 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "4f002fc3-6340-531a-bffc-8f2d42c63e11")
+  )
+  (sheet
+    (at 213.36 58.42)
+    (size 58.42 78.74)
+    (fields_autoplaced)
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (color 255 250 225 1)
+    )
+    (uuid "6a05297a-85e0-53f8-8d2d-73c8653cd301")
+    (property "Sheetname" "Köprü"
+      (at 213.36 57.658 0)
+      (effects
+        (font
+          (size 1.9 1.9)
+          bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "kopru.kicad_sch"
+      (at 213.36 137.795 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "bldc_surucu_revk"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf"
+          (page "4")
+        )
+      )
+    )
+  )
+  (text "Sayfa 4"
+    (at 215.265 60.325 0)
+    (effects
+      (font
+        (size 1.5 1.5)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "3e61fa5d-0974-5972-a46c-9d9e0a917eea")
+  )
+  (text "3 yarım köprü\n6 x 100 V MOSFET\n\ntek şönt (2 mΩ)\n\nJ2, J3, J4: motor\nU, V, W uçları"
+    (at 215.265 64.262 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "c201c979-9f82-5808-93d6-8b9475d58aa7")
+  )
+  (sheet
+    (at 119.38 152.4)
+    (size 50.8 20.32)
+    (fields_autoplaced)
+    (stroke
+      (width 0.3)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (color 255 250 225 1)
+    )
+    (uuid "191d4f87-c0c5-54ba-adf6-41e5e637da79")
+    (property "Sheetname" "Fren"
+      (at 119.38 151.638 0)
+      (effects
+        (font
+          (size 1.9 1.9)
+          bold
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "fren.kicad_sch"
+      (at 119.38 173.355 0)
+      (effects
+        (font
+          (size 1 1)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "bldc_surucu_revk"
+        (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf"
+          (page "6")
+        )
+      )
+    )
+  )
+  (text "Sayfa 6"
+    (at 121.285 154.305 0)
+    (effects
+      (font
+        (size 1.5 1.5)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "f034e5d9-9bf3-5481-9ab1-4ef1e159a744")
+  )
+  (text "Fren devresi\n(parçaları takılmaz)"
+    (at 121.285 158.242 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "e8eee941-c674-5f2d-ae64-e8df0d2e64f8")
+  )
+  (polyline
+    (pts
+      (xy 13.335 55.88)
+      (xy 25.4 55.88)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "34c3cd9b-4ad9-5a24-8548-463e5664c1a3")
+  )
+  (polyline
+    (pts
+      (xy 23.114 56.896)
+      (xy 25.4 55.88)
+      (xy 23.114 54.864)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "c39cc874-2c2c-51a0-8692-8e6625149c51")
+  )
+  (text "40 V DC"
+    (at 13.462 52.324 0)
+    (effects
+      (font
+        (size 1.2 1.2)
+        (color 170 30 30 1)
+      )
+      (justify left top)
+    )
+    (uuid "7207081e-57b6-54eb-bd4a-357777405615")
+  )
+  (polyline
+    (pts
+      (xy 54.61 38.1)
+      (xy 54.61 27.94)
+      (xy 242.57 27.94)
+      (xy 242.57 58.42)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "59e500a8-4d95-5cf7-8b31-ad26432e7703")
+  )
+  (polyline
+    (pts
+      (xy 242.57 50.8)
+      (xy 242.57 58.42)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "5b9f0630-21c5-5453-9536-7ccb38dfcfb9")
+  )
+  (polyline
+    (pts
+      (xy 241.554 56.134)
+      (xy 242.57 58.42)
+      (xy 243.586 56.134)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "9bf5a814-b4cc-58b2-ba55-d8579a428437")
+  )
+  (polyline
+    (pts
+      (xy 148.59 27.94)
+      (xy 148.59 58.42)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "d4563e4b-d6ee-516c-b090-7c251ac03cbe")
+  )
+  (polyline
+    (pts
+      (xy 147.574 56.134)
+      (xy 148.59 58.42)
+      (xy 149.606 56.134)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "fe1d5d01-4626-5d68-bae4-42c8749ce3cc")
+  )
+  (text "VBUS (+40 V bara)"
+    (at 76.2 23.368 0)
+    (effects
+      (font
+        (size 1.3 1.3)
+        (color 170 30 30 1)
+      )
+      (justify left top)
+    )
+    (uuid "22f15a6f-c408-5bfe-b76a-a5cae935f6cc")
+  )
+  (polyline
+    (pts
+      (xy 83.82 124.46)
+      (xy 119.38 124.46)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "df113e99-65fb-5320-8c8c-6c2b36719b6a")
+  )
+  (polyline
+    (pts
+      (xy 117.094 125.476)
+      (xy 119.38 124.46)
+      (xy 117.094 123.444)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "9456a843-4316-51f6-8927-27c2036e2d22")
+  )
+  (text "SPEED_ANA, SPEED_WAKE,\nDIR, DRVOFF"
+    (at 86.36 117.602 0)
+    (effects
+      (font
+        (size 1.15 1.15)
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "cb9a764a-6db7-5f14-a1f0-4375b7d6beb8")
+  )
+  (polyline
+    (pts
+      (xy 177.8 78.74)
+      (xy 213.36 78.74)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "70a62dc8-fdf6-59c4-a175-89640d68e70f")
+  )
+  (polyline
+    (pts
+      (xy 211.074 79.756)
+      (xy 213.36 78.74)
+      (xy 211.074 77.724)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "5aa4aa51-8d78-51fc-9829-86ca6a438f9d")
+  )
+  (text "kapılar: GH_x, GL_x"
+    (at 180.34 74.676 0)
+    (effects
+      (font
+        (size 1.15 1.15)
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "2848decf-9153-56e2-abc6-c33f0ad84ac6")
+  )
+  (polyline
+    (pts
+      (xy 213.36 101.6)
+      (xy 177.8 101.6)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "47ffa057-172c-5418-a107-e2d79cd8e94b")
+  )
+  (polyline
+    (pts
+      (xy 180.086 100.584)
+      (xy 177.8 101.6)
+      (xy 180.086 102.616)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 0 70 160 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "c09af8fb-9338-5160-a154-6b72bfb8b1fc")
+  )
+  (text "faz gerilimi: SH_x\nakım: ISP, ISN, LSS"
+    (at 180.34 93.472 0)
+    (effects
+      (font
+        (size 1.15 1.15)
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "a9196878-fda5-5d12-8d86-ebdb482bb467")
+  )
+  (polyline
+    (pts
+      (xy 284.48 96.52)
+      (xy 271.78 96.52)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "0663e055-ba46-5cd5-bf66-09455f8c7068")
+  )
+  (polyline
+    (pts
+      (xy 274.066 95.504)
+      (xy 271.78 96.52)
+      (xy 274.066 97.536)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "bd5365ce-b1b6-5838-ae3e-44d8acb21cc7")
+  )
+  (polyline
+    (pts
+      (xy 282.194 97.536)
+      (xy 284.48 96.52)
+      (xy 282.194 95.504)
+    )
+    (stroke
+      (width 0.4)
+      (type solid)
+      (color 170 30 30 1)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "6fea63f8-5d7b-59fa-9d44-eb1581c07e09")
+  )
+  (text "motor"
+    (at 274.32 92.202 0)
+    (effects
+      (font
+        (size 1.2 1.2)
+        (color 170 30 30 1)
+      )
+      (justify left top)
+    )
+    (uuid "1164a5ba-83c9-5472-bf2e-0a241faceadc")
+  )
+  (text "Bu şema nasıl okunur?"
+    (at 12.7 162.56 0)
+    (effects
+      (font
+        (size 1.8 1.8)
+        bold
+        (color 0 70 160 1)
+      )
+      (justify left top)
+    )
+    (uuid "016427ba-f775-5f29-9f86-27313f41eb34")
+  )
+  (text "• Bu sayfa kartın blok şemasıdır; her kutu bir şema sayfasıdır\n  (KiCad'de kutuya çift tıklayınca o sayfa açılır).\n• Bir sayfadan diğerine geçen sinyaller bayrak biçimli etiketlerle gösterilir:\n  aynı adı taşıyan etiketler birbirine bağlıdır.\n• Besleme simgeleri (VBUS, AVDD, GND) bütün sayfalarda ortaktır.\n  Mavi oklar sinyal, kırmızı oklar güç akışını gösterir."
+    (at 12.7 175.895 0)
+    (effects
+      (font
+        (size 1.4 1.4)
+        (color 90 90 90 1)
+      )
+      (justify left top)
+    )
+    (uuid "aa0c1056-7908-5017-9a0c-d0e242efa905")
+  )
+  (sheet_instances
+    (path "/"
+      (page "1")
+    )
+  )
+)
