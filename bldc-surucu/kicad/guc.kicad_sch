@@ -6,7 +6,7 @@
   (title_block
     (title "Güç girişi, DC bara ve beslemeler")
     (date "2026-12-11")
-    (rev "H")
+    (rev "J")
     (company "omee42")
     (comment 1 "40 V giriş -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci); sigorta kartın dışındadır")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")

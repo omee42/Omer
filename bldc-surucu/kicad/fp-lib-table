@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "bldc_surucu")(type "KiCad")(uri "${KIPRJMOD}/bldc_surucu.pretty")(options "")(descr "Bu karta ozel ayak izleri"))
+)

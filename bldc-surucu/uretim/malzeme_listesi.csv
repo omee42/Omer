@@ -65,7 +65,7 @@ R63, R65, R67;3;4k7;1%;;R_0603_1608Metric;;
 R64;1;22k;1%;;R_0603_1608Metric;;
 R69;1;220R;1%;;R_0603_1608Metric;;
 R70;1;100R;1%;;R_0603_1608Metric;;
-R80, R81;2;8R2;5%;;R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical;Vishay AC07000008208JAC00 (AC07, 7 W, 8,2 Ohm, %5, tel sargılı, alev almaz kaplama) - DİK monte edilir;Fren direnci: başka tip takılacaksa tel sargılı ve darbe enerjisi >= 28 J olmalı
+R80, R81;2;8R2;5%;;R_Vishay_AC07_Yatay_P33.0mm;"Vishay AC07, 8,2 Ohm %5, 7 W tel sargılı. Düz bacaklı: AC07000008208JAC00 (33 mm aralıkla bükülerek takılır). Fabrika bükümlü (kod, Vishay 28730 kodlama tablosundan; satıcıdan doğrulanmalı): AC07000E08208JLB00 / AC07000408208JLB00";Fren direnci: YATAY takılır, gövde karttan en az 4 mm yüksekte. Başka tip: tel sargılı, darbe enerjisi >= 28 J
 R82;1;10R;1%;;R_0603_1608Metric;;
 SW1;1;START/STOP;;;SW_SPST_TL3342;E-Switch TL3342;
 TH1;1;10k NTC B3380;;;R_0603_1608Metric;NCP18XH103F03RB;MOSFET sırasının yanında

@@ -841,12 +841,12 @@ def page_control():
     r82 = P("R82", 190, 60, 90, lab="t")
     W(u8["LO"], (184, 54), (184, 60), r82.a); W(r82.b, q8["G"])
     r83 = P("R83", 194, 65); W((194, 60), r83.a); g.gnd(r83.b)
-    r80 = P("R80", 199, 45, 180); r81 = P("R81", 207, 45); d21 = P("D21", 215, 45, 270)     # R80: pin 1 is the switched end
-    W((199, 38), (215, 38)); W((199, 38), r80.b); W((207, 38), r81.a); W((215, 38), d21["K"]); g.pwr("VBUS", (211, 38))
-    W(r80.a, (199, 52)); W(r81.b, (207, 52)); W(d21["A"], (215, 52)); W((199, 52), (215, 52))
+    r80 = P("R80", 199, 45, 180); r81 = P("R81", 207, 45, 180); d21 = P("D21", 215, 45, 270)     # pin 1 of both is the switched end
+    W((199, 38), (215, 38)); W((199, 38), r80.b); W((207, 38), r81.b); W((215, 38), d21["K"]); g.pwr("VBUS", (211, 38))
+    W(r80.a, (199, 52)); W(r81.a, (207, 52)); W(d21["A"], (215, 52)); W((199, 52), (215, 52))
     W((202, 52), q8["D"]); g.label("BRK_SW", (208, 52))
     g.gnd(q8["S"])
-    note(g, 166, 73.2, "R80, R81: 7 W tel sargılı direnç, dik monte edilir")
+    note(g, 166, 73.2, "R80, R81: 7 W tel sargılı direnç, yatay takılır (gövde karttan 4 mm yüksekte)")
 
     # ---- heatsink temperature
     head(g, 158, 78, "C · Sıcaklık ölçümü (NTC)")

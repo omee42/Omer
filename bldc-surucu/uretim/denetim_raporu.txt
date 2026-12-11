@@ -1,4 +1,4 @@
-TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev H, 2026-12-11)
+TASARIM DENETİM RAPORU - 500 W Sensörsüz BLDC Motor Sürücü - 40 VDC  (Rev J, 2026-12-11)
 Bu rapor tools/check_design.py tarafından tasarım dosyasından hesaplanır; elle yazılmış değildir.
 
 1. BAĞLANTI LİSTESİ KURAL DENETİMİ (bacak tiplerine göre)
@@ -197,31 +197,36 @@ SONUÇ: 0 hata, 0 uyarı
 5. KART (PCB) - ŞEMA KARŞILAŞTIRMASI
   [TAMAM ] 192 parça, 512 bacak / 524 ped: kılıf, değer, simge bağlantısı ve her pedin ağı şemayla aynı
   [TAMAM ] klemens ve konnektör baskı yazıları (45 yazı, iki yüz): her yazı, yanındaki pedin gerçekten taşıdığı bağlantıyı gösteriyor
-  [TAMAM ] baskı yazılarının okunurluğu (99 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 8 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
+  [TAMAM ] baskı yazılarının okunurluğu (103 yazı): hiçbiri ped ya da delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde değil; 8 yazı kapalı (maskeli) geçiş deliği üstünden geçiyor
   [TAMAM ] akım ölçüm hatları (Kelvin): ölçüm uçları 3 şöntte de pedlerin iç kenarından, ortadan alınmış [Bourns CSS2H-2512 ped çizimi]; iki hat çift olarak yan yana gidiyor
-      faz U: 79 / 77 mm, 2 + 2 geçiş deliği, uzunluğun %94 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 3.0 mm, aradaki alan 52 mm2
+      faz U: 80 / 77 mm, 2 + 2 geçiş deliği, uzunluğun %94 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 3.0 mm, aradaki alan 52 mm2
       faz V: 106 / 106 mm, 2 + 2 geçiş deliği, uzunluğun %95 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.3 mm, aradaki alan 65 mm2
-      faz W: 112 / 117 mm, 2 + 2 geçiş deliği, uzunluğun %97 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.3 mm, aradaki alan 65 mm2
+      faz W: 109 / 111 mm, 2 + 2 geçiş deliği, uzunluğun %97 kadarı yan yana (aynı katman, <= 1 mm), en büyük açıklık 2.3 mm, aradaki alan 63 mm2
   [TAMAM ] faz akımı yolları (üst yüz dolguları): en dar yerde bile >= 5 mm; daralma snubber yerinin orta ucundan gelir, kısa olduğu için ısınmaya etkisi küçüktür
       faz W: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.2 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 39 °C
       faz U: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.2 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 39 °C
       faz V: şerit 8.0 mm, en dar yer 5.6 mm (y = 51.2 mm, 2.2 mm boyunca); şeridin tamamı bu kadar dar olsaydı 15 A'de ısınma 2 oz bakırda 12 °C, 1 oz bakırda 39 °C
+  [TAMAM ] yerleşim: fren bölgesi ölçüm devrelerinden ve kondansatörlerden ayrı, parça aralıkları yeterli
+      fren direnci gövdesi: en yakın elektrolitik kondansatöre 10.7 mm (R80 - C4, sınır 10 mm), en yakın başka parçaya 5.3 mm (R81 - D21, sınır 4 mm)
+      fren anahtarlama bakırı (BRK_SW): en yakın ölçüm ağı bakırına (ped, yol, geçiş deliği; bütün katmanlar) 18.4 mm (R58 / BEMF_W, sınır 10 mm)
+      12 V dönüştürücünün anahtarlama bakırı (BK_SW, BK_BST; yalnız üst yüzde): üst yüzdeki en yakın ölçüm ağı bakırına 7.0 mm (yol / NTC_ADC, sınır 3 mm); alt katmanlardaki hatlar kesintisiz GND düzleminin arkasındadır
+      takılan parçalar arasında en dar aralık (parça sınırından parça sınırına): C43 - Q1 0.19 mm, C53 - Q3 0.19 mm, C63 - Q5 0.19 mm, C79 - R70 0.19 mm; 0,30 mm'den dar 41 çift (sınır 0.10 mm)
   [TAMAM ] KiCad tasarım kuralı denetimi (DRC): 0 ihlal, 0 bağlanmamış ped
-      ağ sınıfı Default: 1368 yol parçası, en dar 0.25 mm (GND)
-      ağ sınıfı Power: 113 yol parçası, en dar 0.25 mm (/Kumanda/BRK_SW)
-      ağ sınıfı Supply: 453 yol parçası, en dar 0.25 mm (+12V)
-      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
-      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
-      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
-      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      ağ sınıfı Default: 1285 yol parçası, en dar 0.25 mm (GND)
+      ağ sınıfı Power: 113 yol parçası, en dar 0.40 mm (VBUS)
+      ağ sınıfı Supply: 443 yol parçası, en dar 0.25 mm (Net-(Q8-G))
       bakır dolgu VBUS_TOP_V (VBUS, F.Cu): 12 mm2
-      bakır dolgu VIN_TOP (/Güç/VIN, F.Cu): 99 mm2
-      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
-      bakır dolgu BRK_SW (/Kumanda/BRK_SW, F.Cu): 127 mm2
-      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
+      bakır dolgu SH_V (/Faz V/SH_V, F.Cu): 20 mm2
       bakır dolgu PH_W (/Faz W/PH_W, F.Cu): 514 mm2
-      bakır dolgu LDO_TAB (+3V3, F.Cu): 48 mm2
+      bakır dolgu LDO_TAB (+3V3, F.Cu): 22 mm2
+      bakır dolgu SH_U (/Faz U/SH_U, F.Cu): 20 mm2
       bakır dolgu PH_U (/Faz U/PH_U, F.Cu): 514 mm2
+      bakır dolgu VIN_TOP (/Güç/VIN, F.Cu): 99 mm2
       bakır dolgu PH_V (/Faz V/PH_V, F.Cu): 514 mm2
-      bakır dolgu VIN_BOTTOM (/Güç/VIN, B.Cu): 264 mm2
-      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 5248 mm2
+      bakır dolgu BRK_SW (/Kumanda/BRK_SW, F.Cu): 103 mm2
+      bakır dolgu VBUS_Q7 (VBUS, F.Cu): 162 mm2
+      bakır dolgu VBUS_TOP_U (VBUS, F.Cu): 12 mm2
+      bakır dolgu VBUS_TOP_W (VBUS, F.Cu): 12 mm2
+      bakır dolgu SH_W (/Faz W/SH_W, F.Cu): 20 mm2
+      bakır dolgu VBUS_BOTTOM (VBUS, B.Cu): 6158 mm2
+      bakır dolgu VIN_BOTTOM (/Güç/VIN, B.Cu): 265 mm2

@@ -6,7 +6,7 @@
   (title_block
     (title "Kumanda girişleri, sıcaklık ölçümü ve fren devresi")
     (date "2026-12-11")
-    (rev "H")
+    (rev "J")
     (company "omee42")
     (comment 1 "Hız potansiyometresi, START / YÖN girişleri, buton, kart sıcaklığı (NTC), fren devresi")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -6263,7 +6263,7 @@
         (justify right)
       )
     )
-    (property "Footprint" "Resistor_THT:R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical"
+    (property "Footprint" "bldc_surucu:R_Vishay_AC07_Yatay_P33.0mm"
       (at 252.73 57.15 0)
       (effects
         (font
@@ -6281,7 +6281,7 @@
         hide
       )
     )
-    (property "MPN" "Vishay AC07000008208JAC00 (AC07, 7 W, 8,2 Ohm, %5, tel sargılı, alev almaz kaplama) - DİK monte edilir"
+    (property "MPN" "Vishay AC07, 8,2 Ohm %5, 7 W tel sargılı. Düz bacaklı: AC07000008208JAC00 (33 mm aralıkla bükülerek takılır). Fabrika bükümlü (kod, Vishay 28730 kodlama tablosundan; satıcıdan doğrulanmalı): AC07000E08208JLB00 / AC07000408208JLB00"
       (at 252.73 57.15 0)
       (effects
         (font
@@ -6299,7 +6299,7 @@
         hide
       )
     )
-    (property "Not" "Fren direnci: başka tip takılacaksa tel sargılı ve darbe enerjisi >= 28 J olmalı"
+    (property "Not" "Fren direnci: YATAY takılır, gövde karttan en az 4 mm yüksekte. Başka tip: tel sargılı, darbe enerjisi >= 28 J"
       (at 252.73 57.15 0)
       (effects
         (font
@@ -6325,7 +6325,7 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 262.89 57.15 0)
+    (at 262.89 57.15 180)
     (unit 1)
     (in_bom yes)
     (on_board yes)
@@ -6337,7 +6337,7 @@
         (font
           (size 1.27 1.27)
         )
-        (justify left)
+        (justify right)
       )
     )
     (property "Value" "8R2"
@@ -6346,10 +6346,10 @@
         (font
           (size 1.27 1.27)
         )
-        (justify left)
+        (justify right)
       )
     )
-    (property "Footprint" "Resistor_THT:R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical"
+    (property "Footprint" "bldc_surucu:R_Vishay_AC07_Yatay_P33.0mm"
       (at 262.89 57.15 0)
       (effects
         (font
@@ -6367,7 +6367,7 @@
         hide
       )
     )
-    (property "MPN" "Vishay AC07000008208JAC00 (AC07, 7 W, 8,2 Ohm, %5, tel sargılı, alev almaz kaplama) - DİK monte edilir"
+    (property "MPN" "Vishay AC07, 8,2 Ohm %5, 7 W tel sargılı. Düz bacaklı: AC07000008208JAC00 (33 mm aralıkla bükülerek takılır). Fabrika bükümlü (kod, Vishay 28730 kodlama tablosundan; satıcıdan doğrulanmalı): AC07000E08208JLB00 / AC07000408208JLB00"
       (at 262.89 57.15 0)
       (effects
         (font
@@ -6385,7 +6385,7 @@
         hide
       )
     )
-    (property "Not" "Fren direnci: başka tip takılacaksa tel sargılı ve darbe enerjisi >= 28 J olmalı"
+    (property "Not" "Fren direnci: YATAY takılır, gövde karttan en az 4 mm yüksekte. Başka tip: tel sargılı, darbe enerjisi >= 28 J"
       (at 262.89 57.15 0)
       (effects
         (font
@@ -6608,7 +6608,7 @@
       )
     )
   )
-  (text "R80, R81: 7 W tel sargılı direnç, dik monte edilir"
+  (text "R80, R81: 7 W tel sargılı direnç, yatay takılır (gövde karttan 4 mm yüksekte)"
     (at 210.82 92.964 0)
     (effects
       (font

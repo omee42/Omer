@@ -1,4 +1,4 @@
-// Builds calisma_mantigi.docx (operating principle of the board, Rev H).
+// Builds calisma_mantigi.docx (operating principle of the board, Rev J).
 // The figures quoted here come from uretim/denetim_raporu.txt - update both when the design changes.
 // usage: node blok_semasi.js && node calisma_mantigi.js
 const fs = require('fs');
@@ -57,7 +57,7 @@ const body = [
   new Paragraph({ children: [new TextRun({ text: 'BLDC Motor Sürücü Kartı', font: FONT, size: 44, bold: true })], spacing: { after: 60 } }),
   new Paragraph({ children: [new TextRun({ text: 'Çalışma Mantığı', font: FONT, size: 36, bold: true, color: '2F5496' })], spacing: { after: 100 } }),
   new Paragraph({
-    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev H  ·  11 Aralık 2026', font: FONT, size: 22, color: '595959' })],
+    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev J  ·  11 Aralık 2026', font: FONT, size: 22, color: '595959' })],
     border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '2F5496', space: 6 } }, spacing: { after: 200 },
   }),
   note('**Bu belgenin durumu.** Belge, kartın hangi mantıkla çalışacak şekilde tasarlandığını anlatır. Kart henüz üretilip denenmemiştir ve işlemci yazılımı henüz yazılmamıştır.\n'
@@ -233,6 +233,7 @@ const body = [
   B('**Kısa devre freni:** üç alt MOSFET iletime sokulur; enerji motor sargısında harcanır. Düşük devirde işe yarar.'),
   H2('Fren devresi (Rev G’de eklendi)'),
   P('Trafolu besleme frenleme enerjisini geri alamaz; dört bara kondansatörü de 40 V’tan 52 V’a yükselirken yalnızca yaklaşık 2,2 J alabilir. Bu yüzden karta bir fren devresi kondu: Q8 iletime girdiğinde R80 ve R81 (paralel 4,1 Ω) baraya bağlanır ve 50 V’ta yaklaşık 12 A çekerek 610 W harcar.'),
+  P('Fren devresi kartın sağ ucunda, kendi bölgesindedir (Rev J): işlemcinin ölçüm devrelerinden ve besleme girişinden uzakta, son bara kondansatörünün ötesinde. İki direnç karta yatay takılır; bacakları üreticinin verdiği biçimde bükülüdür, gövde karttan yaklaşık 4 mm yukarıda durur. Dirençler frenlemede ısınır; en yakın elektrolitik kondansatöre uzaklıkları 10 mm’den fazladır.'),
   P('Q8’i işlemcinin içindeki bir karşılaştırıcı (COMP3) yönetir. Karşılaştırıcının bir girişi bara geriliminin ölçüldüğü bacaktır (PA0), öbür girişi yazılımın kurduğu eşiktir, çıkışı PB7 bacağıdır. Eşik bir kez kurulduktan sonra fren donanımda çalışır: bara 50 V’u geçince Q8 açılır, 49,6 V’un altına inince kapanır. U8, işlemcinin 3,3 V’luk çıkışını Q8’in kapısı için 12 V’a çevirir. İşlemci resetteyken R84 freni kapalı tutar.'),
   table([3400, 2300, 3938], ['Büyüklük', 'Değer', 'Açıklama'], [
     ['Tepe fren gücü', '≈ 610 W', 'Motorun tam elektrik gücü 588 W: motor tam gücüyle frenlenebilir'],
@@ -292,7 +293,7 @@ const body = [
     ['Denetimin kendisi', 'Kasıtlı 33 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, ters takılmış Q7, yer değiştirmiş uçlar …) verildi', '33 / 33 yakalandı'],
   ]),
   gap(),
-  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi. Rev F’de giriş sigortası daha ucuz olan 6,3 × 32 mm seramik tüp sigortaya çevrildi. Rev G’de fren devresi eklendi. Rev H’de kart üstündeki sigorta kaldırıldı (dış sigorta şarttır) ve yerleşim gözden geçirilip sıkışık yerler açıldı; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
+  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi. Rev F’de giriş sigortası daha ucuz olan 6,3 × 32 mm seramik tüp sigortaya çevrildi. Rev G’de fren devresi eklendi. Rev H’de kart üstündeki sigorta kaldırıldı (dış sigorta şarttır) ve yerleşim gözden geçirilip sıkışık yerler açıldı. Rev J’de fren devresi işlemcinin yanından alınıp kartın sağ ucundaki kendi bölgesine taşındı, fren dirençleri yatay montaja çevrildi ve kart 162 mm’den 180 mm’ye uzadı; devre şeması değişmedi. Kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
   P('Bu denetim bağlantıların ve değerlerin doğruluğunu gösterir; kartın gerçekte çalıştığını göstermez. Isınma, gürültü, kalkış davranışı, ters bağlantı koruması ve elektromanyetik uyumluluk ancak prototip üzerinde ölçülerek doğrulanabilir.'),
 
   H1('14. Bağlantı klemensleri', true),
@@ -313,7 +314,7 @@ const numbering = { config: [
 ] };
 
 const doc = new Document({
-  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev H)',
+  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev J)',
   styles: {
     default: {
       document: { run: { font: FONT, size: 22 } },
@@ -325,7 +326,7 @@ const doc = new Document({
   sections: [{
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev H        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
+      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev J        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
       new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '7F7F7F' })] })] }) },
     children: body,
   }],

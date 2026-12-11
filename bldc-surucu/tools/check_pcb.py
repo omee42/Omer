@@ -9,7 +9,7 @@
   * copper facts worth reading before ordering: narrowest track per net class, filled area of the power pours
 Usage: check_pcb.py [report file to append to]      exit code 1 on any mismatch
 """
-import collections, os, sys
+import collections, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcbnew
@@ -244,6 +244,143 @@ def phase_copper(board, errs):
     return "\n".join([head] + ["      " + f for f in facts])
 
 
+def placement(board, fps, errs):
+    """Functional zones and part spacing (Rev J).  The brake dumps up to 13 A into two resistors that run hot; until
+    Rev H it stood wedged between the processor's measuring circuits and the first bus capacitor.  Checked here on
+    the finished board, so that a later change cannot quietly put it back:
+      - the resistor bodies keep their distance from the electrolytic capacitors (heat shortens their life) and
+        from every other part,
+      - the switched brake copper keeps its distance from every pad of a measuring net,
+      - no two fitted parts stand closer than the assembly limit (courtyard to courtyard)."""
+    import math
+    CAP_MIN, PART_MIN, ANALOG_MIN, GAP_MIN = 10.0, 4.0, 10.0, 0.10
+    ANALOG = re.compile(r"(^|/)(OP[UVW]_|BEMF_|BUS_SENSE$|POT_ADC$|NTC_ADC$|\+3\.3VA$|OSC_)")
+    bad, facts = [], []
+
+    def box(fp):
+        bb = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        return ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())
+
+    def gap(a, b):          # distance between two axis-parallel rectangles
+        dx = max(a[0] - b[2], b[0] - a[2], 0.0); dy = max(a[1] - b[3], b[1] - a[3], 0.0)
+        return math.hypot(dx, dy)
+
+    fitted = {r: fp for r, fp in fps.items()
+              if not (fp.GetAttributes() & pcbnew.FP_EXCLUDE_FROM_BOM) and fp.GetCourtyard(pcbnew.F_CrtYd).OutlineCount()}
+    # ---- brake resistors: body = 26 x 7.5 mm between the two pads (Vishay 28730), lying along one board axis
+    bodies = {}
+    for ref in ("R80", "R81"):
+        (x1, y1), (x2, y2) = [(ToMM(p.GetPosition().x), ToMM(p.GetPosition().y)) for p in fps[ref].Pads()]
+        if abs(x1 - x2) < 0.01:
+            bodies[ref] = (x1 - 3.75, min(y1, y2) + 3.5, x1 + 3.75, max(y1, y2) - 3.5)
+        else:
+            bodies[ref] = (min(x1, x2) + 3.5, y1 - 3.75, max(x1, x2) - 3.5, y1 + 3.75)
+    caps = [r for r, fp in fitted.items() if str(fp.GetFPID().GetLibItemName()).startswith("CP_Radial")]
+    worst_cap, worst_part = (1e9, ""), (1e9, "")
+    for ref, body in bodies.items():
+        for c in caps:
+            b = box(fps[c]); cx, cy, r = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 8.0       # 16 mm can
+            d = gap(body, (cx, cy, cx, cy)) - r
+            worst_cap = min(worst_cap, (d, f"{ref} - {c}"))
+        for o, fp in fitted.items():
+            if o in bodies or o in caps or o.startswith("H"):
+                continue
+            worst_part = min(worst_part, (gap(body, box(fp)), f"{ref} - {o}"))
+    if worst_cap[0] < CAP_MIN:
+        bad.append(f"fren direnci elektrolitik kondansatöre {worst_cap[0]:.1f} mm ({worst_cap[1]}), en az {CAP_MIN:.0f} mm olmalı")
+    if worst_part[0] < PART_MIN:
+        bad.append(f"fren direnci gövdesi başka parçaya {worst_part[0]:.1f} mm ({worst_part[1]}), en az {PART_MIN:.0f} mm olmalı")
+    facts.append(f"fren direnci gövdesi: en yakın elektrolitik kondansatöre {worst_cap[0]:.1f} mm ({worst_cap[1]}, sınır "
+                 f"{CAP_MIN:.0f} mm), en yakın başka parçaya {worst_part[0]:.1f} mm ({worst_part[1]}, sınır {PART_MIN:.0f} mm)")
+    # ---- switching copper against the measuring nets (pads, tracks and vias)
+    def copper(pred, top_only=False):
+        """[(shape, name)] of all copper whose net satisfies pred.  top_only: what lies on the top layer - pads,
+        vias and top-layer tracks.  Inner layer 2 and the bottom layer lie behind the ground plane (inner layer 1)."""
+        out = []
+        for ref, fp in fps.items():
+            for p in fp.Pads():
+                if pred(p.GetNetname()) and (not top_only or p.IsOnLayer(pcbnew.F_Cu)):
+                    out.append((p.GetEffectiveShape(pcbnew.F_Cu), f"{ref} / {p.GetNetname().split('/')[-1]}"))
+        for t in board.GetTracks():
+            if pred(t.GetNetname()) and (not top_only or t.GetClass() == "PCB_VIA" or t.GetLayer() == pcbnew.F_Cu):
+                lay = pcbnew.F_Cu if t.GetClass() == "PCB_VIA" else t.GetLayer()
+                kind = "geçiş deliği" if t.GetClass() == "PCB_VIA" else "yol"
+                out.append((t.GetEffectiveShape(lay), f"{kind} / {t.GetNetname().split('/')[-1]}"))
+        return out
+
+    def closest(noisy, quiet, far):
+        def near(d):
+            for q, name in quiet:
+                for n, _ in noisy:
+                    if n.Collide(q, FromMM(d)):
+                        return name
+            return None
+        lo, hi, who = 0.0, far, near(far)
+        if not who:
+            return far, None
+        while hi - lo > 0.05:
+            mid = (lo + hi) / 2
+            w = near(mid)
+            lo, hi, who = (lo, mid, w) if w else (mid, hi, who)
+        return hi, who
+
+    def is_net(*names):
+        return lambda n: n.split("/")[-1] in names
+    analog = lambda n: bool(ANALOG.search(n))
+    # brake: its through-hole pads reach every layer, so every layer of the measuring nets counts
+    sw = copper(is_net("BRK_SW"))
+    for z in board.Zones():
+        if z.GetZoneName() == "BRK_SW":
+            sw.append((z.Outline(), "dolgu"))
+    d, who = closest(sw, copper(analog), 40.0)
+    if not sw or d < ANALOG_MIN:
+        bad.append(f"fren anahtarlama bakırı ölçüm devresine {d:.1f} mm ({who}), en az {ANALOG_MIN:.0f} mm olmalı")
+    facts.append(f"fren anahtarlama bakırı (BRK_SW): en yakın ölçüm ağı bakırına (ped, yol, geçiş deliği; bütün katmanlar) "
+                 + (f"{d:.1f} mm ({who}" if who else "40 mm'den uzak (") + f", sınır {ANALOG_MIN:.0f} mm)")
+    # 12 V buck regulator: its switching node (40 V square wave) is top-layer copper only
+    SW_MIN = 3.0
+    buck = copper(is_net("BK_SW", "BK_BST"))
+    if any(t.GetLayer() != pcbnew.F_Cu for t in board.GetTracks()
+           if t.GetClass() == "PCB_TRACK" and is_net("BK_SW", "BK_BST")(t.GetNetname())):
+        bad.append("12 V dönüştürücünün anahtarlama ucu üst yüzden başka katmana inmiş")
+    d, who = closest(buck, copper(analog, top_only=True), 12.0)
+    if not buck or d < SW_MIN:
+        bad.append(f"12 V dönüştürücünün anahtarlama ucu ölçüm ağına {d:.1f} mm ({who}), en az {SW_MIN:.0f} mm olmalı")
+    facts.append(f"12 V dönüştürücünün anahtarlama bakırı (BK_SW, BK_BST; yalnız üst yüzde): üst yüzdeki en yakın ölçüm ağı "
+                 f"bakırına " + (f"{d:.1f} mm ({who}" if who else "12 mm'den uzak (") + f", sınır {SW_MIN:.0f} mm); "
+                 f"alt katmanlardaki hatlar kesintisiz GND düzleminin arkasındadır")
+    # ---- courtyard gaps between fitted parts
+    refs = sorted(fitted)
+    boxes = {r: box(fitted[r]) for r in refs}
+    polys = {r: fitted[r].GetCourtyard(pcbnew.F_CrtYd) for r in refs}
+
+    def touches(a, b, d):
+        grown = pcbnew.SHAPE_POLY_SET(polys[a])
+        grown.Inflate(FromMM(d), 16)
+        grown.BooleanIntersection(polys[b], pcbnew.SHAPE_POLY_SET.PM_FAST)
+        return grown.Area() > 0
+    tight = []
+    for i, a in enumerate(refs):
+        for b in refs[i + 1:]:
+            if gap(boxes[a], boxes[b]) < 0.3 and touches(a, b, 0.3):
+                lo, hi = 0.0, 0.3
+                while hi - lo > 0.005:
+                    mid = (lo + hi) / 2
+                    lo, hi = (lo, mid) if touches(a, b, mid) else (mid, hi)
+                tight.append((round(hi, 2), f"{a} - {b}"))
+    tight.sort()
+    under = [t for t in tight if t[0] < GAP_MIN]
+    if under:
+        bad.append("parçalar birbirine çok yakın: " + ", ".join(f"{n} {d:.2f} mm" for d, n in under) + f" (sınır {GAP_MIN:.2f} mm)")
+    facts.append(f"takılan parçalar arasında en dar aralık (parça sınırından parça sınırına): "
+                 + (", ".join(f"{n} {d:.2f} mm" for d, n in tight[:4]) if tight else "hepsi 0,30 mm'den geniş")
+                 + f"; 0,30 mm'den dar {len(tight)} çift (sınır {GAP_MIN:.2f} mm)")
+    errs += bad
+    head = ("  [TAMAM ] yerleşim: fren bölgesi ölçüm devrelerinden ve kondansatörlerden ayrı, parça aralıkları yeterli"
+            if not bad else "  [HATA  ] yerleşim: " + "; ".join(bad))
+    return "\n".join([head] + ["      " + f for f in facts])
+
+
 def drc(board, errs):
     """KiCad's own design rule check on the finished board.  finish_pcb.py prints the same count while building;
     it is repeated here so that the report shipped with the board says it, and the export stops on a violation."""
@@ -307,6 +444,7 @@ def main():
     out.append(silk_printable(board, fps, errs))
     out.append(kelvin(board, fps, errs))
     out.append(phase_copper(board, errs))
+    out.append(placement(board, fps, errs))
     out.append(drc(board, errs))
     # narrowest track per net class
     cls = {}

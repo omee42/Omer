@@ -1,4 +1,4 @@
-# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev H)
+# 500 W Sensörsüz BLDC Motor Sürücü Kartı — 40 VDC, 3 Faz (Rev J)
 
 40 VDC ile beslenen, 500 W sınıfı 3 fazlı fırçasız DC motoru **sensörsüz** (Hall'süz) süren,
 hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 katlı PCB'si ve üretim dosyaları.
@@ -9,7 +9,10 @@ hızı **potansiyometre** ile ayarlanan sürücü kartının KiCad şeması, 4 k
 görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakır ve serigrafi çizimi:
 `uretim/resimler/1_ust_bakir_serigrafi.png`.
 
-> **Durum:** Rev H — **kart üstündeki sigorta kaldırıldı** (besleme hattına dış sigorta şarttır) ve yerleşim baştan
+> **Durum:** Rev J — **yerleşim bölgelere ayrıldı:** fren devresi işlemcinin yanından alınıp kartın sağ ucundaki kendi
+> bölgesine taşındı, fren dirençleri yatay montaja çevrildi, kart 162 mm'den 180 mm'ye uzadı; devre şeması aynı
+> (bkz. [Rev J](#rev-j-bölgelere-ayrılmış-yerleşim)).
+> Rev H — **kart üstündeki sigorta kaldırıldı** (besleme hattına dış sigorta şarttır) ve yerleşim baştan
 > gözden geçirildi: sıkışık yerler açıldı, montaj deliği köşeye alındı (bkz. [Rev H](#rev-h-sigortasız-giriş-ve-yerleşim-incelemesi)).
 > Rev G — motorun hızlı durdurulabilmesi için **fren devresi** eklendi: bara 50 V'u geçince enerji kart
 > üstündeki iki dirençte harcanır (bkz. [Rev G](#rev-g-fren-devresi)).
@@ -43,7 +46,7 @@ görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakı
 | Korumalar | **ters besleme koruması** (ideal diyot: IPT015N10N5 + LM5050-1), **kartta sigorta yok — besleme hattına 20 A dış sigorta şart**, SMCJ48A TVS, donanımsal aşırı akım (karşılaştırıcı → PWM kesme), **fren devresi** (bara 50 V'u geçince, 610 W'a kadar), bara gerilimi ve NTC sıcaklık ölçümü, UVLO ≈ 20 V |
 | İç beslemeler | 40 V → 12 V (LM5017 senkron buck, ~200 kHz) → 3,3 V (LDL1117) |
 | DC bara | 4 × 1000 µF / 63 V + her yarım köprüde 2,2 µF + 100 nF / 100 V seramik |
-| PCB | 162 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
+| PCB | 180 × 67,5 mm, 4 kat, tüm parçalar üst yüzde, 4 × M3 montaj deliği |
 | Arayüz | SWD (J6), UART 3,3 V (J5), 3 durum LED'i |
 
 ## Şema nasıl okunur
@@ -67,7 +70,8 @@ görüntüleyici için bkz. [3 boyutlu görünüm](#3-boyutlu-görünüm). Bakı
 ## Klasörler
 
 ```
-kicad/     KiCad 7 projesi: şema (7 sayfa, .kicad_sch), PCB (.kicad_pcb), proje/kurallar (.kicad_pro)
+kicad/     KiCad 7 projesi: şema (7 sayfa, .kicad_sch), PCB (.kicad_pcb), proje/kurallar (.kicad_pro),
+           projeye özel ayak izi kitaplığı (bldc_surucu.pretty + fp-lib-table)
 uretim/    Üretim ve dokümantasyon çıktıları
   sema.pdf                     şema (7 sayfa A4; sayfa sayfa PNG önizlemeleri resimler/sema-1..7.png)
   pcb_katmanlar.pdf            7 sayfa: üst bakır, iç kat 1 (GND), iç kat 2, alt bakır, montaj, serigrafiler
@@ -164,8 +168,10 @@ LED'ler: yeşil = 3,3 V var, mavi = durum (PC6), kırmızı = hata (PB10).
 - MOSFET'leri önce soğutucuya vidalayıp sonra lehimleyin; böylece bacaklar gerilmez.
 - **Q7 (TOLL kılıf) ve U7 yüzey montajdır**; Q7'nin ısısı (tam yükte < 1 W) kart bakırına gider, soğutucuya
   bağlanmaz. Q7'nin altındaki büyük ped için fırın (reflow) ya da sıcak hava gerekir; havya ile lehimlenemez.
-- **R80 ve R81 dik monte edilir:** gövde 1 numaralı deliğin üstünde, kartla arasında ≈ 2 mm boşluk bırakılarak durur;
-  üstteki bacak bükülüp yandaki deliğe iner. Dirençler frenlemede ısınır; gövdeleri birbirine ve komşu parçalara değmemelidir.
+- **R80 ve R81 yatay takılır, gövde karttan en az 4 mm yüksekte durur** (delik aralığı 33 mm, delik 1,0 mm). En
+  kolayı bacakları fabrikada bükülmüş parçayı almaktır (Vishay AC07, "EK 33 mm" ya da "DK LP 33 mm" bacak biçimi:
+  gövde ekseni kendiliğinden 8 mm yukarıda kalır); düz bacaklı parça aynı ölçüyle bükülerek de takılır. Dirençler
+  frenlemede ısınır ("SICAK YUZEY" yazısı): gövdeleri karta, birbirine ve kutunun duvarına değmemelidir.
 - NT1–NT6 "net-tie" parça değildir, lehimlenecek bir şey yoktur (şöntün Kelvin ölçüm uçlarıdır).
 - C1–C4 elektrolitiklerde kutup: **+ uç klemens tarafında** (serigrafide + işareti).
 - Küçük dirençlerin/kondansatörlerin referansları serigrafide yoktur; `pcb_katmanlar.pdf` 5. sayfadaki
@@ -193,7 +199,7 @@ Neyin birebir, neyin yaklaşık olduğu:
 - **Kılıf ölçüsünde doğru, ayrıntıda genel:** parça gövdeleri KiCad'in 3B kitaplığındaki (CC BY-SA 4.0) kılıf
   modelleridir; üzerlerinde üretici yazısı / parça kodu yoktur, renkleri seçilen markaya göre değişebilir
   (ör. elektrolitik kondansatör, klemens).
-- **Elle çizilen:** R80 / R81 dik fren dirençleri (kitaplıktaki model kare gövdeli başka bir dirençtir). U2 için, açık pedi olmayan aynı gövdeli SOIC-8 modeli kullanıldı.
+- **Elle çizilen:** R80 / R81 fren dirençleri (KiCad kitaplığında bu parçanın modeli yoktur; üretici ölçülerinden çizildi). U2 için, açık pedi olmayan aynı gövdeli SOIC-8 modeli kullanıldı.
 - **Üretim seçimine bağlı:** kart rengi (yeşil maske, beyaz yazı) ve ped kaplaması (kalay / HASL görünümü).
 - **Çizilmeyen:** lehim, MOSFET soğutucusu ve vidaları, kablolar. MOSFET bacakları kesilmemiş boydadır.
 
@@ -290,7 +296,51 @@ içindeki op-amp ve karşılaştırıcılar) ve aynı bacakları kullanır.
 5. Karşılaştırıcı çıkışı her anahtarlamadan sonra 3 µs körlenir (TIM1 körleme girişi ya da "break" süzgeci).
 6. Bu yöntem **faz ucunun toprağa kısa devresini görmez** (akım şöntten geçmez); o arızada yalnızca dış sigorta korur.
 
+## Rev J: bölgelere ayrılmış yerleşim
+
+(Rev I atlandı: baskıda "I" harfi "1" ile karışır.)
+
+Rev H'de fren devresi, işlemcinin ölçüm devreleri ile besleme girişi arasında kalmış, parçalar iç içe girmişti. Bu
+incelemede her parçaya "hangi işe ait, o iş kartın neresinde" diye bakıldı ve kart soldan sağa beş bölgeye ayrıldı.
+**Devre şeması değişmedi** (aynı 192 parça, aynı bağlantılar); değişen yalnız yerleşim, fren direncinin montaj biçimi
+ve kart boyudur.
+
+| Bölge | Yeri (x, mm) | İçindekiler |
+|---|---|---|
+| Kumanda | 0 – 45 | İşlemci, akım / BEMF / pot ölçüm süzgeçleri, programlama ve kumanda konnektörleri |
+| Ayırma şeridi | 45 – 52 (üst yarı) | Boş; kenarında yalnız bara gerilimi bölücüsünün üst direnci (R1) durur |
+| Giriş ve besleme | 46 – 72 | J1, ters bağlantı koruması (U7, Q7), C1, TVS, 12 V ve 3,3 V besleme |
+| Güç katı | 73 – 160 | Üç faz dilimi (sürücü, iki MOSFET, şönt), bara kondansatörleri, motor klemensleri |
+| Fren | 160 – 180 | U8 → Q8 → anahtarlama bakırı → R80, R81; D21 |
+
+| # | Bulgu (Rev H) | Yapılan |
+|---|---|---|
+| 1 | Fren devresi işlemcinin yanındaydı: R81'in bir ucu W fazı akım ölçüm hücresinin içine giriyor, BEMF_U ölçüm hattı (alt yüz) fren anahtarlama pedinin **0,38 mm** yanından geçiyordu; U8 işlemcinin süzme kondansatörlerine komşuydu | Fren, kartın sağ ucunda kendi bölgesine taşındı. Anahtarlama bakırı ile en yakın ölçüm pedi arası artık **18 mm**. İşlemcinin fren çıkışı (PB7) tek bir mantık hattıyla oraya gider |
+| 2 | Fren dirençleri dikti: 31 mm yüksek, tek bacak üstünde. Üreticinin belgesinde böyle bir montaj biçimi yoktur; titreşen bir makinede bacak zamanla yorulur | Dirençler **yatay**, üreticinin kendi bacak biçimiyle (delik aralığı 33 mm, gövde ekseni karttan 8 mm yukarıda — Vishay 28730, sayfa 10). Yükseklik ≈ 12 mm; kartın en yüksek parçası yine kondansatörlerdir (25 mm). Ayak izi projeye özeldir: `kicad/bldc_surucu.pretty` |
+| 3 | Sıcak çalışan dirençler C1 elektrolitiğine 7 mm uzaktaydı | En yakın elektrolitiğe (C4) **10,7 mm**, en yakın başka parçaya 5,3 mm. Bunun için C4 sıranın 4,5 mm yukarısına alındı |
+| 4 | Giriş MOSFET'i Q7 ile motor klemensi J2 arasında 0,11 mm vardı | Giriş grubu (J1, U7, Q7) 2 mm sola alındı: aralık 2,1 mm. Takılan parçalar arasında en dar aralık artık 0,19 mm |
+| 5 | Bara gerilimi bölücüsünün üst direnci R1, 12 V dönüştürücünün (U2) yanındaydı; ölçüm hattı (fren eşiği de bu hattan okunur) dönüştürücünün içinden geçmek zorundaydı. Yeni yerleşimin ilk çiziminde bu hattın bir geçiş deliği anahtarlama bakırına 0,4 mm yakın çıktı; yeni yerleşim denetimi yakaladı | R1 ayırma şeridine, bara bakırının kenarına alındı: ölçüm hattı dönüştürücüye uğramadan işlemciye gider. R7 de çevrildi (anahtarlama ucu ölçüm hücresine değil entegreye bakar). Üst yüzde anahtarlama bakırı ↔ ölçüm bakırı: 7,0 mm (Rev H'de 6,1 mm) |
+| 6 | "HATA" LED yazısı ile "DIS SIGORTA SART: 20A" yazısı aynı satırda bitişikti ("HATA DIS SIGORTA SART" diye okunuyordu) | Sigorta yazısı iki satır hâlinde J1'in soluna alındı |
+| 7 | Sağdaki orta montaj deliği yeni fren bölgesine denk geliyordu | W fazı ile fren arasına alındı (156,5 ; 35). Sağ üst delik yeni köşede (176 ; 4) |
+
+**Bedeli:** kart 162 mm'den **180 mm**'ye uzadı (alan %11 arttı; tahmini PCB maliyeti kart başına + 0,3–0,6 USD, 100 adet
+için tahmindir). **Montaj deliklerinin yeri değişti**; kutu ya da taşıyıcı Rev H ölçüsüne göre hazırlandıysa uymaz.
+
+**Kalıcı denetim:** `check_pcb.py` artık her üretimde yerleşimi de ölçer ve sınır aşılırsa üretim dosyalarını
+çıkarmaz: fren direnci ↔ elektrolitik ≥ 10 mm, fren direnci ↔ başka parça ≥ 4 mm, fren anahtarlama bakırı ↔ ölçüm
+ağları ≥ 10 mm, 12 V dönüştürücünün anahtarlama bakırı ↔ ölçüm ağları ≥ 3 mm, takılan iki parça arası ≥ 0,10 mm.
+
+**Denenip vazgeçilen:** W fazı ölçüm hücresini 1 mm sola kaydırmak. İşlemcinin sağındaki geçiş kanalını daralttı ve
+yollar çizilemedi; geri alındı.
+
+**Yapılmayan (öneri):** üretim testi için test noktaları (3V3, 12 V, bara, akım ölçüm çıkışları) hâlâ yok; ayırma
+şeridinde yerleri var.
+
+Kart yeniden yönlendirildi. **Rev H ve öncesinin Gerber / PCB dosyaları kullanılmamalıdır.**
+
 ## Rev H: sigortasız giriş ve yerleşim incelemesi
+
+> Fren devresinin yeri ve fren dirençlerinin montajı Rev J'de değişti; aşağıda bunlarla ilgili ölçüler Rev H'ye aittir.
 
 **1. Sigorta kaldırıldı** (ürün sahibinin kararı). Giriş klemensi doğrudan ideal diyot MOSFET'ine (Q7) gider.
 
@@ -324,7 +374,7 @@ işaret yolları sırasıyla izlendi.
   frenlemede çevre sıcaklığı ölçülmelidir.
 - **Fren anahtarlama düğümü** W fazı akım ölçüm hücresine 0,8 mm yakın (R81'in ucu ↔ R22). Altında kesintisiz GND düzlemi (0,2 mm) olduğu
   için aradaki kapasite çok küçüktür; prototipte fren çalışırken akım ölçümündeki gürültüye bakılmalıdır.
-- **Bara bölücüsünün üst direnci** (R1) düşürücünün (U2) yanında, alt direnci ve kondansatörü işlemcinin yanındadır:
+- **Bara bölücüsünün üst direnci** (R1) düşürücünün (U2) yanında (Rev J'de ayırma şeridine alındı), alt direnci ve kondansatörü işlemcinin yanındadır:
   uzun hat düşük empedanslıdır (2 kΩ) ve ucunda süzülür. Akım ölçüm ve BEMF bölücüleri de aynı düzendedir.
 - **Kristal, süzme kondansatörleri, bootstrap parçaları, kapı dirençleri, şönt ve Kelvin uçları** ait oldukları
   bacağın yanındadır (`check_design.py` ve `check_pcb.py` her üretimde denetler).
@@ -346,7 +396,7 @@ enerjiyi baraya geri basar; trafolu besleme bunu geri alamaz, dört bara kondans
 
 | Parça | Görevi |
 |---|---|
-| R80, R81 — 2 × 8,2 Ω, 7 W tel sargılı (Vishay AC07), paralel = 4,1 Ω, **dik monte** | Frenleme enerjisini ısıya çevirir |
+| R80, R81 — 2 × 8,2 Ω, 7 W tel sargılı (Vishay AC07), paralel = 4,1 Ω, **yatay montaj** (Rev J) | Frenleme enerjisini ısıya çevirir |
 | Q8 — Si4190ADY (100 V, 8,8 mΩ, SO-8) | Dirençleri baraya bağlar |
 | D21 — ES1D | Dirençlerin endüktansı için serbest geçiş diyodu |
 | U8 — LM5109B (yalnız alt çıkışı), R82 10 Ω, R83 10 kΩ, C81, C82 | İşlemcinin 3,3 V'luk çıkışını 12 V'luk kapı sürmesine çevirir |
@@ -612,10 +662,11 @@ Bunlar tasarım kararıdır; ürünün kullanım yerine göre ek maliyetle gider
 | Bağlantı kural denetimi: sürülmeyen giriş, çakışan çıkış, kaynaksız besleme, boşta uç (`check_design.py`) | 0 hata |
 | Çalışma mantığı ↔ devre: entegre bacak numaraları veri sayfalarıyla, işlemci bacak işlevleri, güç yolu, ters besleme koruması, faz başına 5 işlev zinciri, ölçümler ve girişler (`check_design.py` bölüm 4) | 0 hata; kasıtlı 33 bağlantı hatasının 33'ü yakalandı (`test_check.py`) |
 | Klemens / konnektör baskı yazıları ↔ yanlarındaki pedlerin ağı (`check_pcb.py`) | 45 yazı, 0 uyumsuzluk |
-| Baskı yazılarının okunurluğu: ped / delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde olmama (`check_pcb.py`) | 94 yazı, 0 hata |
+| Baskı yazılarının okunurluğu: ped / delik üstünde, parça altında, parça çizgisinde, kart kenarında ya da başka yazının üstünde olmama (`check_pcb.py`) | 103 yazı, 0 hata |
 | Akım ölçüm hatları: ölçüm uçları şönt pedlerinin iç kenarında ve ortada, iki hat yan yana (`check_pcb.py`) | 3 faz, 0 hata (bkz. `uretim/denetim_raporu.txt`) |
 | Parça zorlanması: 63 kondansatör (gerilim), 68 direnç (güç, gerilim), şöntler | 0 hata |
 | Fren devresi: eşik aralığı (besleme ↔ aşırı gerilim kesmesi), fren gücü ve enerjisi, Q8 sıcaklığı (`check_design.py` 3.75) | 0 hata; duruş enerjisi **varsayıma** dayanır |
+| Yerleşim: fren direnci ↔ elektrolitik (≥ 10 mm), fren bakırı ↔ ölçüm ağları (≥ 10 mm), 12 V dönüştürücü ↔ ölçüm ağları (≥ 3 mm), parça aralığı (≥ 0,10 mm) (`check_pcb.py`) | 10,7 mm / 18,4 mm / 7,0 mm / 0,19 mm, 0 hata |
 | Faz akımı yolları: üst yüzdeki üç faz dolgusunun en dar yeri (`check_pcb.py`) | 8,0 mm şerit, en dar yer 5,6 mm (2,2 mm boyunca); sınır 5 mm |
 | Şönt açık devre arızası: işlemci bacağı gerilimi ve akımı, kıskaç diyodu kaçağının ölçüme etkisi (`check_design.py` 3.4) | 0 hata |
 | Devre hesapları: LM5017, LDL1117, LM5109B + MOSFET, akım ölçümü, bölücüler, klemens korumaları, TVS, sigorta, ters besleme koruması (Q7 ısısı, 100 V sınırları) | 0 hata |

@@ -19,6 +19,7 @@ PCB = os.path.join(KDIR, D.PROJECT + ".kicad_pcb")
 PRO = os.path.join(KDIR, D.PROJECT + ".kicad_pro")
 WORK = os.environ.get("BLDC_WORK", os.path.join(HERE, "..", "build"))
 FPDIR = "/usr/share/kicad/footprints"
+LOCAL_LIB = "bldc_surucu"         # footprints of this project: kicad/bldc_surucu.pretty (listed in kicad/fp-lib-table)
 W, H = D.BOARD_W, D.BOARD_H
 
 
@@ -154,9 +155,6 @@ def rectpts(x1, y1, x2, y2):
 
 
 # ------------------------------------------------------------------ stage 1: placement + power copper
-_REMOVED = []
-
-
 def tune_footprint(fp, name):
     """library footprints that need adapting to this board"""
     if name.startswith("NetTie"):
@@ -185,36 +183,6 @@ def tune_footprint(fp, name):
                 a, e = item.GetStart0(), item.GetEnd0()
                 a, e = P(max(-1.0, min(1.0, ToMM(a.x))), ToMM(a.y)), P(max(-1.0, min(1.0, ToMM(e.x))), ToMM(e.y))
                 item.SetStart0(a); item.SetEnd0(e); item.SetStart(a); item.SetEnd(e)
-    if name == "R_Axial_Power_L25.0mm_W9.0mm_P7.62mm_Vertical":
-        # brake resistor: the library outline is a 9 mm square cement resistor; the part is a round wirewound
-        # resistor (Vishay AC07: 7.5 mm diameter, 26 mm long) standing on pad 1, its other lead bent down to pad 2
-        import math
-        for item in list(fp.GraphicalItems()):
-            if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.F_SilkS, pcbnew.F_Fab) and isinstance(item, pcbnew.FP_SHAPE):
-                fp.Remove(item)
-                _REMOVED.append(item)        # pcbnew's Python wrapper breaks when a removed item is garbage-collected
-
-        def seg(layer, x1, y1, x2, y2, w):
-            sh = pcbnew.FP_SHAPE(fp, pcbnew.SHAPE_T_SEGMENT)
-            sh.SetLayer(layer); sh.SetWidth(FromMM(w))
-            sh.SetStart0(P(x1, y1)); sh.SetEnd0(P(x2, y2)); sh.SetStart(P(x1, y1)); sh.SetEnd(P(x2, y2))
-            fp.Add(sh)
-
-        def ring(layer, r, w, a0=0.0, n=40):
-            pts = [(r * math.cos(a0 + (2 * math.pi - 2 * a0) * k / n), r * math.sin(a0 + (2 * math.pi - 2 * a0) * k / n))
-                   for k in range(n + 1)]
-            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-                seg(layer, x1, y1, x2, y2, w)
-            return pts[0], pts[-1]
-
-        # courtyard: a 9.5 mm circle (room for bodies up to 9 mm, so that other makes of 7 W wirewound resistor
-        # fit as well) + a strip to pad 2
-        a0 = math.asin(1.45 / 4.75)
-        (xs, ys), (xe, ye) = ring(pcbnew.F_CrtYd, 4.75, 0.05, a0)
-        seg(pcbnew.F_CrtYd, xs, ys, 9.07, 1.45, 0.05); seg(pcbnew.F_CrtYd, 9.07, 1.45, 9.07, -1.45, 0.05)
-        seg(pcbnew.F_CrtYd, 9.07, -1.45, xe, ye, 0.05)
-        ring(pcbnew.F_Fab, 3.75, 0.1); seg(pcbnew.F_Fab, 0, 0, 7.62, 0, 0.1)
-        ring(pcbnew.F_SilkS, 3.87, 0.12, math.asin(1.6 / 3.87)); seg(pcbnew.F_SilkS, 3.87, 0, 6.1, 0, 0.12)
     if "ThermalVias" in name:
         for pad in fp.Pads():
             if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ToMM(pad.GetDrillSize().x) < 0.3:
@@ -240,7 +208,7 @@ def place():
     import sexpr
     for part in D.PARTS:
         lib, name = part["fp"].split(":")
-        fp = pcbnew.FootprintLoad(os.path.join(FPDIR, lib + ".pretty"), name)
+        fp = pcbnew.FootprintLoad(os.path.join(KDIR if lib == LOCAL_LIB else FPDIR, lib + ".pretty"), name)
         if fp is None:
             raise SystemExit(f"footprint not found: {part['fp']}")
         tune_footprint(fp, name)
@@ -300,11 +268,11 @@ def power_copper(B):
     # Bottom layer: a wide pour under the terminal and up to the board edge; top layer: a strip along the edge that
     # carries the source pad; ten vias stitch the two.  The pour also reaches C80.  Foreign vias may pass through the
     # bottom pour (router: SOFT_ZONES).
-    qx = D.QX
-    B.zone("VIN", Bk, [(xu - 26.6, 0.7), (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 25.0),
-                       (xu - 21.5, 25.0), (xu - 21.5, 10.2), (xu - 26.6, 10.2)], prio=5, name="VIN_BOTTOM")
-    B.zone("VIN", F, [(xu - 26.6, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
-                      (xu - 21.4, 3.5), (xu - 21.4, 8.2), (xu - 26.6, 8.2)], prio=5, name="VIN_TOP")
+    qx, xi = D.QX, D.XI
+    B.zone("VIN", Bk, [(xi - 26.6, 0.7), (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xi - 14.0, 14.6), (xi - 14.0, 25.0),
+                       (xi - 21.5, 25.0), (xi - 21.5, 10.2), (xi - 26.6, 10.2)], prio=5, name="VIN_BOTTOM")
+    B.zone("VIN", F, [(xi - 26.6, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
+                      (xi - 21.4, 3.5), (xi - 21.4, 8.2), (xi - 26.6, 8.2)], prio=5, name="VIN_TOP")
     for vx in (qx - 11.1, qx - 9.75, qx - 8.4, qx - 7.05, qx - 5.7):
         for vy in (1.45, 2.75):
             B.via("VIN", vx, vy, 1.0, 0.5)
@@ -319,29 +287,27 @@ def power_copper(B):
     B.via("VBUS", qx - 5.5, 4.5, 0.6, 0.3)
     B.track("VBUS", pcbnew.In2_Cu, [(qx - 5.5, 4.5), (qx - 5.5, 15.25), (qx - 4.5, 15.25)], 0.3)
     # DC bus (+) on the bottom layer under the whole power stage (and under the drain pad of Q7)
-    # (the tab at x = xu - 21 ... xu - 13.4 reaches the bus-side lead of brake resistor R80)
-    B.zone("VBUS", Bk, [(xu - 26.4, 32.6), (xu - 21.0, 32.6), (xu - 21.0, 25.5), (xu - 13.4, 25.5), (xu - 13.4, 15.2), (qx - 4.9, 15.2), (qx - 4.9, 6.0),
-                        (qx + 5.2, 6.0), (qx + 5.2, 15.0), (W - 2.5, 15.0), (W - 2.5, H - 1.0), (xu - 26.4, H - 1.0)],
+    B.zone("VBUS", Bk, [(xu - 26.4, 32.6), (xu - 13.4, 32.6), (xu - 13.4, 15.2), (qx - 4.9, 15.2), (qx - 4.9, 6.0),
+                        (qx + 5.2, 6.0), (qx + 5.2, 15.0), (D.X0["W"] + 13.0, 15.0), (D.X0["W"] + 13.0, 13.2),
+                        (W - 2.5, 13.2), (W - 2.5, H - 1.0), (xu - 26.4, H - 1.0)],
            prio=3, name="VBUS_BOTTOM")
-    # ---- brake chopper: Q8 drain -> the switched ends of R80 / R81 and the anode of D21, on the top layer
-    bx, by = D.BRK_X, D.BRK_Y
-    B.zone("BRK_SW", F, [(bx + 3.35, by - 12.0), (bx + 5.6, by - 12.0), (bx + 5.6, by + 2.6), (bx + 7.6, by + 2.6),
-                         (bx + 7.6, by + 5.1), (bx + 2.0, by + 5.1), (bx - 0.4, by + 6.8), (bx - 0.4, by + 10.9),
-                         (bx - 7.7, by + 10.9), (bx - 7.7, by + 8.2), (bx - 3.8, by + 4.3), (bx - 3.8, by + 2.2),
-                         (bx - 1.6, by), (bx - 1.6, by - 1.8), (bx + 2.0, by - 1.8), (bx + 3.35, by - 3.2)],
-           prio=4, name="BRK_SW")
-    # Q8 source -> ground plane: a top-layer patch under the package and four vias below it
-    # (the patch stops short of the gate pad, which lies in the same pad row as the three source pads)
-    B.zone("GND", F, [(bx - 1.7, by - 12.1), (bx + 2.95, by - 12.1), (bx + 2.95, by - 5.4), (bx + 1.0, by - 5.4),
-                      (bx + 1.0, by - 8.55), (bx - 1.7, by - 8.55)], prio=4, name="GND_BRAKE")
-    for vx in (bx + 1.6, bx + 2.5):
-        for vy in (by - 6.9, by - 5.95):
+    # ---- brake chopper, in its own zone at the right-hand end of the board (Rev J)
+    #   bus pour (bottom) -> lower pads of R80 / R81 -> resistors -> upper pads -> BRK_SW copper (top) -> Q8 -> ground
+    bx, by, q8x, q8y = D.BRK_X, D.BRK_Y, D.Q8_X, D.Q8_Y
+    # switched node: Q8's drain row, the upper pad of both resistors and the anode of D21
+    B.zone("BRK_SW", F, rectpts(bx - 1.8, q8y + 1.75, bx + 12.75, by + 1.8), prio=4, name="BRK_SW")
+    # Q8 source -> ground plane: a top-layer patch above the three source pads, six vias in it
+    # (the patch stops short of the gate pad, which lies in the same pad row)
+    B.zone("GND", F, rectpts(q8x - 1.3, q8y - 6.6, q8x + 2.9, q8y - 1.6), prio=4, name="GND_BRAKE")
+    for vx in (q8x - 0.6, q8x + 0.8, q8x + 2.2):
+        for vy in (q8y - 5.8, q8y - 4.5):
             B.via("GND", vx, vy)
-    # gate: R83 pad 1 -> R82 pad 2 -> Q8 pin 4, 4 mm in all
-    B.track("BRK_G", F, [(bx - 2.975, by - 9.63), (bx - 2.975, by - 7.7), (bx - 0.525, by - 7.7)], 0.4)
-    # D21 cathode -> bus pour on the bottom layer, through a via beside the pad
-    B.track("VBUS", F, [(bx + 10.2, by + 3.9), (bx + 12.3, by + 3.9)], 0.6)
-    B.via("VBUS", bx + 12.3, by + 3.9, 0.8, 0.4)
+    # D21 cathode -> bus pour on the bottom layer, through two vias above the pad
+    dx = bx + 11.3
+    B.track("VBUS", F, [(dx - 0.6, 24.2), (dx - 0.6, 21.9)], 0.6)
+    B.track("VBUS", F, [(dx + 0.6, 24.2), (dx + 0.6, 21.9)], 0.6)
+    for vx in (dx - 0.6, dx + 0.6):
+        B.via("VBUS", vx, 21.9, 0.8, 0.4)
     for ph, x0 in D.X0.items():
         # phase node: FET pins -> straight strip -> motor terminal
         B.zone(f"PH_{ph}", F, [(x0 + 2.0, 3.6), (x0 + 10.0, 3.6), (x0 + 10.0, fy - 4.6), (x0 + 11.0, fy - 3.6),

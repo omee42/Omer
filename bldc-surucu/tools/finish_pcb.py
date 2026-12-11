@@ -17,12 +17,15 @@ IGNORED = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "si
 # reference designators that get a hand-picked silkscreen position (x, y, rotation).  Every position stands
 # beside its part, never on it: check_pcb.py fails the export if a text lies on a pad, under a part or on a line.
 REFPOS = {
-    "J1": (46.6, 3.2, 0), "Q7": (D.QX + 5.9, 13.4, 90), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
+    "J1": (D.XI - 28.6, 3.2, 0), "Q7": (D.QX + 5.9, 13.4, 90), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
     "J4": (D.X0["W"] + 13.4, 10.4, 0),
-    "D1": (65.3, 33.0, 0), "U8": (43.0, 20.7, 0), "R80": (44.2, 27.6, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
+    "D1": (65.3, 33.0, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
     "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (17.5, 26.0, 90),
     "C1": (D.X0["U"] - 6.5, 32.7, 0), "C2": (D.X0["V"] - 8.0, 10.6, 0), "C3": (D.X0["W"] - 8.0, 10.6, 0),
-    "C4": (D.X0["W"] + 19.5, 10.6, 0),
+    "C4": (D.X0["W"] + 19.5, D.C4_Y - 9.4, 0),
+    # brake zone
+    "U8": (D.U8_X - 3.3, D.U8_Y - 4.3, 0), "Q8": (D.Q8_X + 3.4, D.Q8_Y, 90), "D21": (D.BRK_X + 11.3, 20.2, 0),
+    "R80": (D.BRK_X - 4.8, 43.5, 90), "R81": (D.BRK_X + 13.9, 48.0, 90),
 }
 for _ph, _x0 in D.X0.items():
     _k = "UVW".index(_ph)
@@ -62,13 +65,16 @@ def silkscreen(B, board):
     t("BLDC SURUCU", 24.0, 8.6, 1.05)
     t("500W 40V 3F", 24.0, 10.6, 1.05)
     t(f"REV {D.REV}", 24.0, 12.6, 1.05)
-    t("DIS SIGORTA SART: 20A", 40.6, 5.3, 0.8)       # no fuse on the board: the supply line must carry one
-    t("+40V", 52.0, 13.05, 0.9, thick=0.16)
-    t("GND", 57.08, 13.0, 0.9, thick=0.16)
+    t("DIS SIGORTA", D.XI - 34.0, 8.6, 0.8)
+    t("SART: 20A", D.XI - 34.0, 10.2, 0.8)       # no fuse on the board: the supply line must carry one
+    t("+40V", D.XI - 24.0, 13.05, 0.9, thick=0.16)
+    t("GND", D.XI - 18.92, 13.0, 0.9, thick=0.16)
     for ph, x0 in D.X0.items():
         t(ph, x0 + 6.0, 14.8, 2.4, thick=0.4)
     for x, s in ((10.0, "PWR"), (19.0, "DURUM"), (28.0, "HATA")):
         t(s, x + 0.8, 5.3, 0.8)
+    t("FREN", D.Q8_X + 1.5, D.U8_Y - 6.6, 1.0)
+    t("SICAK YUZEY", D.BRK_X - 4.8, 55.0, 0.8, rot=90)        # the brake resistors run hot
     t("J6 SWD", 5.4, D.J6_Y - 2.5, 0.7)
     for i, s in enumerate(("3V3", "CLK", "GND", "DIO", "RST")):
         t(s, 5.6, D.J6_Y + 2.54 * i, 0.7, just="left")
@@ -89,8 +95,9 @@ def silkscreen(B, board):
     t(f"STM32G431RBT6 + 3 x LM5109B + 6 x IPP045N10N3G     REV {D.REV}  {D.DATE}", 105.0, 35.7, 1.3, layer=BS)
     t("DIKKAT: MOSFET SOGUTUCU YUZEYLERI CANLIDIR - IZOLASYON PEDI KULLANIN", 105.0, 59.5, 1.3, layer=BS,
       thick=0.2)
-    t("+40V", 52.0, 13.0, 1.4, layer=BS, thick=0.22)
-    t("GND", 57.3, 15.2, 1.4, layer=BS, thick=0.22)
+    t("+40V", D.XI - 24.0, 13.0, 1.4, layer=BS, thick=0.22)
+    t("GND", D.XI - 18.7, 15.2, 1.4, layer=BS, thick=0.22)
+    t("FREN DIRENCI 2 x 8R2 7W - SICAK", D.BRK_X + 4.5, 48.0, 1.1, layer=BS, rot=90)
     t("KARTTA SIGORTA YOK", 32.0, 6.0, 1.1, layer=BS)
     t("DIS SIGORTA SART: 20A, >= 60V DC", 32.0, 7.8, 1.1, layer=BS)
     for ph, x0 in D.X0.items():
