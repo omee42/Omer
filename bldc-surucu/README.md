@@ -309,7 +309,7 @@ işaret yolları sırasıyla izlendi.
 |---|---|---|
 | 1 | Fren devresi, sigorta ile işlemci arasına sıkıştırılmıştı: 9 parça çiftinde boşluk 0,01–0,10 mm (U8–sigorta, Q8–C80, D21–C1, D21–R81 …) | Sigortadan boşalan alan kullanıldı: U8, Q8 ve kapı parçaları 1,7–2,5 mm yukarı alındı, C81 U8'in besleme bacaklarının hemen üstüne kondu, D21 ve R81 kaydırıldı. Bu bölgede en küçük boşluk artık 0,2 mm (iki direncin gövdeleri arası 2,2 mm) |
 | 2 | Her fazda bootstrap kondansatörü ve PWM çekme dirençleri sürücü entegresine 0,07–0,12 mm; C79–U7 0,07 mm; C22–R26 ve FB1–R18 0,14 mm | 0,1–0,2 mm kaydırıldı. Takılmayan snubber yerleri (0,08 mm) ve J2–Q7 (0,11 mm) dışında bütün boşluklar ≥ 0,15 mm |
-| 3 | Dördüncü montaj deliği (H4) kartın üst kenarının ortasına yakın, simetrisiz bir yerdeydi; sol üst köşe desteksizdi | H4 sol üst köşeye alındı (4 mm, 4 mm); sağ üst köşedeki H2 ile simetrik. SWD ve UART konnektörleri 6,5 mm aşağı kaydı |
+| 3 | Dördüncü montaj deliği (H4) kartın üst kenarının ortasına yakın, simetrisiz bir yerdeydi; sol üst köşe desteksizdi | H4 sol üst köşeye alındı (4 mm, 4 mm); sağ üst köşedeki H2 ile simetrik. SWD konnektörü 5,5 mm, UART konnektörü 4,5 mm aşağı kaydı |
 | 4 | Giriş akımı klemensten sigortaya gidip alt yüzden geri dönüyordu (≈ 60 mm, işlemcinin 7 mm üstünden) | Klemens Q7'nin hemen yanında: akım doğrudan geçer; işlemcinin üstünden güç akımı geçmez |
 | 5 | D14 ve C73, Rev G'de yer açmak için 0,3–0,4 mm kaydırılmıştı | Asıl yerlerine döndü |
 | 6 | Kart adı yazısı parçaların arasında, okunması güç bir yerdeydi | Sol üstteki boş alana alındı |
