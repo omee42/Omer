@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "Faz W: kapı sürücü, yarım köprü, ölçümler")
-    (date "2026-12-10")
-    (rev "G")
+    (date "2026-12-11")
+    (rev "H")
     (company "omee42")
     (comment 1 "PWM -> sürücü -> yarım köprü -> motor ucu;  akım ve BEMF ölçümü")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -2666,8 +2666,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "3bd93553-a974-54a7-97f6-1530043482a7")
-    (property "Reference" "#PWR084"
+    (uuid "a14539d6-1bda-514f-b91c-fcf6b50eda6c")
+    (property "Reference" "#PWR083"
       (at 45.72 71.12 0)
       (effects
         (font
@@ -2704,12 +2704,12 @@
       )
     )
     (pin "1"
-      (uuid "3c7fc1a0-08b1-5b1c-8d15-dcacbb91893a")
+      (uuid "3d914682-cd26-532a-86f9-45212e995812")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR084")
+          (reference "#PWR083")
           (unit 1)
         )
       )
@@ -2790,8 +2790,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "da4bb08e-3701-5ea4-a9b6-4601f592a2d1")
-    (property "Reference" "#PWR085"
+    (uuid "3bd93553-a974-54a7-97f6-1530043482a7")
+    (property "Reference" "#PWR084"
       (at 58.42 88.9 0)
       (effects
         (font
@@ -2828,12 +2828,12 @@
       )
     )
     (pin "1"
-      (uuid "428d92da-319b-5e8b-80b3-2b239061982c")
+      (uuid "3c7fc1a0-08b1-5b1c-8d15-dcacbb91893a")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR085")
+          (reference "#PWR084")
           (unit 1)
         )
       )
@@ -2846,8 +2846,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "ea89d39e-a9f3-51fe-b47e-728f0e21743d")
-    (property "Reference" "#PWR086"
+    (uuid "da4bb08e-3701-5ea4-a9b6-4601f592a2d1")
+    (property "Reference" "#PWR085"
       (at 73.66 68.58 0)
       (effects
         (font
@@ -2884,12 +2884,12 @@
       )
     )
     (pin "1"
-      (uuid "4715a2e1-e174-53c9-a67b-3051f72443ad")
+      (uuid "428d92da-319b-5e8b-80b3-2b239061982c")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR086")
+          (reference "#PWR085")
           (unit 1)
         )
       )
@@ -2979,8 +2979,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "f4598ada-df69-5958-9611-d6a359fb0141")
-    (property "Reference" "#PWR087"
+    (uuid "ea89d39e-a9f3-51fe-b47e-728f0e21743d")
+    (property "Reference" "#PWR086"
       (at 45.72 48.26 0)
       (effects
         (font
@@ -3017,12 +3017,12 @@
       )
     )
     (pin "1"
-      (uuid "d599e949-d67b-5ee8-a0cb-afd74b9c0379")
+      (uuid "4715a2e1-e174-53c9-a67b-3051f72443ad")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR087")
+          (reference "#PWR086")
           (unit 1)
         )
       )
@@ -3112,8 +3112,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "74ebda73-507f-5ee7-a24b-e2622dad2cff")
-    (property "Reference" "#PWR088"
+    (uuid "f4598ada-df69-5958-9611-d6a359fb0141")
+    (property "Reference" "#PWR087"
       (at 55.88 48.26 0)
       (effects
         (font
@@ -3150,12 +3150,12 @@
       )
     )
     (pin "1"
-      (uuid "2b2c40cc-4107-505c-be07-77ebced79335")
+      (uuid "d599e949-d67b-5ee8-a0cb-afd74b9c0379")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR088")
+          (reference "#PWR087")
           (unit 1)
         )
       )
@@ -3234,8 +3234,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "16291b59-830a-57c0-8ce5-d566b43155e5")
-    (property "Reference" "#PWR089"
+    (uuid "74ebda73-507f-5ee7-a24b-e2622dad2cff")
+    (property "Reference" "#PWR088"
       (at 66.04 35.56 0)
       (effects
         (font
@@ -3271,12 +3271,12 @@
       )
     )
     (pin "1"
-      (uuid "ed944e28-34ea-5ec7-9412-1b0056ac2387")
+      (uuid "2b2c40cc-4107-505c-be07-77ebced79335")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR089")
+          (reference "#PWR088")
           (unit 1)
         )
       )
@@ -3902,8 +3902,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "23f2839e-6a57-5467-8a3a-9223a2cd8629")
-    (property "Reference" "#PWR090"
+    (uuid "16291b59-830a-57c0-8ce5-d566b43155e5")
+    (property "Reference" "#PWR089"
       (at 149.86 35.56 0)
       (effects
         (font
@@ -3939,12 +3939,12 @@
       )
     )
     (pin "1"
-      (uuid "789acb6a-c603-541c-9a9c-219dab9fc379")
+      (uuid "ed944e28-34ea-5ec7-9412-1b0056ac2387")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR090")
+          (reference "#PWR089")
           (unit 1)
         )
       )
@@ -4034,8 +4034,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "ecbc3994-2d74-5a2e-8eee-87b2f39c2e1e")
-    (property "Reference" "#PWR091"
+    (uuid "23f2839e-6a57-5467-8a3a-9223a2cd8629")
+    (property "Reference" "#PWR090"
       (at 166.37 48.26 0)
       (effects
         (font
@@ -4072,12 +4072,12 @@
       )
     )
     (pin "1"
-      (uuid "f3925b2c-e406-5409-873c-775d6a156966")
+      (uuid "789acb6a-c603-541c-9a9c-219dab9fc379")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR091")
+          (reference "#PWR090")
           (unit 1)
         )
       )
@@ -4167,8 +4167,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "d66b9297-9502-54c7-bb83-1d2f29d0f96c")
-    (property "Reference" "#PWR092"
+    (uuid "ecbc3994-2d74-5a2e-8eee-87b2f39c2e1e")
+    (property "Reference" "#PWR091"
       (at 182.88 48.26 0)
       (effects
         (font
@@ -4205,12 +4205,12 @@
       )
     )
     (pin "1"
-      (uuid "b4c5d01d-57d0-543f-8d8b-eb78f2b995f9")
+      (uuid "f3925b2c-e406-5409-873c-775d6a156966")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR092")
+          (reference "#PWR091")
           (unit 1)
         )
       )
@@ -4494,8 +4494,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "c3cb7e4b-3223-5e21-9ed6-e46de3f401c4")
-    (property "Reference" "#PWR093"
+    (uuid "d66b9297-9502-54c7-bb83-1d2f29d0f96c")
+    (property "Reference" "#PWR092"
       (at 201.93 99.06 0)
       (effects
         (font
@@ -4532,12 +4532,12 @@
       )
     )
     (pin "1"
-      (uuid "6114d58f-0838-5242-a2fb-b510e18df4ee")
+      (uuid "b4c5d01d-57d0-543f-8d8b-eb78f2b995f9")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR093")
+          (reference "#PWR092")
           (unit 1)
         )
       )
@@ -4808,8 +4808,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "75b90534-ad7b-556b-bbc8-396f96393429")
-    (property "Reference" "#PWR094"
+    (uuid "c3cb7e4b-3223-5e21-9ed6-e46de3f401c4")
+    (property "Reference" "#PWR093"
       (at 142.24 137.16 0)
       (effects
         (font
@@ -4846,12 +4846,12 @@
       )
     )
     (pin "1"
-      (uuid "7fb52d76-665c-528f-9a5d-065f69e75d98")
+      (uuid "6114d58f-0838-5242-a2fb-b510e18df4ee")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR094")
+          (reference "#PWR093")
           (unit 1)
         )
       )
@@ -5168,8 +5168,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "82c545a9-83e7-506c-92a1-3c154940b8e1")
-    (property "Reference" "#PWR095"
+    (uuid "75b90534-ad7b-556b-bbc8-396f96393429")
+    (property "Reference" "#PWR094"
       (at 193.04 132.08 0)
       (effects
         (font
@@ -5206,12 +5206,12 @@
       )
     )
     (pin "1"
-      (uuid "eacfc4a5-e594-5454-9e17-9716c914f960")
+      (uuid "7fb52d76-665c-528f-9a5d-065f69e75d98")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR095")
+          (reference "#PWR094")
           (unit 1)
         )
       )
@@ -5224,8 +5224,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "dc888626-0384-525b-9a69-1e0af75abe21")
-    (property "Reference" "#PWR096"
+    (uuid "82c545a9-83e7-506c-92a1-3c154940b8e1")
+    (property "Reference" "#PWR095"
       (at 177.8 132.08 0)
       (effects
         (font
@@ -5262,12 +5262,12 @@
       )
     )
     (pin "1"
-      (uuid "0b7fa585-771c-5bfd-a02c-671a255ba908")
+      (uuid "eacfc4a5-e594-5454-9e17-9716c914f960")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR096")
+          (reference "#PWR095")
           (unit 1)
         )
       )
@@ -5390,8 +5390,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "eab1b317-c8c6-5f39-b7e2-e2a91bc441ae")
-    (property "Reference" "#PWR097"
+    (uuid "dc888626-0384-525b-9a69-1e0af75abe21")
+    (property "Reference" "#PWR096"
       (at 203.2 107.95 0)
       (effects
         (font
@@ -5427,12 +5427,12 @@
       )
     )
     (pin "1"
-      (uuid "24f4780a-c6bb-5a95-a5c5-49e71e7dfbab")
+      (uuid "0b7fa585-771c-5bfd-a02c-671a255ba908")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR097")
+          (reference "#PWR096")
           (unit 1)
         )
       )
@@ -5522,8 +5522,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "3c84fe83-726d-54f5-ab84-c8eb8e6b574e")
-    (property "Reference" "#PWR098"
+    (uuid "eab1b317-c8c6-5f39-b7e2-e2a91bc441ae")
+    (property "Reference" "#PWR097"
       (at 212.09 132.08 0)
       (effects
         (font
@@ -5560,12 +5560,12 @@
       )
     )
     (pin "1"
-      (uuid "8ba47d31-9a34-56a4-8409-dadf62dca182")
+      (uuid "24f4780a-c6bb-5a95-a5c5-49e71e7dfbab")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR098")
+          (reference "#PWR097")
           (unit 1)
         )
       )
@@ -6235,8 +6235,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "1be8a812-726e-5f96-83ab-7c590a6d2b5e")
-    (property "Reference" "#PWR099"
+    (uuid "3c84fe83-726d-54f5-ab84-c8eb8e6b574e")
+    (property "Reference" "#PWR098"
       (at 229.87 104.14 0)
       (effects
         (font
@@ -6273,12 +6273,12 @@
       )
     )
     (pin "1"
-      (uuid "3f5b9ebb-a110-58d4-9496-1b0c293ff5da")
+      (uuid "8ba47d31-9a34-56a4-8409-dadf62dca182")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR099")
+          (reference "#PWR098")
           (unit 1)
         )
       )
@@ -6360,8 +6360,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "8af17627-ede7-5025-a322-830a52be131c")
-    (property "Reference" "#PWR100"
+    (uuid "1be8a812-726e-5f96-83ab-7c590a6d2b5e")
+    (property "Reference" "#PWR099"
       (at 238.76 88.9 0)
       (effects
         (font
@@ -6398,12 +6398,12 @@
       )
     )
     (pin "1"
-      (uuid "ab54f5b6-1be5-56d2-a08b-853c8aa617b0")
+      (uuid "3f5b9ebb-a110-58d4-9496-1b0c293ff5da")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR100")
+          (reference "#PWR099")
           (unit 1)
         )
       )
@@ -6416,8 +6416,8 @@
     (in_bom no)
     (on_board no)
     (dnp no)
-    (uuid "8df84ffc-a77a-525e-b9e0-78cde8c45d66")
-    (property "Reference" "#PWR101"
+    (uuid "8af17627-ede7-5025-a322-830a52be131c")
+    (property "Reference" "#PWR100"
       (at 259.08 83.82 0)
       (effects
         (font
@@ -6453,12 +6453,12 @@
       )
     )
     (pin "1"
-      (uuid "24c70a55-1d04-58a2-a50e-30446edfe804")
+      (uuid "ab54f5b6-1be5-56d2-a08b-853c8aa617b0")
     )
     (instances
       (project "bldc_surucu_500w"
         (path "/43feecb9-03a6-581d-967c-2fbe65dea9bf/f27fc478-85f9-53c6-9da9-c080726312f6"
-          (reference "#PWR101")
+          (reference "#PWR100")
           (unit 1)
         )
       )

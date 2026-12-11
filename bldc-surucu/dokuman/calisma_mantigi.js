@@ -1,4 +1,4 @@
-// Builds calisma_mantigi.docx (operating principle of the board, Rev G).
+// Builds calisma_mantigi.docx (operating principle of the board, Rev H).
 // The figures quoted here come from uretim/denetim_raporu.txt - update both when the design changes.
 // usage: node blok_semasi.js && node calisma_mantigi.js
 const fs = require('fs');
@@ -57,7 +57,7 @@ const body = [
   new Paragraph({ children: [new TextRun({ text: 'BLDC Motor Sürücü Kartı', font: FONT, size: 44, bold: true })], spacing: { after: 60 } }),
   new Paragraph({ children: [new TextRun({ text: 'Çalışma Mantığı', font: FONT, size: 36, bold: true, color: '2F5496' })], spacing: { after: 100 } }),
   new Paragraph({
-    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev G  ·  10 Aralık 2026', font: FONT, size: 22, color: '595959' })],
+    children: [new TextRun({ text: '500 W  ·  40 V DC  ·  3 faz  ·  sensörsüz  ·  Rev H  ·  11 Aralık 2026', font: FONT, size: 22, color: '595959' })],
     border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '2F5496', space: 6 } }, spacing: { after: 200 },
   }),
   note('**Bu belgenin durumu.** Belge, kartın hangi mantıkla çalışacak şekilde tasarlandığını anlatır. Kart henüz üretilip denenmemiştir ve işlemci yazılımı henüz yazılmamıştır.\n'
@@ -77,8 +77,8 @@ const body = [
 
   H1('2. Bloklar ve görevleri'),
   table([2000, 2838, 4800], ['Blok', 'Parçalar', 'Görevi'], [
-    ['Giriş ve bara', 'J1, F1 (20 A), D1 (TVS SMCJ48A), C1–C4 (4 × 1000 µF / 63 V)', 'Beslemeyi alır, kısa devrede sigortayla keser, gerilim darbelerini sınırlar, köprünün çektiği darbeli akımı kondansatörlerden karşılar.'],
-    ['Ters besleme koruması (ideal diyot)', 'Q7 (IPT015N10N5, 100 V, 1,5 mΩ), U7 (LM5050-1), D15–D17, R70, C79, C80', 'Besleme doğru bağlıyken Q7 iletimdedir; akım 1,5 mΩ’luk bir yoldan geçer. + ve – ters bağlanırsa Q7 kapalı kalır: karta akım girmez, sigorta atmaz, hiçbir parça zarar görmez.'],
+    ['Giriş ve bara', 'J1, D1 (TVS SMCJ48A), C1–C4 (4 × 1000 µF / 63 V)', 'Beslemeyi alır, gerilim darbelerini sınırlar, köprünün çektiği darbeli akımı kondansatörlerden karşılar. **Kartta sigorta yoktur**; sigorta besleme hattına konur.'],
+    ['Ters besleme koruması (ideal diyot)', 'Q7 (IPT015N10N5, 100 V, 1,5 mΩ), U7 (LM5050-1), D15–D17, R70, C79, C80', 'Besleme doğru bağlıyken Q7 iletimdedir; akım 1,5 mΩ’luk bir yoldan geçer. + ve – ters bağlanırsa Q7 kapalı kalır: karta akım girmez, hiçbir parça zarar görmez.'],
     ['Fren devresi', 'Q8 (Si4190ADY), R80 ve R81 (2 × 8,2 Ω, 7 W tel sargılı), D21, U8 (LM5109B)', 'Motor frenlerken bara 50 V’u geçerse dirençleri baraya bağlar; frenleme enerjisi ısıya döner. Eşiği işlemcinin içindeki karşılaştırıcı izler.'],
     ['12 V düşürücü', 'U2 (LM5017), L1 (220 µH)', '40 V’tan kapı sürücüler için 12,1 V üretir. Bara 20,1 V’u geçince çalışır, 18,1 V’un altında durur.'],
     ['3,3 V regülatör', 'U3 (LDL1117S33), FB1', '12 V’tan işlemci için 3,3 V üretir. Analog ölçüm beslemesi ferrit (FB1) üzerinden ayrılır.'],
@@ -93,10 +93,10 @@ const body = [
   gap(),
 
   H1('3. Enerji yolu ve beslemeler'),
-  P('Besleme J1 klemensinden girer, F1 sigortasından ve Q7 ideal diyodundan geçer, **VBUS** barasına ulaşır. Baradaki dört kondansatör, köprünün 20 kHz’te çektiği darbeli akımı karşılar; besleme kablosu yalnızca ortalama akımı taşır (500 W mil gücünde 40 V’ta yaklaşık 14,7 A).'),
+  P('Besleme J1 klemensinden girer, Q7 ideal diyodundan geçer, **VBUS** barasına ulaşır. Baradaki dört kondansatör, köprünün 20 kHz’te çektiği darbeli akımı karşılar; besleme kablosu yalnızca ortalama akımı taşır (500 W mil gücünde 40 V’ta yaklaşık 14,7 A).'),
   P('TVS diyodu (D1) 48 V’a kadar hiçbir şey yapmaz, 53,3–58,9 V arasında iletime geçer ve kısa süreli gerilim darbelerini en çok 77,4 V’ta tutar. Bu yüzden karttaki bütün güç parçaları 100 V’luktur. TVS sürekli bir aşırı gerilimi karşılayamaz; yalnızca darbeler içindir.'),
   H2('Ters besleme koruması (Rev C’de eklendi)'),
-  P('Q7, artı hattına seri bağlı bir MOSFET’tir; kaynak ucu sigorta tarafında, akaç ucu baradadır. U7 denetleyicisi Q7’nin iki ucu arasındaki gerilimi ölçer ve kapıyı buna göre sürer:'),
+  P('Q7, artı hattına seri bağlı bir MOSFET’tir; kaynak ucu giriş klemensi tarafında, akaç ucu baradadır. U7 denetleyicisi Q7’nin iki ucu arasındaki gerilimi ölçer ve kapıyı buna göre sürer:'),
   B('**Doğru bağlantı:** enerji verildiği anda akım önce Q7’nin gövde diyodundan geçer ve barayı doldurur. U7 çalışmaya başlar, kapıyı girişin 9–14 V üstüne çıkarır ve Q7 tam iletime geçer. Tam yükte (16 A) Q7 üzerinde 1 W’tan az ısı oluşur; soğutucu gerekmez. Aynı işi bir diyot yapsaydı yaklaşık 9 W harcardı.'),
   B('**Ters bağlantı (+ ve – yer değiştirmiş):** Q7’nin kaynak ucu eksiye gider. U7’nin GND bacağı D15 üzerinden girişi izler, D16 onu kartın GND’sinden ayırır; kapı kaynakla aynı gerilimde kalır ve Q7 açılmaz. Gövde diyodu da ters yönde olduğundan karta akım girmez. Bara 0 V’ta kalır (D17 onu –0,3 V’un altına indirmez), 12 V ve 3,3 V oluşmaz, LED’ler yanmaz. Bağlantı düzeltilince kart normal çalışır; sigorta atmaz, parça değişmez.'),
   B('**Bara girişten yüksekse (frenleme ya da besleme kesilmesi):** U7, Q7’yi bir mikrosaniyeden kısa sürede kapatır. Baradaki enerji kaynağa geri akamaz; bu yüzden frenleme enerjisini kart üzerindeki kondansatörler ve fren devresi alır (bölüm 10).'),
@@ -168,7 +168,7 @@ const body = [
   P('Ölçülen akım iki işte kullanılır. Birincisi **akım sınırlama**: yazılım akım belirlenen sınırı aşınca doluluk oranını kısar (kalkışta ve ani yüklenmede). İkincisi **aşırı akım koruması**: op-amp’ın (+) giriş bacağı aynı zamanda işlemcinin içindeki bir karşılaştırıcıya bağlıdır. Akım eşiği geçtiğinde karşılaştırıcı, yazılımı beklemeden zamanlayıcının “fren” girişi üzerinden altı PWM çıkışını kapatır.'),
   P('Karşılaştırıcı yükseltilmiş işareti değil, giriş bacağındaki küçük gerilimi izler: akım sıfırken 80 mV, amper başına 1,95 mV; 35 A için 148 mV. Bu kadar küçük bir gerilimde karşılaştırıcının kendi hatası (– 9 … + 3 mV) ve eşik üretecinin hatası önem kazanır: **kalibre edilmezse eşik ± 7,5 A’e kadar sapabilir.** Bu yüzden yazılım açılışta, motor dururken eşiği tarar ve karşılaştırıcının döndüğü noktayı “sıfır akım” olarak kaydeder; eşik bu noktanın üstüne kurulur (35 A için 85 adım). Kalibre edilmiş eşik 35 ± 1,2 A’dir.'),
   P('Alt MOSFET akımı devraldığı anda şöntün kendi endüktansı (en çok 5 nH) giriş bacağında kısa bir iğne oluşturur (hesapla en çok 0,33 V, 1,9 µs’de söner). Yanlış kesme olmaması için yazılım karşılaştırıcıyı her anahtarlamadan sonra 3 µs körler.'),
-  note('**Sınır:** akım yalnızca alt kolda ölçülür. Faz ucunun toprağa (şaseye) kısa devresinde akım şöntten geçmez; bu arıza elektronik olarak algılanmaz, yalnızca sigorta korur.'),
+  note('**Sınır:** akım yalnızca alt kolda ölçülür. Faz ucunun toprağa (şaseye) kısa devresinde akım şöntten geçmez; bu arıza elektronik olarak algılanmaz, yalnızca besleme hattındaki dış sigorta korur.'),
   gap(),
 
   H1('7. Sensörsüz konum algılama ve kalkış'),
@@ -206,7 +206,7 @@ const body = [
 
   H1('9. Korumalar'),
   table([2300, 3238, 2300, 1800], ['Olay', 'Ne olur', 'Eşik', 'Kim yapar'], [
-    ['Girişte kısa devre', 'Sigorta atar', '20 A (6,3 × 32 mm seramik tüp sigorta, 125 V DC)', 'Donanım'],
+    ['Kartta kısa devre (MOSFET ya da TVS arızası)', 'Besleme hattındaki dış sigorta atar', '20 A, en az 60 V DC — **kartta sigorta yoktur**', 'Kurulumu yapan'],
     ['Ters besleme (+ ve – ters bağlandı)', 'Q7 kapalı kalır, kart enerjilenmez; zarar oluşmaz', '48 V’a kadar ters gerilim', 'Donanım (Q7 + U7)'],
     ['Gerilim darbesi', 'TVS darbeyi sınırlar', '53,3–58,9 V’ta iletim, en çok 77,4 V', 'Donanım'],
     ['Aşırı akım (kısa devre, sıkışma)', 'Altı PWM çıkışı kapanır', '35 A (açılışta kalibre edilir)', 'Donanım (karşılaştırıcı), eşiği yazılım kurar'],
@@ -220,7 +220,7 @@ const body = [
     ['Kalkış başarısız / senkron kaybı', 'Durdurulur, yeniden denenir ya da hata verilir', 'yazılımda belirlenir', 'Yazılım'],
   ]),
   gap(),
-  note('**Bu kartta olmayan korumalar:** faz–toprak kısa devre algılama, girişlerde yalıtım, güvenli tork kesme (STO), ilk enerjilenmede dolma akımı sınırlaması.'),
+  note('**Bu kartta olmayan korumalar:** giriş sigortası (besleme hattına konmalıdır), faz–toprak kısa devre algılama, girişlerde yalıtım, güvenli tork kesme (STO), ilk enerjilenmede dolma akımı sınırlaması.'),
   gap(),
 
   note('**Güvenlik:** MOSFET’lerin metal sırtı elektriksel olarak canlıdır (üst MOSFET’lerde +40 V, alt MOSFET’lerde faz gerilimi). Ortak soğutucuya yalıtım pedi ve yalıtımlı vida burcu ile bağlanmalıdır. 15 A sürekli akım için soğutucu şarttır (toplam ısıl direnç ≤ 5,2 °C/W).'),
@@ -283,16 +283,16 @@ const body = [
   table([4300, 3838, 1500], ['Denetlenen', 'Kapsam', 'Sonuç'], [
     ['Entegre bacak numaraları ↔ üretici veri sayfaları', 'LM5017, LDL1117, LM5109B, LM5050-1, MOSFET’ler (TO-220 ve TOLL), BAT54S, diyotlar, LED; işlemcinin kullanılan 33 bacağı', 'Uyumlu'],
     ['İşlemci bacaklarının işlevi', 'PWM çıkışları TIM1 kanallarında, akım girişleri op-amp ve karşılaştırıcı bacaklarında, ölçümler ADC bacaklarında', 'Uyumlu'],
-    ['Güç yolu ve beslemeler', 'J1 → sigorta → ideal diyot → bara; TVS ve kondansatör yönleri; 12 V ve 3,3 V zinciri', 'Uyumlu'],
+    ['Güç yolu ve beslemeler', 'J1 → ideal diyot → bara; TVS ve kondansatör yönleri; 12 V ve 3,3 V zinciri', 'Uyumlu'],
     ['Ters besleme koruması', 'Q7’nin yönü, U7’nin altı bacağı, D15–D17 yönleri; Q7’nin giriş tarafında ters gerilimde iletecek parça bulunmadığı', 'Uyumlu'],
     ['Her faz için 5 işlev zinciri (3 faz)', 'PWM → sürücü, sürücü → MOSFET → şönt, bootstrap, akım ölçümü ve yönü, BEMF bölücü ve kıskaç', 'Uyumlu'],
     ['Ölçümler ve kumanda girişleri', 'Bara gerilimi, NTC, pot, START, YÖN, düğme, LED’ler, UART, SWD', 'Uyumlu'],
-    ['Kart (PCB) ↔ şema', '193 parça, 528 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
+    ['Kart (PCB) ↔ şema', '192 parça, 524 ped: her pedin bağlantısı, kılıf ve değer', 'Uyumlu'],
     ['Kart üzerindeki yazılar ↔ pedler', 'İki yüzdeki 45 klemens / konnektör yazısı (+40V, GND, U, V, W, POT, START, YÖN …)', 'Uyumlu'],
     ['Denetimin kendisi', 'Kasıtlı 33 bağlantı hatası (ters diyot, çapraz PWM, ters kutup, ters takılmış Q7, yer değiştirmiş uçlar …) verildi', '33 / 33 yakalandı'],
   ]),
   gap(),
-  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi. Rev F’de giriş sigortası daha ucuz olan 6,3 × 32 mm seramik tüp sigortaya çevrildi. Rev G’de fren devresi eklendi; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
+  P('**Sonuç:** çalışma mantığı ile kartın yapılışı arasında uyumsuzluk bulunmadı. Rev C’de ters besleme koruması eklendikten sonra bütün denetimler yeni devreyle yeniden çalıştırıldı. Rev D’de akım ölçümü baştan denetlendi: devre ve hesaplar doğru bulundu; kartta ölçüm hatlarının şönt pedlerinden çıkış yeri ve güzergâhı düzeltildi, yazılımın yapması gereken kalibrasyon ve körleme belirlendi (bölüm 6). Rev E’de şöntün kopması durumuna karşı işlemci girişlerine koruma, her faza da boş snubber yeri eklendi. Rev F’de giriş sigortası daha ucuz olan 6,3 × 32 mm seramik tüp sigortaya çevrildi. Rev G’de fren devresi eklendi. Rev H’de kart üstündeki sigorta kaldırıldı (dış sigorta şarttır) ve yerleşim gözden geçirilip sıkışık yerler açıldı; kart yeniden yönlendirildi ve bütün denetimler yeniden çalıştırıldı. Karşılaştırma sırasında yazılımın dikkat etmesi gereken üç nokta belirlendi: iki işlemci özelliği (PB4 ve PC13, bölüm 12) ve START girişinin düğmeyle ortak olması (bölüm 8).'),
   P('Bu denetim bağlantıların ve değerlerin doğruluğunu gösterir; kartın gerçekte çalıştığını göstermez. Isınma, gürültü, kalkış davranışı, ters bağlantı koruması ve elektromanyetik uyumluluk ancak prototip üzerinde ölçülerek doğrulanabilir.'),
 
   H1('14. Bağlantı klemensleri', true),
@@ -303,7 +303,7 @@ const body = [
     ['J8', 'GND, START, YÖN, GND', 'Kuru kontak girişleri'],
     ['J5', '3V3, TX, RX, GND', 'UART, 3,3 V seviyeli. 3V3 ucundan en çok 2 mA alınabilir.'],
     ['J6', '3V3, CLK, GND, DIO, RST', 'SWD programlama'],
-    ['F1', '–', '20 A, 6,3 × 32 mm **seramik** tüp sigorta, 125 V DC anmalı (Eaton Bussmann ABC-20-R), iki kart klipsinde. Cam gövdeli ya da DC anma gerilimi yazmayan sigorta kullanılmaz.'],
+    ['Sigorta', '–', '**Kartta yoktur.** Besleme hattına 20 A, en az 60 V DC anmalı bir sigorta konmalıdır (trafolu beslemede trafo ile doğrultucu arasına ya da trafonun primerine).'],
   ]),
 ];
 
@@ -313,7 +313,7 @@ const numbering = { config: [
 ] };
 
 const doc = new Document({
-  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev G)',
+  creator: 'BLDC sürücü projesi', title: 'BLDC Motor Sürücü Kartı - Çalışma Mantığı (Rev H)',
   styles: {
     default: {
       document: { run: { font: FONT, size: 22 } },
@@ -325,7 +325,7 @@ const doc = new Document({
   sections: [{
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev G        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
+      new TextRun({ text: 'BLDC motor sürücü kartı – Çalışma mantığı – Rev H        sayfa ', font: FONT, size: 16, color: '7F7F7F' }),
       new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '7F7F7F' })] })] }) },
     children: body,
   }],

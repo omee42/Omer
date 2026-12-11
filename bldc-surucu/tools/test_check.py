@@ -24,7 +24,7 @@ def keys(ref):
     return list(part(ref)["pins"])
 
 def add_clamp():
-    q = copy.deepcopy(part("D17")); q["ref"] = "D99"; q["pins"] = {"K": "VIN_F", "A": "GND"}; D.PARTS.append(q)
+    q = copy.deepcopy(part("D17")); q["ref"] = "D99"; q["pins"] = {"K": "VIN", "A": "GND"}; D.PARTS.append(q)
 
 def mcu_swap(n1, n2):
     p = part("U1")["pins"]
@@ -58,7 +58,7 @@ TESTS = [
     ("V fazı kıskaç diyodu sıradan diyotla değiştirilmiş (BAV99)", lambda: part("D19").__setitem__("value", "BAV99")),
     ("U fazı kıskaç diyodu işlemci bacağına doğrudan bağlı (direncin ortasında değil)", lambda: setp("D18", "3", "OPU_P")),
     ("W fazı kıskaç diyodunun bir ucu GND'de değil", lambda: setp("D20", "2", "+3V3")),
-    ("sigorta Q7'den sonra (F1 VIN_F-VBUS arası)", lambda: (setp("F1", "1", "VIN_F"), setp("F1", "2", "VBUS"), setp("J1", "2", "VIN_F"))),
+    ("giriş klemensi doğrudan baraya bağlı (Q7 atlanmış)", lambda: setp("J1", "2", "VBUS")),
     ("fren diyodu D21 ters", lambda: swap("D21", "K", "A")),
     ("fren MOSFET'i Q8 akaç/kaynak yer değiştirmiş", lambda: swap("Q8", "D", "S")),
     ("fren direnci R81 doğrudan bara ile GND arasında", lambda: setp("R81", "2", "GND")),

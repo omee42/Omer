@@ -19,7 +19,7 @@ IGNORED = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_overlap", "si
 REFPOS = {
     "J1": (46.6, 3.2, 0), "Q7": (D.QX + 5.9, 13.4, 90), "J2": (D.X0["U"] + 13.4, 10.4, 0), "J3": (D.X0["V"] + 13.4, 10.4, 0),
     "J4": (D.X0["W"] + 13.4, 10.4, 0),
-    "F1": (33.0, 6.9, 0), "D1": (65.3, 33.0, 0), "R80": (44.2, 27.6, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
+    "D1": (65.3, 33.0, 0), "U8": (43.0, 20.7, 0), "R80": (44.2, 27.6, 0), "U2": (57.5, 51.15, 0), "L1": (64.7, 58.5, 90),
     "U3": (42.5, 62.3, 0), "SW1": (11.5, 50.6, 0), "Y1": (13.0, 20.9, 0), "U1": (17.5, 26.0, 90),
     "C1": (D.X0["U"] - 6.5, 32.7, 0), "C2": (D.X0["V"] - 8.0, 10.6, 0), "C3": (D.X0["W"] - 8.0, 10.6, 0),
     "C4": (D.X0["W"] + 19.5, 10.6, 0),
@@ -43,7 +43,7 @@ def silkscreen(B, board):
         if cy.OutlineCount():
             bb = cy.BBox()
             area = ToMM(bb.GetWidth()) * ToMM(bb.GetHeight())
-        small = area < 16.0 or ref.startswith(("NT", "H")) or ref in ("J5", "J6", "J7", "J8", "U8")   # U8: no free spot beside it
+        small = area < 16.0 or ref.startswith(("NT", "H")) or ref in ("J5", "J6", "J7", "J8")
         fp.Value().SetVisible(False)
         if small and ref not in REFPOS:
             r.SetVisible(False)
@@ -59,20 +59,22 @@ def silkscreen(B, board):
     t = B.text
     xu = D.X0["U"]
     # ---- top side
-    t(f"500W 40V REV {D.REV}", 44.9, 51.75, 0.95)
-    t("20A 125V DC 6.3x32", 24.0, 6.9, 0.8)          # fuse rating beside the fuse, readable with the fuse fitted
+    t("BLDC SURUCU", 24.0, 8.6, 1.05)
+    t("500W 40V 3F", 24.0, 10.6, 1.05)
+    t(f"REV {D.REV}", 24.0, 12.6, 1.05)
+    t("DIS SIGORTA SART: 20A", 40.6, 5.3, 0.8)       # no fuse on the board: the supply line must carry one
     t("+40V", 52.0, 13.05, 0.9, thick=0.16)
     t("GND", 57.08, 13.0, 0.9, thick=0.16)
     for ph, x0 in D.X0.items():
         t(ph, x0 + 6.0, 14.8, 2.4, thick=0.4)
     for x, s in ((10.0, "PWR"), (19.0, "DURUM"), (28.0, "HATA")):
         t(s, x + 0.8, 5.3, 0.8)
-    t("J6 SWD", 5.4, 2.5, 0.7)
+    t("J6 SWD", 5.4, D.J6_Y - 2.5, 0.7)
     for i, s in enumerate(("3V3", "CLK", "GND", "DIO", "RST")):
-        t(s, 5.6, 5.0 + 2.54 * i, 0.7, just="left")
-    t("J5 UART", 5.6, 17.9, 0.7)
+        t(s, 5.6, D.J6_Y + 2.54 * i, 0.7, just="left")
+    t("J5 UART", 1.3, D.J5_Y + 3.81, 0.7, rot=90)       # beside the header: the gap to J6 above it is too small
     for i, s in enumerate(("3V3", "TX", "RX", "GND")):
-        t(s, 5.6, 20.0 + 2.54 * i, 0.7, just="left")
+        t(s, 5.6, D.J5_Y + 2.54 * i, 0.7, just="left")
     t("J7 POT", 3.6, 62.0, 0.8, rot=90)
     for i, s in enumerate(("V+", "POT", "GND")):
         t(s, 8.0 + 2.54 * i, 59.5, 0.65)
@@ -89,17 +91,17 @@ def silkscreen(B, board):
       thick=0.2)
     t("+40V", 52.0, 13.0, 1.4, layer=BS, thick=0.22)
     t("GND", 57.3, 15.2, 1.4, layer=BS, thick=0.22)
-    t("SIGORTA 20A 125V DC", 24.5, 5.4, 1.1, layer=BS)
-    t("SERAMIK 6.3x32", 24.5, 7.2, 1.1, layer=BS)
+    t("KARTTA SIGORTA YOK", 32.0, 6.0, 1.1, layer=BS)
+    t("DIS SIGORTA SART: 20A, >= 60V DC", 32.0, 7.8, 1.1, layer=BS)
     for ph, x0 in D.X0.items():
         t(f"MOTOR {ph}", x0 + 6.0, 13.2, 1.8, layer=BS, thick=0.28)
     for (x, names, title) in ((8.0, ("V+", "POT", "GND"), "POT 10k"), (19.0, ("GND", "START", "YON", "GND"), "KUMANDA")):
         for i, s in enumerate(names):
             t(s, x + 2.54 * i, 57.4, 1.0, layer=BS, rot=90)
         t(title, x + 1.27 * (len(names) - 1), 52.2, 1.0, layer=BS)
-    for (y, names, title) in ((5.0, ("+3V3", "SWCLK", "GND", "SWDIO", "NRST"), "SWD"), (20.0, ("+3V3", "TX", "RX", "GND"), "UART 3V3")):
+    for (y, names, title) in ((D.J6_Y, ("+3V3", "SWCLK", "GND", "SWDIO", "NRST"), "SWD"), (D.J5_Y, ("+3V3", "TX", "RX", "GND"), "UART 3V3")):
         for i, s in enumerate(names):
-            t(s, 7.9, y + 2.54 * i, 1.0, layer=BS)      # clear of the fuse clip pads at x = 10.7
+            t(s, 8.6, y + 2.54 * i, 1.0, layer=BS)
         t(title, 16.0, y + 1.27 * (len(names) - 1), 1.0, layer=BS, rot=90)
 
 

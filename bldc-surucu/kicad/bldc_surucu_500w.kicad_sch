@@ -5,8 +5,8 @@
   (paper "A4")
   (title_block
     (title "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
-    (date "2026-12-10")
-    (rev "G")
+    (date "2026-12-11")
+    (rev "H")
     (company "omee42")
     (comment 1 "Genel bakış: sayfalar ve aralarındaki sinyaller")
     (comment 2 "500 W Sensörsüz BLDC Motor Sürücü - 40 VDC")
@@ -76,7 +76,7 @@
     )
     (uuid "d5b2a0e3-e3e3-5b18-a9bf-14874c0f1d9b")
   )
-  (text "J1: 40 V DC giriş, sigorta, TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör"
+  (text "J1: 40 V DC giriş (sigorta kartın dışında), TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör"
     (at 29.845 49.022 0)
     (effects
       (font
@@ -85,7 +85,7 @@
       )
       (justify left top)
     )
-    (uuid "3be23810-8647-590e-b1e6-705162d5eb2b")
+    (uuid "302eb568-943f-54c1-9ccc-6d17cecf50c0")
   )
   (sheet
     (at 27.94 111.76)

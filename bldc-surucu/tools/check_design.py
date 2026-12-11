@@ -79,7 +79,7 @@ def erc():
     check(not loose, f"bütün bacaklar bağlı; yalnız işlemcinin kullanılmayan {nc} bacağı bilinçli olarak boş" +
           (f" - boşta kalan: {loose}" if loose else ""))
     # nets that are fed through a passive part or a connector; what feeds each one is stated here on purpose
-    fed = {"VIN": "J1 klemensi", "VIN_F": "F1 sigortası", "VBUS": "Q7 ideal diyot (ters besleme koruması)",
+    fed = {"VIN": "J1 klemensi", "VBUS": "Q7 ideal diyot (ters besleme koruması)",
            "RP_VS": "R70 (VBUS'tan)", "RP_GND": "D16 (U7'nin GND'si; ters beslemede D15 ile girişi izler)", "+12V": "L1 (U2 düşürücü çıkışı)", "+3.3VA": "FB1 ferrit",
            "GND": "J1 klemensi"}
     fed.update({f"BST_{ph}": f"bootstrap diyotu" for ph in "UVW"})
@@ -122,7 +122,7 @@ def vnet(net):
     """(highest continuous voltage, highest fault voltage) of a net against GND"""
     if net == "GND" or net.startswith(("SH_", "IS")):
         return (0.2, 0.5)
-    if net in ("VIN", "VIN_F", "VBUS", "BK_SW", "RP_VS", "BRK_SW") or net.startswith(("PH_", "SNB_")):
+    if net in ("VIN", "VBUS", "BK_SW", "RP_VS", "BRK_SW") or net.startswith(("PH_", "SNB_")):
         return (V_SUP_MAX, V_FAULT)
     if net == "RP_GND":                     # one Schottky drop above GND (D16)
         return (0.5, 0.5)
@@ -449,24 +449,15 @@ def blocks():
     say(f"      kondansatörler {V_NOM:.0f} V -> {V_OV_TRIP:.0f} V arasında yalnız {e_cap:.1f} J frenleme enerjisi alabilir; fazlasını fren devresi harcar (madde 3.75)")
     say(f"      giriş akımı {P_SHAFT:.0f} W milde: {iin:.1f} A ({V_NOM:.0f} V), {P_SHAFT/EFF/36:.1f} A (36 V)")
     i36 = P_SHAFT / EFF / 36
-    # F1: 6.3 x 32 mm ceramic cartridge fuse, Eaton Bussmann ABC-20-R.  The ratings below are the ones several
-    # distributors and the maker's product page list; the data sheet itself could not be opened from here.
-    F_VDC, F_I2T, F_BREAK, CLIP_A = 125.0, 550.8, 10e3, 30.0
-    check("ABC-20-R" in BY["F1"]["fields"].get("mpn", "") and BY["F1"]["value"].startswith("20A"),
-          "F1: malzeme listesinde 20 A, 125 V DC seramik tüp sigorta (ABC-20-R) yazıyor")
-    check(V_FAULT <= F_VDC, f"sigorta anma gerilimi {F_VDC:.0f} V DC >= arıza durumunda bara {V_FAULT:.1f} V "
-          f"(kesme kapasitesi {F_BREAK/1e3:.0f} kA; 32 V'luk oto sigortası ve cam sigorta UYGUN DEĞİL)", "satıcı verisi - siparişte veri sayfasıyla doğrulayın")
-    check(iin <= 0.8 * 20, f"sigorta 20 A: sürekli giriş akımı {iin:.1f} A = %{100*iin/20:.0f}", "%80")
-    check(i36 <= 0.8 * 20, f"besleme 36 V'a düşerse {i36:.1f} A = %{100*i36/20:.0f} -> sürekli tam yükte sigorta sıcaklığını prototipte ölçün",
-          "%80", warn=True)
-    check(iin <= 0.8 * CLIP_A and iin <= 24, f"giriş klemensi MKDS 3 (24 A) ve sigorta klipsleri ({CLIP_A:.0f} A) >= {iin:.1f} A",
-          "klipsin %80'i; satıcı verisi")
+    # No fuse on the board since Rev H (owner's decision): the supply line has to carry one.  What that external fuse
+    # has to be is stated here so that the report shipped with the board says it.
+    say("      KARTTA SİGORTA YOKTUR: besleme hattına 20 A, en az 60 V DC anmalı, kesme kapasitesi >= 1 kA olan sigorta konmalıdır")
+    say(f"      (sürekli giriş akımı {iin:.1f} A = 20 A'in %{100*iin/20:.0f}'i; besleme 36 V'a düşerse {i36:.1f} A = %{100*i36/20:.0f})")
+    say("      sigortasız çalıştırılırsa: bir MOSFET ya da TVS kısa devre olduğunda akımı yalnız kaynak sınırlar -> yanma / yangın riski")
+    check(iin <= 24, f"giriş klemensi MKDS 3 (24 A) >= {iin:.1f} A")
     i2t = 0.5 * 4 * val("C1") * V_SUP_MAX ** 2 / 0.03
-    check(i2t <= 0.29 * F_I2T, f"canlı kaynağa takılınca kondansatör dolma darbesi ~{i2t:.0f} A2s (30 mOhm devre direnciyle) = sigortanın "
-          f"erime değerinin ({F_I2T:.0f} A2s) %{100*i2t/F_I2T:.0f}'i -> en az 10 000 kez dayanır",
-          "%29: hızlı sigortalar için 10 000 darbe kuralı")
-    say("      (devre direnci 10 mOhm'un altındaysa darbe erime değerini aşar: kart, gerilim altındaki sert bir kaynağa TAKILMAMALI)")
-    say("      SMD sigortalar (20 A: 108-356 A2s, kesme kapasitesi 300 A) bu yüzden SEÇİLMEDİ  [Bourns SF-2923HC / SF-3812F]")
+    say(f"      canlı kaynağa takılınca kondansatör dolma darbesi ~{i2t:.0f} A2s (30 mOhm devre direnciyle): dış sigorta seçilirken")
+    say("      erime I2t değeri bunun en az 3,5 katı olmalı (hızlı tip için ~550 A2s), yoksa sigorta enerji verilirken atabilir")
 
     brake()
 
@@ -609,24 +600,24 @@ def function():
         return bool(port) and func in MCU_PIN.get(port, ("", ""))[1].split()
 
     # ---- power path
-    ok = (net("J1", "2") == "VIN" and net("J1", "1") == "GND" and link("VIN", "VIN_F", "F") == ["F1"]
-          and net("Q7", "S") == "VIN_F" and net("Q7", "D") == "VBUS"
+    ok = (net("J1", "2") == "VIN" and net("J1", "1") == "GND" and "F1" not in BY
+          and net("Q7", "S") == "VIN" and net("Q7", "D") == "VBUS"
           and net("D1", "K") == "VBUS" and net("D1", "A") == "GND"
           and all(net(c, "1") == "VBUS" and net(c, "2") == "GND" for c in ("C1", "C2", "C3", "C4")))
-    check(ok, "güç yolu: J1(+) -> F1 sigorta -> Q7 (kaynak girişte, akaç barada: gövde diyodu ileri yönde) -> VBUS; "
+    check(ok, "güç yolu: J1(+) -> Q7 (kaynak girişte, akaç barada: gövde diyodu ileri yönde) -> VBUS (sigorta kartın dışında); "
               "TVS katodu VBUS'ta; 4 bara kondansatörünün (+) ucu VBUS'ta")
-    ok = (net("U7", "IN") == "VIN_F" and net("U7", "OUT") == "VBUS" and net("U7", "GATE") == net("Q7", "G") != "GND"
+    ok = (net("U7", "IN") == "VIN" and net("U7", "OUT") == "VBUS" and net("U7", "GATE") == net("Q7", "G") != "GND"
           and net("U7", "GND") == net("U7", "OFF") == "RP_GND" and link("VBUS", net("U7", "VS"), "R") == ["R70"]
           and link(net("U7", "VS"), "RP_GND", "C") == ["C79"]
-          and net("D15", "K") == "VIN_F" and net("D15", "A") == "RP_GND"
+          and net("D15", "K") == "VIN" and net("D15", "A") == "RP_GND"
           and net("D16", "K") == "GND" and net("D16", "A") == "RP_GND"
           and net("D17", "K") == "VBUS" and net("D17", "A") == "GND")
     check(ok, "ideal diyot: U7 girişi (IN) Q7 kaynağında, çıkışı (OUT) barada, kapıyı U7 sürer; U7'nin GND'si kart GND'sine "
               "yalnız D16 üzerinden bağlı, D15 onu girişe kenetler; OFF bacağı U7 GND'sinde (devre hep etkin); D17 barada")
     # with + and - swapped nothing but the blocking parts may hang on the input side of Q7
-    front = {n: sorted(p["ref"] for p in D.PARTS if n in p["pins"].values()) for n in ("VIN", "VIN_F")}
-    ok = front["VIN"] == ["F1", "J1"] and front["VIN_F"] == ["C80", "D15", "F1", "Q7", "U7"] and BY["C80"]["sym"] == "Device:C"
-    check(ok, "ters beslemede akım yolu yok: Q7'nin giriş tarafında yalnız J1, F1, Q7 (kaynak), U7 (IN), D15 (katot) ve "
+    front = {n: sorted(p["ref"] for p in D.PARTS if n in p["pins"].values()) for n in ("VIN",)}
+    ok = front["VIN"] == ["C80", "D15", "J1", "Q7", "U7"] and BY["C80"]["sym"] == "Device:C"
+    check(ok, "ters beslemede akım yolu yok: Q7'nin giriş tarafında yalnız J1, Q7 (kaynak), U7 (IN), D15 (katot) ve "
               "seramik C80 var; girişle GND arasında diyot ya da kutuplu kondansatör yok"
               + ("" if ok else f" - bulunan: {front}"))
     ok = (net("U2", "VIN") == "VBUS" and link(net("U2", "SW"), "+12V", "L") == ["L1"] and link("+12V", net("U2", "FB"), "R") == ["R8"]

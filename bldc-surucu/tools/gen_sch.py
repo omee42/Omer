@@ -409,7 +409,7 @@ def head(g, x, y, s):
 # ====================================================================== page: power
 def page_power():
     g = new_page("guc", "Güç", "guc.kicad_sch", "Güç girişi, DC bara ve beslemeler",
-                 "40 V giriş -> sigorta -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci)",
+                 "40 V giriş -> ideal diyot -> bara -> 12 V (kapı sürücüleri) -> 3,3 V (işlemci); sigorta kartın dışındadır",
                  "GÜÇ GİRİŞİ, DC BARA VE BESLEMELER")
     P, W = g.part, g.wire
 
@@ -417,16 +417,12 @@ def page_power():
     head(g, 10, 16, "A · 40 V giriş, ters besleme koruması ve DC bara (VBUS)")
     yr, yg, yp = 28, 58, 54            # + rail, GND rail, floating ground of the ideal-diode controller
     j1 = P("J1", 22, yr + 2, 180, refat=(0, -5.2, "c"), valat=(0, 3.4, "c"))
-    f1 = P("F1", 39, yr, 90)
-    W(j1["2"], f1.a)
     g.label("VIN", (28, yr))
     g.flag((33, yr))
     W(j1["1"], (30, yr + 2), (30, yg), (220, yg))
     # ideal diode: fuse -> Q7 (source up, drain down) -> bus; U7 senses source and drain and drives the gate
     q7 = P("Q7", 96, 36, mirror="x", refat=(4.4, -1, "l"), valat=(4.4, 1, "l"))
-    W(f1.b, (98, yr), q7["S"])
-    g.label("VIN_F", (44, yr))
-    g.flag((90, yr))
+    W(j1["2"], (98, yr), q7["S"])
     c80 = P("C80", 50, yr + 6, lab="l"); W((50, yr), c80.a); g.gnd(c80.b)
     u7 = P("U7", 80, 44, refat=(-4.2, -7.4, "l"), valat=(-4.2, -9.4, "l"))
     W(u7["GATE"], q7["G"])
@@ -463,7 +459,7 @@ def page_power():
     g.flag((212, yg))
     g.gnd((220, yg))
     note(g, 15, yr + 7.5, "+40 V DC\n(üst uç +)")
-    note(g, 31, 20.5, "Sigorta: 20 A, 125 V DC\nseramik tüp 6,3 x 32 mm")
+    note(g, 14, 19.4, "KARTTA SİGORTA YOKTUR: besleme hattına\n20 A, en az 60 V DC anmalı sigorta konmalıdır")
     note(g, 52, 19.5, "İdeal diyot (ters besleme koruması): doğru bağlantıda Q7\n"
                       "1,5 mΩ'luk bir iletkendir. + ve - ters bağlanırsa U7 kapıyı\n"
                       "sürmez, Q7 keser ve kart enerjilenmez. D15/D16 U7'yi korur.")
@@ -880,7 +876,7 @@ def sheet_symbol(root, pg, x, y, w, h, lines):
 def page_root(root, pages):
     guc, mcu, fu, fv, fw, kum = pages
     root.text(10, 9.5, "500 W SENSÖRSÜZ BLDC MOTOR SÜRÜCÜ  ·  GENEL BAKIŞ", size=2.6, bold=True, color=BLUE)
-    sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş, sigorta, TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
+    sheet_symbol(root, guc, 22, 34, 44, 32, "J1: 40 V DC giriş (sigorta kartın dışında), TVS\nters besleme koruması (ideal diyot)\nbara kondansatörleri (VBUS)\n12 V düşürücü (LM5017)\n3,3 V regülatör")
     sheet_symbol(root, kum, 22, 88, 44, 32, "J7: hız potansiyometresi\nJ8: START / YÖN girişleri\nSW1: START butonu\nNTC: MOSFET bölgesi sıcaklığı\nFren devresi (Q8, R80, R81)")
     sheet_symbol(root, mcu, 92, 30, 44, 96, "STM32G431RBT6\n\nPWM üretir,\nakımları ve gerilimleri ölçer,\nkumandayı okur\n\nKristal, reset\nJ6: programlama (SWD)\nJ5: seri port (UART)\nDURUM / HATA LED'leri")
     ys = {"U": 28, "V": 65, "W": 102}

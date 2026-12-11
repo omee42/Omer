@@ -296,26 +296,18 @@ def power_copper(B):
     # solid ground plane on inner layer 1
     B.zone("GND", I1, rectpts(0.4, 0.4, W - 0.4, H - 0.4), prio=0, clearance=0.25, name="GND_PLANE")
     xu = D.X0["U"]
-    # supply input: terminal (+) pin -> the near clip of the fuse, on both outer layers
-    fx, fy_ = D.FUSE_X, D.FUSE_Y
-    for layer in (F, Bk):
-        B.zone("VIN", layer, [(xu - 26.6, 3.6), (xu - 21.4, 3.6), (xu - 21.4, 10.0), (fx + 2.3, fy_ + 2.1),
-                              (fx - 9.7, fy_ + 2.1), (fx - 9.7, fy_ - 2.1), (xu - 26.6, fy_ - 2.1)], prio=5, name="VIN")
-    # fuse -> ideal-diode MOSFET Q7.  The fuse lies left of the terminal, so its far clip is 34 mm away: the current
-    # comes back on the bottom layer, 8 mm wide under the fuse body, passes below the near clip (5.5 mm wide, the
-    # clip's own pads belong to VIN) and runs up to the board edge, where it is stitched to a top-layer strip that
-    # carries the source pad.  Foreign vias may pass through the bottom pour (router: SOFT_ZONES).
+    # supply input (no fuse on the board since Rev H): terminal (+) pin -> source of the ideal-diode MOSFET Q7.
+    # Bottom layer: a wide pour under the terminal and up to the board edge; top layer: a strip along the edge that
+    # carries the source pad; ten vias stitch the two.  The pour also reaches C80.  Foreign vias may pass through the
+    # bottom pour (router: SOFT_ZONES).
     qx = D.QX
-    B.zone("VIN_F", Bk, [(fx - 36.3, fy_ - 4.0), (fx - 10.3, fy_ - 4.0), (fx - 10.3, fy_ + 2.6), (fx + 2.6, fy_ + 2.6),
-                         (xu - 21.4, 10.7), (xu - 19.1, 10.7), (xu - 19.1, 8.5), (xu - 17.0, 8.5), (xu - 17.0, 0.7),
-                         (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 25.0), (xu - 21.5, 25.0),
-                         (xu - 21.5, fy_ + 8.1), (fx - 13.7, fy_ + 8.0), (fx - 17.7, fy_ + 4.0), (fx - 36.3, fy_ + 4.0)],
-           prio=5, name="VINF_BOTTOM")
-    B.zone("VIN_F", F, [(xu - 17.0, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
-                        (xu - 17.0, 3.5)], prio=5, name="VINF_TOP")
+    B.zone("VIN", Bk, [(xu - 26.6, 0.7), (qx - 5.5, 0.7), (qx - 5.5, 14.6), (xu - 14.0, 14.6), (xu - 14.0, 25.0),
+                       (xu - 21.5, 25.0), (xu - 21.5, 10.2), (xu - 26.6, 10.2)], prio=5, name="VIN_BOTTOM")
+    B.zone("VIN", F, [(xu - 26.6, 0.7), (qx + 3.45, 0.7), (qx + 3.45, 4.0), (qx - 5.1, 4.0), (qx - 5.1, 3.5),
+                      (xu - 21.4, 3.5), (xu - 21.4, 8.2), (xu - 26.6, 8.2)], prio=5, name="VIN_TOP")
     for vx in (qx - 11.1, qx - 9.75, qx - 8.4, qx - 7.05, qx - 5.7):
         for vy in (1.45, 2.75):
-            B.via("VIN_F", vx, vy, 1.0, 0.5)
+            B.via("VIN", vx, vy, 1.0, 0.5)
     # Q7 drain -> DC bus: top-layer copper from the drain pad to the first bulk capacitor, stitched to the bus pour
     B.zone("VBUS", F, rectpts(qx - 5.25, 5.95, qx + 5.25, 21.4), prio=4, name="VBUS_Q7")
     for vx in (qx - 4.5, qx - 3.0, qx - 1.5, qx, qx + 1.5, qx + 3.0, qx + 4.5):
@@ -333,25 +325,23 @@ def power_copper(B):
            prio=3, name="VBUS_BOTTOM")
     # ---- brake chopper: Q8 drain -> the switched ends of R80 / R81 and the anode of D21, on the top layer
     bx, by = D.BRK_X, D.BRK_Y
-    B.zone("BRK_SW", F, [(bx + 3.95, by - 10.25), (bx + 6.15, by - 10.25), (bx + 6.15, by - 2.6), (bx + 5.6, by - 2.0),
-                         (bx + 5.6, by + 2.4), (bx + 7.8, by + 2.4), (bx + 7.8, by + 4.9), (bx + 2.6, by + 4.9),
-                         (bx + 0.6, by + 6.4), (bx + 0.6, by + 10.9), (bx - 6.7, by + 10.9), (bx - 6.7, by + 8.2),
-                         (bx - 3.8, by + 5.3), (bx - 3.8, by + 2.2), (bx - 1.6, by), (bx - 1.6, by - 1.8),
-                         (bx + 2.6, by - 1.8), (bx + 3.95, by - 3.2)],
+    B.zone("BRK_SW", F, [(bx + 3.35, by - 12.0), (bx + 5.6, by - 12.0), (bx + 5.6, by + 2.6), (bx + 7.6, by + 2.6),
+                         (bx + 7.6, by + 5.1), (bx + 2.0, by + 5.1), (bx - 0.4, by + 6.8), (bx - 0.4, by + 10.9),
+                         (bx - 7.7, by + 10.9), (bx - 7.7, by + 8.2), (bx - 3.8, by + 4.3), (bx - 3.8, by + 2.2),
+                         (bx - 1.6, by), (bx - 1.6, by - 1.8), (bx + 2.0, by - 1.8), (bx + 3.35, by - 3.2)],
            prio=4, name="BRK_SW")
-    # Q8 source -> ground plane: a top-layer patch under the package and four vias below it (clear of the
-    # fused-supply copper on the bottom layer, which ends at y = FUSE_Y + 8.1)
+    # Q8 source -> ground plane: a top-layer patch under the package and four vias below it
     # (the patch stops short of the gate pad, which lies in the same pad row as the three source pads)
-    B.zone("GND", F, [(bx - 1.1, by - 10.3), (bx + 3.55, by - 10.3), (bx + 3.55, by - 3.7), (bx + 1.6, by - 3.7),
-                      (bx + 1.6, by - 6.9), (bx - 1.1, by - 6.9)], prio=4, name="GND_BRAKE")
-    # gate: R83 pad 1 -> R82 pad 2 -> Q8 pin 4, 4 mm in all
-    B.track("BRK_G", F, [(bx - 2.275, by - 7.93), (bx - 2.275, by - 6.0), (bx + 0.075, by - 6.0)], 0.4)
-    for vx in (bx + 1.9, bx + 3.0):
-        for vy in (by - 5.3, by - 4.2):
+    B.zone("GND", F, [(bx - 1.7, by - 12.1), (bx + 2.95, by - 12.1), (bx + 2.95, by - 5.4), (bx + 1.0, by - 5.4),
+                      (bx + 1.0, by - 8.55), (bx - 1.7, by - 8.55)], prio=4, name="GND_BRAKE")
+    for vx in (bx + 1.6, bx + 2.5):
+        for vy in (by - 6.9, by - 5.95):
             B.via("GND", vx, vy)
+    # gate: R83 pad 1 -> R82 pad 2 -> Q8 pin 4, 4 mm in all
+    B.track("BRK_G", F, [(bx - 2.975, by - 9.63), (bx - 2.975, by - 7.7), (bx - 0.525, by - 7.7)], 0.4)
     # D21 cathode -> bus pour on the bottom layer, through a via beside the pad
-    B.track("VBUS", F, [(bx + 10.4, by + 3.7), (bx + 12.5, by + 3.7)], 0.6)
-    B.via("VBUS", bx + 12.5, by + 3.7, 0.8, 0.4)
+    B.track("VBUS", F, [(bx + 10.2, by + 3.9), (bx + 12.3, by + 3.9)], 0.6)
+    B.via("VBUS", bx + 12.3, by + 3.9, 0.8, 0.4)
     for ph, x0 in D.X0.items():
         # phase node: FET pins -> straight strip -> motor terminal
         B.zone(f"PH_{ph}", F, [(x0 + 2.0, 3.6), (x0 + 10.0, 3.6), (x0 + 10.0, fy - 4.6), (x0 + 11.0, fy - 3.6),

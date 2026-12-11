@@ -29,9 +29,8 @@ D16;1;BAT46W;;;D_SOD-123;BAT46W (100 V Schottky, SOD-123);Ters beslemede U7'yi k
 D17;1;BAT46W;;;D_SOD-123;BAT46W (100 V Schottky, SOD-123);Ters beslemede barayı -0,3 V'ta tutar (U7'nin birkaç mA'lik akımı için)
 D18, D19, D20;3;BAV199;;;SOT-23;BAV199 (düşük kaçaklı çift diyot, SOT-23)  -  Infineon / Nexperia / onsemi;Şönt koparsa işlemci girişini +-1,1 V'ta tutar. BAV99 / BAT54S ile DEĞİŞTİRMEYİN (kaçak akım ölçümü bozar)
 D21;1;ES1D;;;D_SMA;ES1D (200 V, 1 A, ultra hızlı);Fren dirençlerinin endüktansı için serbest geçiş diyodu
-F1;1;20A 125V DC;;;Fuseholder_Clip-6.3x32mm_Littelfuse_122_Inline_P34.21x7.62mm_D2.54mm_Horizontal;Sigorta: 6,3 x 32 mm seramik tüp, hızlı, 20 A, 250 V AC / 125 V DC, kesme 10 kA - Eaton Bussmann ABC-20-R  |  Klips: 2 x 6,3 mm kart klipsi, 30 A - Littelfuse 122 serisi (01220088Z);Cam gövdeli ya da DC anma gerilimi yazmayan sigorta KULLANMAYIN (bara 40-59 V). Değerler satıcı listelerinden alındı: siparişte sigortanın ve klipsin veri sayfasıyla doğrulayın (klips ayak aralığı 7,62 mm)
 FB1;1;600R@100MHz;;;L_0603_1608Metric;BLM18AG601SN1D;
-J1;1;40VDC GİRİŞ;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;Sol kutup = +40V, sağ kutup = GND
+J1;1;40VDC GİRİŞ;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;Sol kutup = +40V, sağ kutup = GND. KARTTA SİGORTA YOKTUR: besleme hattına 20 A, en az 60 V DC anmalı sigorta konmalıdır
 J2;1;MOTOR U;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
 J3;1;MOTOR V;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
 J4;1;MOTOR W;;;TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal;Phoenix MKDS 3/2-5,08;İki kutup da aynı faz
